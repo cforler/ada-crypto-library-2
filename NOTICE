@@ -11,4 +11,10 @@ and 8 of the Apache License, Version 2.0.
 Third-party components and specifications used by this product are listed
 below, together with their origin and licence.
 
-(none yet)
+- AES S-box circuit (src/adacrypt-aes_core.adb): the Boolean circuit is
+  taken from J. Boyar and R. Peralta, "A depth-16 circuit for the AES
+  S-box", IFIP SEC 2012 (preprint: IACR ePrint 2011/332).
+
+- AES-GCM test vectors (tests/vectors/aes_gcm_wycheproof.txt): derived
+  from Project Wycheproof, https://github.com/C2SP/wycheproof,
+  licensed under the Apache License, Version 2.0.

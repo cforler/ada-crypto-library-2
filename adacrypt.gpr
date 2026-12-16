@@ -51,7 +51,11 @@ library project Adacrypt is
    package Prove is
       for Proof_Switches ("Ada") use
         ("--level=2", "--checks-as-errors=on", "--warnings=error",
-         "--report=statistics");
+         "--report=statistics",
+         --  Prove each subprogram against its contract only, without
+         --  inlining or unrolling the fixed-size bit loops of AES: keeps
+         --  proof time reasonable.
+         "--no-inlining", "--no-loop-unrolling");
    end Prove;
 
 end Adacrypt;
