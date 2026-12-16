@@ -24,12 +24,12 @@ interoperate with other systems, and that are not covered by
 
 ## Status
 
-| Package             | Purpose                              | SPARK status                              |
-|---------------------|--------------------------------------|-------------------------------------------|
-| `ACL`               | Byte types                           | proved                                    |
-| `ACL.Constant_Time` | Constant-time comparison             | no runtime errors, functional contract proved |
-| `ACL.Memory`        | Zeroization                          | no runtime errors, postcondition proved   |
-| `ACL.Random`        | Platform entropy source              | spec in SPARK; Linux body not in SPARK    |
+| Package                  | Purpose                  | SPARK status                                  |
+|--------------------------|--------------------------|-----------------------------------------------|
+| `Adacrypt`               | Byte types               | in SPARK                                      |
+| `Adacrypt.Constant_Time` | Constant-time comparison | no runtime errors, functional contract proved |
+| `Adacrypt.Memory`        | Zeroization              | no runtime errors, postcondition proved       |
+| `Adacrypt.Random`        | Platform entropy source  | spec in SPARK; Linux body not in SPARK        |
 
 ## Building
 
@@ -44,13 +44,14 @@ make embedded   # build for ARM Cortex-M4F with a light runtime
 
 Scenario variables of `adacrypt.gpr`:
 
-| Variable         | Values             | Meaning                                           |
-|------------------|--------------------|---------------------------------------------------|
-| `ACL_RANDOM`     | `linux` \| `none`  | body of `ACL.Random`; `none` for embedded targets |
-| `ACL_BUILD_MODE` | `dev` \| `release` | `dev` treats warnings as errors                   |
+| Variable              | Values             | Meaning                                                |
+|-----------------------|--------------------|--------------------------------------------------------|
+| `ADACRYPT_RANDOM`     | `linux` \| `none`  | body of `Adacrypt.Random`; `none` for embedded targets |
+| `ADACRYPT_BUILD_MODE` | `dev` \| `release` | `dev` treats warnings as errors                        |
 
-On embedded targets, build with `ACL_RANDOM=none` and provide your own body
-of `ACL.Random` that reads the hardware random number generator.
+On embedded targets, build with `ADACRYPT_RANDOM=none` and provide your
+own body of `Adacrypt.Random` that reads the hardware random number
+generator.
 
 ## Contributing
 

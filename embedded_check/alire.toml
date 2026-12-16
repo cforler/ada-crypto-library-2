@@ -14,4 +14,4 @@ gnat_arm_elf = "*"
 adacrypt = { path = ".." }
 
 [gpr-set-externals]
-ACL_RANDOM = "none"
+ADACRYPT_RANDOM = "none"
