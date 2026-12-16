@@ -3,7 +3,7 @@
 --
 --  Zeroization of secret data.
 
-package ACL.Memory
+package Adacrypt.Memory
   with SPARK_Mode, Pure
 is
 
@@ -18,4 +18,4 @@ is
    with
      Post => (for all I in Buffer'Range => Buffer (I) = 0);
 
-end ACL.Memory;
+end Adacrypt.Memory;

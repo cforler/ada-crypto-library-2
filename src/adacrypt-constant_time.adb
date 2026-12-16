@@ -1,7 +1,7 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
-package body ACL.Constant_Time
+package body Adacrypt.Constant_Time
   with SPARK_Mode
 is
 
@@ -22,4 +22,4 @@ is
       return Diff = 0;
    end Equal;
 
-end ACL.Constant_Time;
+end Adacrypt.Constant_Time;

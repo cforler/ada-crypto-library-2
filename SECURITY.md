@@ -17,7 +17,7 @@ with SPARK and what has not. In particular:
 - "Constant-time" means that the source code contains no branches, memory
   accesses or divisions that depend on secret data. A compiler or CPU may
   still introduce timing differences.
-- Zeroization (`ACL.Memory.Wipe`) cannot erase copies the compiler made
+- Zeroization (`Adacrypt.Memory.Wipe`) cannot erase copies the compiler made
   on its own, for example in registers or spilled temporaries.
 
 ## Reporting a vulnerability

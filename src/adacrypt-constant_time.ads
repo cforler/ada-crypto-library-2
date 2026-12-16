@@ -4,7 +4,7 @@
 --  Operations whose running time does not depend on the values of secret
 --  data. The lengths of the arguments are treated as public.
 
-package ACL.Constant_Time
+package Adacrypt.Constant_Time
   with SPARK_Mode, Pure
 is
 
@@ -21,4 +21,4 @@ is
          (for all I in Left'Range =>
             Left (I) = Right ((I - Left'First) + Right'First));
 
-end ACL.Constant_Time;
+end Adacrypt.Constant_Time;

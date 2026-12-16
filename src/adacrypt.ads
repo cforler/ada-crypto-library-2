@@ -5,7 +5,7 @@
 
 with Interfaces;
 
-package ACL
+package Adacrypt
   with SPARK_Mode, Pure
 is
 
@@ -14,4 +14,4 @@ is
    --  Byte arrays may start at any index; primitives never assume 'First = 0.
    type Byte_Array is array (Natural range <>) of Byte;
 
-end ACL;
+end Adacrypt;

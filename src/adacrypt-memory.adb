@@ -1,7 +1,7 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
-package body ACL.Memory
+package body Adacrypt.Memory
   with SPARK_Mode
 is
 
@@ -19,4 +19,4 @@ is
       pragma Inspection_Point (Buffer);
    end Wipe;
 
-end ACL.Memory;
+end Adacrypt.Memory;

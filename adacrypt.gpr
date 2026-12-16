@@ -1,19 +1,19 @@
 --  Ada Crypto Library 2.0
 --
 --  Scenario variables:
---    ACL_RANDOM      linux | none
---      Selects the body of ACL.Random. "none" provides no entropy source;
---      embedded users supply their own body of ACL.Random instead.
---    ACL_BUILD_MODE  dev | release
+--    ADACRYPT_RANDOM       linux | none
+--      Selects the body of Adacrypt.Random. "none" provides no entropy
+--      source; embedded users supply their own body of Adacrypt.Random.
+--    ADACRYPT_BUILD_MODE   dev | release
 --      "dev" treats warnings as errors and enables runtime checks.
 
 library project Adacrypt is
 
    type Random_Kind is ("linux", "none");
-   Random : Random_Kind := external ("ACL_RANDOM", "linux");
+   Random : Random_Kind := external ("ADACRYPT_RANDOM", "linux");
 
    type Build_Mode_Kind is ("dev", "release");
-   Build_Mode : Build_Mode_Kind := external ("ACL_BUILD_MODE", "dev");
+   Build_Mode : Build_Mode_Kind := external ("ADACRYPT_BUILD_MODE", "dev");
 
    for Languages use ("Ada");
    for Source_Dirs use ("src", "src/random/" & Random);

@@ -17,5 +17,5 @@ tags = ["cryptography", "crypto", "spark", "aes", "embedded"]
 project-files = ["adacrypt.gpr"]
 
 [gpr-externals]
-ACL_RANDOM = ["linux", "none"]
-ACL_BUILD_MODE = ["dev", "release"]
+ADACRYPT_RANDOM = ["linux", "none"]
+ADACRYPT_BUILD_MODE = ["dev", "release"]

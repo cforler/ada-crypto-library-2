@@ -4,10 +4,10 @@
 with Ada.Command_Line;
 with Ada.Text_IO;
 
-with ACL;               use ACL;
-with ACL.Constant_Time;
-with ACL.Memory;
-with ACL.Random;
+with Adacrypt;               use Adacrypt;
+with Adacrypt.Constant_Time;
+with Adacrypt.Memory;
+with Adacrypt.Random;
 
 procedure Test_Main is
 
@@ -32,7 +32,7 @@ procedure Test_Main is
       end if;
    end Check;
 
-   --  Tests for ACL.Constant_Time.Equal
+   --  Tests for Adacrypt.Constant_Time.Equal
 
    procedure Test_Equal is
       A : constant Byte_Array (0 .. 3) := [16#DE#, 16#AD#, 16#BE#, 16#EF#];
@@ -53,7 +53,7 @@ procedure Test_Main is
       Check ("Equal: empty arrays",                Constant_Time.Equal (Empty, Empty));
    end Test_Equal;
 
-   --  Tests for ACL.Memory.Wipe
+   --  Tests for Adacrypt.Memory.Wipe
 
    procedure Test_Wipe is
       Secret : Byte_Array (5 .. 36) := [others => 16#A5#];
@@ -62,7 +62,7 @@ procedure Test_Main is
       Check ("Wipe: all bytes zero", (for all X of Secret => X = 0));
    end Test_Wipe;
 
-   --  Tests for ACL.Random.Fill
+   --  Tests for Adacrypt.Random.Fill
 
    procedure Test_Random is
       Buffer  : Byte_Array (0 .. 63);

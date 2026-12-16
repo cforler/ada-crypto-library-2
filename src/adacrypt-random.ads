@@ -3,14 +3,14 @@
 --
 --  Entropy source for keys, nonces and other random values.
 --
---  The body is selected by the scenario variable ACL_RANDOM:
+--  The body is selected by the scenario variable ADACRYPT_RANDOM:
 --    linux  getrandom(2) from the operating system
 --    none   no entropy; Fill always fails
 --
---  On embedded targets, build with ACL_RANDOM=none and replace the body
+--  On embedded targets, build with ADACRYPT_RANDOM=none and replace the body
 --  with one that reads the hardware random number generator.
 
-package ACL.Random
+package Adacrypt.Random
   with SPARK_Mode,
        Abstract_State => (Entropy with External => Async_Writers),
        Initializes    => Entropy
@@ -27,4 +27,4 @@ is
      Post   =>
        (if not Success then (for all I in Buffer'Range => Buffer (I) = 0));
 
-end ACL.Random;
+end Adacrypt.Random;

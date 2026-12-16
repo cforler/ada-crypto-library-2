@@ -1,9 +1,9 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 --
---  ACL.Random without an entropy source: Fill always fails.
+--  Adacrypt.Random without an entropy source: Fill always fails.
 
-package body ACL.Random
+package body Adacrypt.Random
   with SPARK_Mode,
        Refined_State => (Entropy => null)
 is
@@ -16,4 +16,4 @@ is
       Success := False;
    end Fill;
 
-end ACL.Random;
+end Adacrypt.Random;
