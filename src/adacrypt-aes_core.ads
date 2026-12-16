@@ -34,8 +34,14 @@ is
    procedure Mix_Columns (Q : in out Planes);
    procedure Add_Round_Key (Q : in out Planes; Round_Key : Planes);
 
+   subtype Word_Bytes is Byte_Array (0 .. 3);
+
    --  The AES S-box applied to a single byte, computed with the same
-   --  circuit as Sub_Bytes (used for the key schedule and in tests).
+   --  circuit as Sub_Bytes (used in tests).
    function S_Box (X : Byte) return Byte;
+
+   --  SubWord of the key schedule (FIPS 197, Section 5.2): the S-box
+   --  applied to four bytes at once, in a single pass of the circuit.
+   function Sub_Word (Input : Word_Bytes) return Word_Bytes;
 
 end Adacrypt.AES_Core;

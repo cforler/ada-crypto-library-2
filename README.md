@@ -16,27 +16,30 @@ ACL 2.0 provides the standardised primitives that Ada projects need to
 interoperate with other systems, and that are not covered by
 [SPARKNaCl](https://github.com/rod-chapman/SPARKNaCl):
 
-| Milestone   | Content                                                       |
-|-------------|---------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES-128/192/256, AES-GCM (done)  |
-| later       | AES-GCM-SIV, AES-SIV, AES-CMAC, AES-KW, PBKDF2, scrypt, Argon2id |
-| 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import  |
+| Milestone   | Content                                                                          |
+|-------------|----------------------------------------------------------------------------------|
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, CTR_DRBG, fast-key-erasure RNG (done) |
+| later       | AES-GCM-SIV, AES-SIV, AES-CMAC, AES-KW, PBKDF2, scrypt, Argon2id                 |
+| 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
 ## Status
 
-| Package                  | Purpose                            | SPARK status                                             |
-|--------------------------|------------------------------------|----------------------------------------------------------|
-| `Adacrypt`               | Byte types                         | in SPARK                                                 |
-| `Adacrypt.Constant_Time` | Constant-time comparison           | no runtime errors, functional contract proved            |
-| `Adacrypt.Memory`        | Zeroization                        | no runtime errors, postcondition proved                  |
-| `Adacrypt.Random`        | Platform entropy source            | spec in SPARK; Linux body not in SPARK                   |
-| `Adacrypt.AES`           | AES-128/192/256, encryption only   | no runtime errors proved                                 |
-| `Adacrypt.AES_GCM`       | AES-GCM, 96-bit nonce, 128-bit tag | no runtime errors proved; zeros on failed Decrypt proved |
-| `Adacrypt.AES_Core`      | Internal: bitsliced AES rounds     | no runtime errors proved                                 |
+| Package                     | Purpose                                    | SPARK status                                             |
+|-----------------------------|--------------------------------------------|----------------------------------------------------------|
+| `Adacrypt`                  | Byte types                                 | in SPARK                                                 |
+| `Adacrypt.Constant_Time`    | Constant-time comparison                   | no runtime errors, functional contract proved            |
+| `Adacrypt.Memory`           | Zeroization                                | no runtime errors, postcondition proved                  |
+| `Adacrypt.Random`           | Platform entropy source                    | spec in SPARK; Linux body not in SPARK                   |
+| `Adacrypt.AES`              | AES-128/192/256, encryption only           | no runtime errors proved                                 |
+| `Adacrypt.AES_GCM`          | AES-GCM, 96-bit nonce, 128-bit tag         | no runtime errors proved; zeros on failed Decrypt proved |
+| `Adacrypt.CTR_DRBG`         | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved        |
+| `Adacrypt.Fast_Key_Erasure` | Fast-key-erasure RNG with AES-256          | no runtime errors proved; zeros on failure proved        |
+| `Adacrypt.AES_Core`         | Internal: bitsliced AES rounds             | no runtime errors proved                                 |
 
-Correctness of AES and AES-GCM is checked by tests: the FIPS 197 examples,
-the S-box against FIPS 197 for all 256 inputs, and 197 AES-GCM vectors from
-Project Wycheproof. Functional correctness is not yet proved.
+Correctness is checked by tests: the FIPS 197 examples, the S-box against
+FIPS 197 for all 256 inputs, 197 AES-GCM vectors from Project Wycheproof,
+90 CTR_DRBG vectors from NIST ACVP, and reference vectors for the
+fast-key-erasure generator. Functional correctness is not yet proved.
 
 ### Using AES-GCM
 
@@ -58,6 +61,24 @@ begin
    AES.Wipe (Schedule);
 end Example;
 ```
+
+### Random numbers
+
+`Adacrypt.Random` reads the platform's entropy source. To stretch that
+entropy, two deterministic generators are available:
+
+- `Adacrypt.CTR_DRBG`: NIST SP 800-90A CTR_DRBG with AES-256 and
+  derivation function. Standardized; conditions raw entropy of uneven
+  quality. Each request costs three extra AES blocks and one key schedule.
+- `Adacrypt.Fast_Key_Erasure`: Bernstein's fast-key-erasure construction
+  with AES-256. Not standardized, but very cheap for many small requests
+  (one key schedule per 224 bytes). Needs a uniformly random 32-byte seed.
+
+A good setup on embedded devices: seed `CTR_DRBG` from the hardware
+random number generator at every start, and seed `Fast_Key_Erasure` from
+`CTR_DRBG`. Neither generator creates entropy. Never restore a saved
+state and never keep it in non-volatile memory: repeated output means
+repeated keys and nonces.
 
 ## Building
 

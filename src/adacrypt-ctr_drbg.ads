@@ -1,0 +1,100 @@
+--  Ada Crypto Library 2.0
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  CTR_DRBG with AES-256 and derivation function (NIST SP 800-90A Rev. 1,
+--  Section 10.2). A deterministic random bit generator: it stretches a
+--  seed from a true entropy source into any amount of random output.
+--
+--  The generator creates no entropy of its own. Its output is only as
+--  unpredictable as the entropy given to Instantiate and Reseed:
+--    * use at least 32 bytes from a real entropy source (for example
+--      Adacrypt.Random, or a hardware random number generator);
+--    * reseed after every restart of the device; never restore a saved
+--      state, since repeated output breaks nonces and keys;
+--    * never store the state in non-volatile memory.
+--
+--  After every request the internal key is replaced, so a state that
+--  leaks later does not reveal earlier output (backtracking resistance).
+--
+--  Constant-time: built on Adacrypt.AES; branches depend only on lengths.
+
+with Interfaces;
+with Adacrypt.AES;
+
+package Adacrypt.CTR_DRBG
+  with SPARK_Mode, Pure
+is
+
+   use type Byte;
+
+   --  Security strength in bytes (256 bits).
+   Security_Strength : constant := 32;
+
+   --  Length limits in bytes for each input. The nonce need not be
+   --  secret but must not repeat (a serial number plus a boot counter,
+   --  for example).
+   Min_Entropy_Length : constant := Security_Strength;
+   Min_Nonce_Length   : constant := Security_Strength / 2;
+   Max_Input_Length   : constant := 4_096;
+
+   --  Largest request per call of Generate (SP 800-90A: 2**19 bits).
+   Max_Request_Length : constant := 65_536;
+
+   --  Requests allowed between two reseeds (SP 800-90A allows 2**48).
+   Reseed_Interval : constant := 2**32;
+
+   type State is limited private;
+
+   type Status is
+     (Success,
+      Not_Instantiated,  --  Instantiate has not been called, or Wipe was
+      Reseed_Required);  --  Reseed_Interval requests since the last seed
+
+   procedure Instantiate
+     (Generator       : out State;
+      Entropy         : Byte_Array;
+      Nonce           : Byte_Array;
+      Personalization : Byte_Array := No_Bytes)
+   with
+     Pre =>
+       Entropy'Length in Min_Entropy_Length .. Max_Input_Length
+         and then Nonce'Length in Min_Nonce_Length .. Max_Input_Length
+         and then Personalization'Length <= Max_Input_Length;
+
+   --  Mixes fresh entropy into the state and resets the request counter.
+   procedure Reseed
+     (Generator  : in out State;
+      Entropy    : Byte_Array;
+      Additional : Byte_Array := No_Bytes)
+   with
+     Pre =>
+       Entropy'Length in Min_Entropy_Length .. Max_Input_Length
+         and then Additional'Length <= Max_Input_Length;
+
+   --  Fills Output with random bytes. If Result is not Success, Output
+   --  is all zeros and must not be used.
+   procedure Generate
+     (Generator  : in out State;
+      Output     : out Byte_Array;
+      Result     : out Status;
+      Additional : Byte_Array := No_Bytes)
+   with
+     Pre =>
+       Output'Length <= Max_Request_Length
+         and then Additional'Length <= Max_Input_Length,
+     Post =>
+       (if Result /= Success then (for all I in Output'Range => Output (I) = 0));
+
+   --  Erases the state. Generate then reports Not_Instantiated.
+   procedure Wipe (Generator : in out State);
+
+private
+
+   type State is limited record
+      Cipher       : AES.Key_Schedule;
+      V            : AES.Block := [others => 0];
+      Counter      : Interfaces.Unsigned_64 := 0;
+      Instantiated : Boolean := False;
+   end record;
+
+end Adacrypt.CTR_DRBG;

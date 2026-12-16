@@ -1,0 +1,336 @@
+--  Ada Crypto Library 2.0
+--  SPDX-License-Identifier: Apache-2.0
+
+package body Adacrypt.CTR_DRBG
+  with SPARK_Mode
+is
+
+   use Interfaces;
+
+   Seed_Length : constant := 48;  --  key length + block length
+
+   subtype Seed_Material is Byte_Array (0 .. Seed_Length - 1);
+
+   --  Running CBC-MAC ("BCC" in SP 800-90A): bytes are XORed into Chain
+   --  at position Fill; a full block is encrypted.
+   type BCC_State is record
+      Chain : AES.Block := [others => 0];
+      Fill  : Natural range 0 .. 15 := 0;
+   end record;
+
+   procedure Absorb_Byte
+     (Acc : in out BCC_State; Cipher : AES.Key_Schedule; B : Byte);
+
+   procedure Absorb
+     (Acc : in out BCC_State; Cipher : AES.Key_Schedule; Data : Byte_Array);
+
+   procedure Absorb_32
+     (Acc : in out BCC_State; Cipher : AES.Key_Schedule; Value : Unsigned_32);
+   --  Absorbs Value as 4 bytes, most significant first.
+
+   procedure Derive
+     (Input_1, Input_2, Input_3 : Byte_Array;
+      Output                    : out Seed_Material)
+   with
+     Pre =>
+       Input_1'Length <= Max_Input_Length
+         and then Input_2'Length <= Max_Input_Length
+         and then Input_3'Length <= Max_Input_Length;
+   --  Block_Cipher_df (SP 800-90A, Section 10.3.2) applied to the
+   --  concatenation Input_1 || Input_2 || Input_3, returning 48 bytes.
+
+   procedure Increment (V : in out AES.Block);
+   --  V := V + 1 mod 2**128, big-endian, without data-dependent branches.
+
+   procedure Update (Generator : in out State; Provided : Seed_Material);
+   --  CTR_DRBG_Update (SP 800-90A, Section 10.2.1.2).
+
+   -----------------
+   -- Absorb_Byte --
+   -----------------
+
+   procedure Absorb_Byte
+     (Acc : in out BCC_State; Cipher : AES.Key_Schedule; B : Byte)
+   is
+      Next : AES.Block;
+   begin
+      Acc.Chain (Acc.Fill) := Acc.Chain (Acc.Fill) xor B;
+
+      if Acc.Fill = 15 then
+         AES.Encrypt_Block (Cipher, Acc.Chain, Next);
+         Acc.Chain := Next;
+         Acc.Fill  := 0;
+      else
+         Acc.Fill := Acc.Fill + 1;
+      end if;
+   end Absorb_Byte;
+
+   ------------
+   -- Absorb --
+   ------------
+
+   procedure Absorb
+     (Acc : in out BCC_State; Cipher : AES.Key_Schedule; Data : Byte_Array)
+   is
+   begin
+      for I in Data'Range loop
+         Absorb_Byte (Acc, Cipher, Data (I));
+      end loop;
+   end Absorb;
+
+   ---------------
+   -- Absorb_32 --
+   ---------------
+
+   procedure Absorb_32
+     (Acc : in out BCC_State; Cipher : AES.Key_Schedule; Value : Unsigned_32)
+   is
+   begin
+      for Shift in reverse 0 .. 3 loop
+         Absorb_Byte (Acc, Cipher, Byte (Shift_Right (Value, 8 * Shift) and 16#FF#));
+      end loop;
+   end Absorb_32;
+
+   ------------
+   -- Derive --
+   ------------
+
+   procedure Derive
+     (Input_1, Input_2, Input_3 : Byte_Array;
+      Output                    : out Seed_Material)
+   is
+      --  The fixed key 00 01 02 ... 1F of SP 800-90A, Section 10.3.2.
+      Fixed_Key : constant AES.Key_256 := [for I in 0 .. 31 => Byte (I)];
+
+      Total : constant Unsigned_32 :=
+        Unsigned_32 (Input_1'Length + Input_2'Length + Input_3'Length);
+
+      Fixed   : AES.Key_Schedule;
+      Derived : AES.Key_Schedule;
+      Acc     : BCC_State;
+      Temp    : Seed_Material := [others => 0];
+      X, Y    : AES.Block;
+      Padding : Natural;
+   begin
+      Output := [others => 0];
+      AES.Initialize (Fixed, Fixed_Key);
+
+      --  Step 1: three CBC-MACs over IV_I || L || N || input || 80 || 0...
+      for I in 0 .. 2 loop
+         Acc := (Chain => [others => 0], Fill => 0);
+         Absorb_32 (Acc, Fixed, Unsigned_32 (I));
+         Absorb (Acc, Fixed, [0 .. 11 => 0]);
+         Absorb_32 (Acc, Fixed, Total);
+         Absorb_32 (Acc, Fixed, Seed_Length);
+         Absorb (Acc, Fixed, Input_1);
+         Absorb (Acc, Fixed, Input_2);
+         Absorb (Acc, Fixed, Input_3);
+         Absorb_Byte (Acc, Fixed, 16#80#);
+
+         Padding := (16 - Acc.Fill) mod 16;
+         for P in 1 .. Padding loop
+            Absorb_Byte (Acc, Fixed, 0);
+         end loop;
+
+         Temp (16 * I .. 16 * I + 15) := Acc.Chain;
+      end loop;
+
+      --  Step 2: the first 32 bytes become a key, the rest the start value;
+      --  three encryptions give the output.
+      AES.Initialize (Derived, AES.Key_256 (Temp (0 .. 31)));
+      X := Temp (32 .. 47);
+
+      for I in 0 .. 2 loop
+         AES.Encrypt_Block (Derived, X, Y);
+         X := Y;
+         Output (16 * I .. 16 * I + 15) := X;
+      end loop;
+
+      pragma Warnings (GNATprove, Off, "statement has no effect",
+                       Reason => "zeroization of key schedules");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization of key schedules");
+      AES.Wipe (Fixed);
+      AES.Wipe (Derived);
+      pragma Warnings (GNATprove, On, "statement has no effect");
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of intermediate seed material");
+      Temp := [others => 0];
+      X    := [others => 0];
+      Y    := [others => 0];
+      Acc  := (Chain => [others => 0], Fill => 0);
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (Temp, X, Y, Acc);
+   end Derive;
+
+   ---------------
+   -- Increment --
+   ---------------
+
+   procedure Increment (V : in out AES.Block) is
+      Carry : Unsigned_16 := 1;
+      Sum   : Unsigned_16;
+   begin
+      for I in reverse AES.Block'Range loop
+         Sum   := Unsigned_16 (V (I)) + Carry;
+         V (I) := Byte (Sum and 16#FF#);
+         Carry := Shift_Right (Sum, 8);
+      end loop;
+   end Increment;
+
+   ------------
+   -- Update --
+   ------------
+
+   procedure Update (Generator : in out State; Provided : Seed_Material) is
+      Temp : Seed_Material := [others => 0];
+      Blk  : AES.Block;
+   begin
+      for I in 0 .. 2 loop
+         Increment (Generator.V);
+         AES.Encrypt_Block (Generator.Cipher, Generator.V, Blk);
+         Temp (16 * I .. 16 * I + 15) := Blk;
+      end loop;
+
+      for I in Seed_Material'Range loop
+         Temp (I) := Temp (I) xor Provided (I);
+      end loop;
+
+      AES.Initialize (Generator.Cipher, AES.Key_256 (Temp (0 .. 31)));
+      Generator.V := Temp (32 .. 47);
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of the next key");
+      Temp := [others => 0];
+      Blk  := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (Temp, Blk);
+   end Update;
+
+   -----------------
+   -- Instantiate --
+   -----------------
+
+   procedure Instantiate
+     (Generator       : out State;
+      Entropy         : Byte_Array;
+      Nonce           : Byte_Array;
+      Personalization : Byte_Array := No_Bytes)
+   is
+      Seed : Seed_Material;
+   begin
+      AES.Initialize (Generator.Cipher, AES.Key_256'[others => 0]);
+      Generator.V            := [others => 0];
+      Generator.Counter      := 0;
+      Generator.Instantiated := False;
+
+      Derive (Entropy, Nonce, Personalization, Seed);
+      Update (Generator, Seed);
+
+      Generator.Counter      := 1;
+      Generator.Instantiated := True;
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of the seed");
+      Seed := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (Seed);
+   end Instantiate;
+
+   ------------
+   -- Reseed --
+   ------------
+
+   procedure Reseed
+     (Generator  : in out State;
+      Entropy    : Byte_Array;
+      Additional : Byte_Array := No_Bytes)
+   is
+      Seed : Seed_Material;
+   begin
+      if not Generator.Instantiated then
+         return;
+      end if;
+
+      Derive (Entropy, Additional, No_Bytes, Seed);
+      Update (Generator, Seed);
+      Generator.Counter := 1;
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of the seed");
+      Seed := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (Seed);
+   end Reseed;
+
+   --------------
+   -- Generate --
+   --------------
+
+   procedure Generate
+     (Generator  : in out State;
+      Output     : out Byte_Array;
+      Result     : out Status;
+      Additional : Byte_Array := No_Bytes)
+   is
+      Blocks : constant Natural := Output'Length / 16;
+      Rest   : constant Natural := Output'Length mod 16;
+      Add    : Seed_Material := [others => 0];
+      Blk    : AES.Block;
+      Base   : Natural;
+   begin
+      Output := [others => 0];
+
+      if not Generator.Instantiated then
+         Result := Not_Instantiated;
+         return;
+      elsif Generator.Counter > Reseed_Interval then
+         Result := Reseed_Required;
+         return;
+      end if;
+
+      if Additional'Length > 0 then
+         Derive (Additional, No_Bytes, No_Bytes, Add);
+         Update (Generator, Add);
+      end if;
+
+      for N in 0 .. Blocks loop
+         exit when N = Blocks and then Rest = 0;
+
+         Increment (Generator.V);
+         AES.Encrypt_Block (Generator.Cipher, Generator.V, Blk);
+         Base := Output'First + 16 * N;
+
+         for I in 0 .. (if N < Blocks then 15 else Rest - 1) loop
+            Output (Base + I) := Blk (I);
+         end loop;
+      end loop;
+
+      Update (Generator, Add);
+      Generator.Counter := Generator.Counter + 1;
+      Result := Success;
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of intermediate values");
+      Add := [others => 0];
+      Blk := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (Add, Blk);
+   end Generate;
+
+   ----------
+   -- Wipe --
+   ----------
+
+   procedure Wipe (Generator : in out State) is
+   begin
+      AES.Wipe (Generator.Cipher);
+      Generator.V            := [others => 0];
+      Generator.Counter      := 0;
+      Generator.Instantiated := False;
+      pragma Inspection_Point (Generator);
+   end Wipe;
+
+end Adacrypt.CTR_DRBG;

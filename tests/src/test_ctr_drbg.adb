@@ -1,0 +1,172 @@
+--  Ada Crypto Library 2.0 -- tests of CTR_DRBG
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  1. NIST ACVP vectors from vectors/ctr_drbg_acvp.txt
+--     (see tools/gen_acvp_ctr_drbg.py for the format).
+--  2. Edge cases not covered by ACVP (empty personalization and
+--     additional input, lengths that are not multiples of 16); expected
+--     values from an independent Python implementation that passes the
+--     ACVP vectors.
+--  3. Status handling: Not_Instantiated before Instantiate and after Wipe.
+
+with Ada.Strings.Fixed;
+with Ada.Text_IO;
+
+with Adacrypt;          use Adacrypt;
+with Adacrypt.CTR_DRBG;
+with Test_Support;      use Test_Support;
+
+procedure Test_CTR_DRBG is
+
+   use type Byte;
+   use type CTR_DRBG.Status;
+
+   Path : constant String := "vectors/ctr_drbg_acvp.txt";
+
+   function Field (Text : String; N : Positive; Separator : Character) return String;
+   function Count_Fields (Text : String) return Natural;
+   procedure Run_Line (Line : String);
+   procedure Run_File;
+   procedure Test_Edge_Cases;
+   procedure Test_Status;
+
+   --  Returns the N-th field of Text (counted from 1).
+   function Field (Text : String; N : Positive; Separator : Character) return String is
+      First : Positive := Text'First;
+      Last  : Natural;
+   begin
+      for I in 1 .. N loop
+         Last := Ada.Strings.Fixed.Index (Text (First .. Text'Last), [Separator]);
+         if Last = 0 then
+            Last := Text'Last + 1;
+         end if;
+         if I = N then
+            return Text (First .. Last - 1);
+         end if;
+         First := Last + 1;
+      end loop;
+      return "";
+   end Field;
+
+   function Count_Fields (Text : String) return Natural is
+     (Ada.Strings.Fixed.Count (Text, " ") + 1);
+
+   procedure Run_Line (Line : String) is
+      Fields   : constant Natural := Count_Fields (Line);
+      Id       : constant String := Field (Line, 1, ' ');
+      Expected : constant Byte_Array := From_Hex (Field (Line, Fields, ' '));
+
+      Generator : CTR_DRBG.State;
+      Output    : Byte_Array (Expected'Range);
+      Result    : CTR_DRBG.Status := CTR_DRBG.Success;
+      All_Ok    : Boolean := True;
+   begin
+      CTR_DRBG.Instantiate
+        (Generator,
+         Entropy         => From_Hex (Field (Line, 2, ' ')),
+         Nonce           => From_Hex (Field (Line, 3, ' ')),
+         Personalization => From_Hex (Field (Line, 4, ' ')));
+
+      for F in 5 .. Fields - 1 loop
+         declare
+            Op : constant String := Field (Line, F, ' ');
+         begin
+            case Op (Op'First) is
+               when 'R' =>
+                  CTR_DRBG.Reseed
+                    (Generator,
+                     Entropy    => From_Hex (Field (Op, 2, ':')),
+                     Additional => From_Hex (Field (Op, 3, ':')));
+               when 'P' =>
+                  CTR_DRBG.Reseed
+                    (Generator,
+                     Entropy    => From_Hex (Field (Op, 2, ':')),
+                     Additional => From_Hex (Field (Op, 3, ':')));
+                  CTR_DRBG.Generate (Generator, Output, Result);
+               when others =>
+                  CTR_DRBG.Generate
+                    (Generator, Output, Result,
+                     Additional => From_Hex (Field (Op, 2, ':')));
+            end case;
+            All_Ok := All_Ok and then Result = CTR_DRBG.Success;
+         end;
+      end loop;
+
+      Check ("CTR_DRBG tc" & Id, All_Ok and then Output = Expected);
+      CTR_DRBG.Wipe (Generator);
+   end Run_Line;
+
+   procedure Run_File is
+      File  : Ada.Text_IO.File_Type;
+      Count : Natural := 0;
+   begin
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+         begin
+            if Line'Length > 0 and then Line (Line'First) /= '#' then
+               Run_Line (Line);
+               Count := Count + 1;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+
+      Check ("CTR_DRBG: ACVP vector file is not empty", Count > 0);
+      Ada.Text_IO.Put_Line ("CTR_DRBG: ran" & Count'Image & " NIST ACVP vectors");
+   end Run_File;
+
+   procedure Test_Edge_Cases is
+      Generator : CTR_DRBG.State;
+      Out_17    : Byte_Array (1 .. 17);
+      Out_33    : Byte_Array (0 .. 32);
+      Out_5     : Byte_Array (0 .. 4);
+      Result    : CTR_DRBG.Status;
+      Entropy   : constant Byte_Array (0 .. 31) := [for I in 0 .. 31 => Byte (I)];
+      Nonce     : constant Byte_Array (0 .. 15) := [for I in 0 .. 15 => Byte (32 + I)];
+      Fresh     : constant Byte_Array (0 .. 31) := [for I in 0 .. 31 => Byte (48 + I)];
+   begin
+      CTR_DRBG.Instantiate (Generator, Entropy, Nonce);
+
+      CTR_DRBG.Generate (Generator, Out_17, Result);
+      Check ("CTR_DRBG: 17 bytes, no personalization",
+             Result = CTR_DRBG.Success
+               and then Out_17 = From_Hex ("7ad7f0612b3eef3e51f8b3517deca58df1"));
+
+      CTR_DRBG.Generate (Generator, Out_33, Result);
+      Check ("CTR_DRBG: 33 bytes, second request",
+             Result = CTR_DRBG.Success
+               and then Out_33 = From_Hex
+                 ("cd2bfce345059c65ae9093fca53f83a29ccdb02695abeb52213a65ab2494bddec9"));
+
+      CTR_DRBG.Reseed (Generator, Fresh);
+      CTR_DRBG.Generate (Generator, Out_5, Result, Additional => [1, 2, 3]);
+      Check ("CTR_DRBG: 5 bytes after reseed, with additional input",
+             Result = CTR_DRBG.Success and then Out_5 = From_Hex ("4a8dac0b2e"));
+
+      CTR_DRBG.Wipe (Generator);
+   end Test_Edge_Cases;
+
+   procedure Test_Status is
+      Generator : CTR_DRBG.State;
+      Output    : Byte_Array (0 .. 15) := [others => 16#FF#];
+      Result    : CTR_DRBG.Status;
+   begin
+      CTR_DRBG.Generate (Generator, Output, Result);
+      Check ("CTR_DRBG: Generate before Instantiate fails with zeros",
+             Result = CTR_DRBG.Not_Instantiated and then (for all X of Output => X = 0));
+
+      CTR_DRBG.Instantiate (Generator, [0 .. 31 => 7], [0 .. 15 => 9]);
+      CTR_DRBG.Wipe (Generator);
+      Output := [others => 16#FF#];
+      CTR_DRBG.Generate (Generator, Output, Result);
+      Check ("CTR_DRBG: Generate after Wipe fails with zeros",
+             Result = CTR_DRBG.Not_Instantiated and then (for all X of Output => X = 0));
+   end Test_Status;
+
+begin
+   Run_File;
+   Test_Edge_Cases;
+   Test_Status;
+end Test_CTR_DRBG;

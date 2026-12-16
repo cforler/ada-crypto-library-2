@@ -8,7 +8,7 @@ is
    use AES_Core;
    use type Interfaces.Unsigned_8;
 
-   subtype Key_Word is Byte_Array (0 .. 3);
+   subtype Key_Word is AES_Core.Word_Bytes;
 
    --  The expanded key as 4-byte words, before conversion to planes.
    type Word_Array is array (0 .. 59) of Key_Word;
@@ -39,15 +39,12 @@ is
 
          --  The branches below depend only on the key length (public).
          if I mod Nk = 0 then
-            Temp := [S_Box (Temp (1)) xor Rcon,
-                     S_Box (Temp (2)),
-                     S_Box (Temp (3)),
-                     S_Box (Temp (0))];
+            Temp := Sub_Word ([Temp (1), Temp (2), Temp (3), Temp (0)]);
+            Temp (0) := Temp (0) xor Rcon;
             Rcon := Interfaces.Shift_Left (Rcon, 1)
               xor (if Rcon >= 16#80# then 16#1B# else 0);
          elsif Nk > 6 and then I mod Nk = 4 then
-            Temp := [S_Box (Temp (0)), S_Box (Temp (1)),
-                     S_Box (Temp (2)), S_Box (Temp (3))];
+            Temp := Sub_Word (Temp);
          end if;
 
          for J in Key_Word'Range loop

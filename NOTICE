@@ -18,3 +18,12 @@ below, together with their origin and licence.
 - AES-GCM test vectors (tests/vectors/aes_gcm_wycheproof.txt): derived
   from Project Wycheproof, https://github.com/C2SP/wycheproof,
   licensed under the Apache License, Version 2.0.
+
+- CTR_DRBG test vectors (tests/vectors/ctr_drbg_acvp.txt): derived from
+  the NIST ACVP-Server test vectors, https://github.com/usnistgov/ACVP-Server.
+  Source: National Institute of Standards and Technology. Changed on
+  2026-12-16: AES-256 groups with derivation function extracted and
+  converted to a plain-text format by tools/gen_acvp_ctr_drbg.py.
+
+- Fast-key-erasure generator (src/adacrypt-fast_key_erasure.adb): after
+  D. J. Bernstein, "Fast-key-erasure random-number generators", 2017.
