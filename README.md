@@ -18,18 +18,46 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                       |
 |-------------|---------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES-128/192/256, AES-GCM         |
+| 2.0.0-alpha | Base packages, constant-time AES-128/192/256, AES-GCM (done)  |
 | later       | AES-GCM-SIV, AES-SIV, AES-CMAC, AES-KW, PBKDF2, scrypt, Argon2id |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import  |
 
 ## Status
 
-| Package                  | Purpose                  | SPARK status                                  |
-|--------------------------|--------------------------|-----------------------------------------------|
-| `Adacrypt`               | Byte types               | in SPARK                                      |
-| `Adacrypt.Constant_Time` | Constant-time comparison | no runtime errors, functional contract proved |
-| `Adacrypt.Memory`        | Zeroization              | no runtime errors, postcondition proved       |
-| `Adacrypt.Random`        | Platform entropy source  | spec in SPARK; Linux body not in SPARK        |
+| Package                  | Purpose                            | SPARK status                                             |
+|--------------------------|------------------------------------|----------------------------------------------------------|
+| `Adacrypt`               | Byte types                         | in SPARK                                                 |
+| `Adacrypt.Constant_Time` | Constant-time comparison           | no runtime errors, functional contract proved            |
+| `Adacrypt.Memory`        | Zeroization                        | no runtime errors, postcondition proved                  |
+| `Adacrypt.Random`        | Platform entropy source            | spec in SPARK; Linux body not in SPARK                   |
+| `Adacrypt.AES`           | AES-128/192/256, encryption only   | no runtime errors proved                                 |
+| `Adacrypt.AES_GCM`       | AES-GCM, 96-bit nonce, 128-bit tag | no runtime errors proved; zeros on failed Decrypt proved |
+| `Adacrypt.AES_Core`      | Internal: bitsliced AES rounds     | no runtime errors proved                                 |
+
+Correctness of AES and AES-GCM is checked by tests: the FIPS 197 examples,
+the S-box against FIPS 197 for all 256 inputs, and 197 AES-GCM vectors from
+Project Wycheproof. Functional correctness is not yet proved.
+
+### Using AES-GCM
+
+```ada
+with Adacrypt;          use Adacrypt;
+with Adacrypt.AES;
+with Adacrypt.AES_GCM;
+
+procedure Example is
+   Key      : constant Byte_Array (0 .. 31) := [others => 16#42#];  --  use a random key
+   IV       : constant AES_GCM.Nonce := [others => 0];  --  never reuse with the same key
+   Message  : constant Byte_Array (1 .. 5) := [72, 101, 108, 108, 111];
+   Schedule : AES.Key_Schedule;
+   Sealed   : Byte_Array (Message'Range);
+   Tag      : AES_GCM.Tag;
+begin
+   AES.Initialize (Schedule, Key);
+   AES_GCM.Encrypt (Schedule, IV, [], Message, Sealed, Tag);
+   AES.Wipe (Schedule);
+end Example;
+```
 
 ## Building
 

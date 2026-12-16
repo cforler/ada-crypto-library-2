@@ -1,0 +1,117 @@
+--  Ada Crypto Library 2.0
+--  SPDX-License-Identifier: Apache-2.0
+
+package body Adacrypt.AES
+  with SPARK_Mode
+is
+
+   use AES_Core;
+   use type Interfaces.Unsigned_8;
+
+   subtype Key_Word is Byte_Array (0 .. 3);
+
+   --  The expanded key as 4-byte words, before conversion to planes.
+   type Word_Array is array (0 .. 59) of Key_Word;
+
+   ----------------
+   -- Initialize --
+   ----------------
+
+   procedure Initialize (Schedule : out Key_Schedule; Key : Byte_Array) is
+      Nk : constant Positive := Key'Length / 4;   --  4, 6 or 8
+      Nr : constant Round_Count := Nk + 6;
+
+      W     : Word_Array := [others => [others => 0]];
+      Temp  : Key_Word;
+      Rcon  : Byte := 1;
+      Bytes : AES_Core.Block := [others => 0];
+   begin
+      for I in 0 .. Nk - 1 loop
+         W (I) := Key (Key'First + 4 * I .. Key'First + 4 * I + 3);
+      end loop;
+
+      for I in Nk .. 4 * (Nr + 1) - 1 loop
+         Temp := W (I - 1);
+
+         --  The branches below depend only on the key length (public).
+         if I mod Nk = 0 then
+            Temp := [S_Box (Temp (1)) xor Rcon,
+                     S_Box (Temp (2)),
+                     S_Box (Temp (3)),
+                     S_Box (Temp (0))];
+            Rcon := Interfaces.Shift_Left (Rcon, 1)
+              xor (if Rcon >= 16#80# then 16#1B# else 0);
+         elsif Nk > 6 and then I mod Nk = 4 then
+            Temp := [S_Box (Temp (0)), S_Box (Temp (1)),
+                     S_Box (Temp (2)), S_Box (Temp (3))];
+         end if;
+
+         for J in Key_Word'Range loop
+            W (I) (J) := W (I - Nk) (J) xor Temp (J);
+         end loop;
+      end loop;
+
+      Schedule.Rounds := Nr;
+      Schedule.Round_Keys := [others => [others => 0]];
+
+      for R in 0 .. Nr loop
+         for C in 0 .. 3 loop
+            Bytes (4 * C .. 4 * C + 3) := W (4 * R + C);
+         end loop;
+         Schedule.Round_Keys (R) := To_Planes (Bytes);
+      end loop;
+
+      --  Erase the temporary copies of the key.
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of key material");
+      W     := [others => [others => 0]];
+      Temp  := [others => 0];
+      Bytes := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (W, Temp, Bytes);
+   end Initialize;
+
+   -------------------
+   -- Encrypt_Block --
+   -------------------
+
+   procedure Encrypt_Block
+     (Schedule : Key_Schedule;
+      Input    : Block;
+      Output   : out Block)
+   is
+      Q : Planes := To_Planes (Input);
+   begin
+      Add_Round_Key (Q, Schedule.Round_Keys (0));
+
+      for R in 1 .. Schedule.Rounds - 1 loop
+         Sub_Bytes (Q);
+         Shift_Rows (Q);
+         Mix_Columns (Q);
+         Add_Round_Key (Q, Schedule.Round_Keys (R));
+      end loop;
+
+      Sub_Bytes (Q);
+      Shift_Rows (Q);
+      Add_Round_Key (Q, Schedule.Round_Keys (Schedule.Rounds));
+
+      Output := From_Planes (Q);
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of the cipher state");
+      Q := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (Q);
+   end Encrypt_Block;
+
+   ----------
+   -- Wipe --
+   ----------
+
+   procedure Wipe (Schedule : in out Key_Schedule) is
+   begin
+      Schedule.Round_Keys := [others => [others => 0]];
+      pragma Inspection_Point (Schedule);
+   end Wipe;
+
+end Adacrypt.AES;
