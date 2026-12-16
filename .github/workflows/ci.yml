@@ -13,7 +13,7 @@ jobs:
     name: Build, test and prove (Linux)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
 
       - name: Build (dev, warnings as errors)
@@ -35,7 +35,7 @@ jobs:
     name: Light runtime (ARM Cortex-M4F)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
 
       - name: Build for arm-eabi with light-cortex-m4f
