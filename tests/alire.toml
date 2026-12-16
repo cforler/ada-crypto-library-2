@@ -1,0 +1,14 @@
+name = "adacrypt_tests"
+description = "Tests and proofs for the Ada Crypto Library 2.0"
+version = "2.0.0-dev"
+authors = ["Christian Forler"]
+maintainers-logins = ["cforler"]
+licenses = "Apache-2.0"
+executables = ["test_main"]
+
+[[depends-on]]
+adacrypt = "*"
+gnatprove = "^16"
+
+[[pins]]
+adacrypt = { path = ".." }

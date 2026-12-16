@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Build, test and prove (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: alire-project/setup-alire@v6
+
+      - name: Build (dev, warnings as errors)
+        run: make build
+
+      - name: Build (release)
+        run: alr -n build -- -XACL_BUILD_MODE=release
+
+      - name: Build without entropy source
+        run: alr -n build -- -XACL_RANDOM=none
+
+      - name: Test
+        run: make test
+
+      - name: Prove
+        run: make prove
+
+  embedded:
+    name: Light runtime (ARM Cortex-M4F)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: alire-project/setup-alire@v6
+
+      - name: Build for arm-eabi with light-cortex-m4f
+        run: make embedded

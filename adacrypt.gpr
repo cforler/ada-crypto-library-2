@@ -1,0 +1,57 @@
+--  Ada Crypto Library 2.0
+--
+--  Scenario variables:
+--    ACL_RANDOM      linux | none
+--      Selects the body of ACL.Random. "none" provides no entropy source;
+--      embedded users supply their own body of ACL.Random instead.
+--    ACL_BUILD_MODE  dev | release
+--      "dev" treats warnings as errors and enables runtime checks.
+
+library project Adacrypt is
+
+   type Random_Kind is ("linux", "none");
+   Random : Random_Kind := external ("ACL_RANDOM", "linux");
+
+   type Build_Mode_Kind is ("dev", "release");
+   Build_Mode : Build_Mode_Kind := external ("ACL_BUILD_MODE", "dev");
+
+   for Languages use ("Ada");
+   for Source_Dirs use ("src", "src/random/" & Random);
+   Variant := Adacrypt'Target & "/" & Random & "-" & Build_Mode;
+
+   for Object_Dir use "obj/" & Variant;
+   for Library_Dir use "lib/" & Variant;
+   for Library_Name use "adacrypt";
+   for Create_Missing_Dirs use "True";
+
+   Common_Switches :=
+     ("-gnat2022",     --  Ada 2022
+      "-gnatwa",       --  all warnings
+      "-gnatyg",       --  GNAT style checks
+      "-gnatyM100",    --  line length 100
+      "-gnatVa",       --  validity checks
+      "-gnatf",        --  full error messages
+      "-gnatw.X",      --  no Last_Chance_Handler notes on light runtimes
+      "-ffunction-sections",
+      "-fdata-sections");
+
+   package Compiler is
+      for Local_Configuration_Pragmas use "restrictions.adc";
+
+      case Build_Mode is
+         when "dev" =>
+            for Default_Switches ("Ada") use Common_Switches &
+              ("-gnatwe", "-gnata", "-g", "-O1");
+         when "release" =>
+            for Default_Switches ("Ada") use Common_Switches &
+              ("-O2", "-gnatn");
+      end case;
+   end Compiler;
+
+   package Prove is
+      for Proof_Switches ("Ada") use
+        ("--level=2", "--checks-as-errors=on", "--warnings=error",
+         "--report=statistics");
+   end Prove;
+
+end Adacrypt;

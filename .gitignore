@@ -1,0 +1,7 @@
+obj/
+lib/
+bin/
+alire/
+config/
+*.ali
+*.o

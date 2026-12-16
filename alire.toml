@@ -1,0 +1,21 @@
+name = "adacrypt"
+description = "Constant-time, SPARK-verified interoperable cryptography in pure Ada"
+long-description = """
+Ada Crypto Library 2.0: standardised cryptographic primitives (AES, AES-GCM,
+and more to come) written in SPARK, free of C dependencies, constant-time,
+and usable on full as well as light/embedded runtimes.
+
+This is pre-release software. Use at your own risk; see the README.
+"""
+version = "2.0.0-dev"
+authors = ["Christian Forler"]
+maintainers-logins = ["cforler"]
+licenses = "Apache-2.0"
+website = "https://github.com/cforler/ada-crypto-library-2"
+tags = ["cryptography", "crypto", "spark", "aes", "embedded"]
+
+project-files = ["adacrypt.gpr"]
+
+[gpr-externals]
+ACL_RANDOM = ["linux", "none"]
+ACL_BUILD_MODE = ["dev", "release"]

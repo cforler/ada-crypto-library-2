@@ -1,0 +1,74 @@
+# Ada Crypto Library 2.0
+
+Standardised cryptography in pure Ada/SPARK: constant-time, free of C
+dependencies, and usable on full as well as light/embedded runtimes.
+
+> **Pre-release.** Nothing here is ready for production use. The API will
+> change. Use at your own risk; see [No warranty](#no-warranty).
+
+This is a rewrite of the
+[Ada Crypto Library](https://github.com/cforler/Ada-Crypto-Library)
+(0.8.x), which is no longer maintained.
+
+## Scope
+
+ACL 2.0 provides the standardised primitives that Ada projects need to
+interoperate with other systems, and that are not covered by
+[SPARKNaCl](https://github.com/rod-chapman/SPARKNaCl):
+
+| Milestone   | Content                                                       |
+|-------------|---------------------------------------------------------------|
+| 2.0.0-alpha | Base packages, constant-time AES-128/192/256, AES-GCM         |
+| later       | AES-GCM-SIV, AES-SIV, AES-CMAC, AES-KW, PBKDF2, scrypt, Argon2id |
+| 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import  |
+
+## Status
+
+| Package             | Purpose                              | SPARK status                              |
+|---------------------|--------------------------------------|-------------------------------------------|
+| `ACL`               | Byte types                           | proved                                    |
+| `ACL.Constant_Time` | Constant-time comparison             | no runtime errors, functional contract proved |
+| `ACL.Memory`        | Zeroization                          | no runtime errors, postcondition proved   |
+| `ACL.Random`        | Platform entropy source              | spec in SPARK; Linux body not in SPARK    |
+
+## Building
+
+Requires [Alire](https://alire.ada.dev).
+
+```
+make build      # build the library
+make test       # run the tests
+make prove      # run gnatprove
+make embedded   # build for ARM Cortex-M4F with a light runtime
+```
+
+Scenario variables of `adacrypt.gpr`:
+
+| Variable         | Values             | Meaning                                           |
+|------------------|--------------------|---------------------------------------------------|
+| `ACL_RANDOM`     | `linux` \| `none`  | body of `ACL.Random`; `none` for embedded targets |
+| `ACL_BUILD_MODE` | `dev` \| `release` | `dev` treats warnings as errors                   |
+
+On embedded targets, build with `ACL_RANDOM=none` and provide your own body
+of `ACL.Random` that reads the hardware random number generator.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions require a DCO
+sign-off.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for what is and is not guaranteed, and how
+to report vulnerabilities.
+
+## No warranty
+
+This software is provided "AS IS", WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied, and without liability for any damages, to
+the extent permitted by applicable law. You use it entirely at your own
+risk. See sections 7 and 8 of the [Apache License 2.0](LICENSE).
+
+## Licence
+
+Apache License, Version 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
