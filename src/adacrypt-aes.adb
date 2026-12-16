@@ -13,11 +13,15 @@ is
    --  The expanded key as 4-byte words, before conversion to planes.
    type Word_Array is array (0 .. 59) of Key_Word;
 
+   procedure Expand_Key (Schedule : out Key_Schedule; Key : Byte_Array)
+   with Pre => Key'Length = 16 or else Key'Length = 24 or else Key'Length = 32;
+   --  The key schedule of FIPS 197, Section 5.2, for all three key sizes.
+
    ----------------
-   -- Initialize --
+   -- Expand_Key --
    ----------------
 
-   procedure Initialize (Schedule : out Key_Schedule; Key : Byte_Array) is
+   procedure Expand_Key (Schedule : out Key_Schedule; Key : Byte_Array) is
       Nk : constant Positive := Key'Length / 4;   --  4, 6 or 8
       Nr : constant Round_Count := Nk + 6;
 
@@ -69,6 +73,25 @@ is
       Bytes := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (W, Temp, Bytes);
+   end Expand_Key;
+
+   ----------------
+   -- Initialize --
+   ----------------
+
+   procedure Initialize (Schedule : out Key_Schedule; Key : Key_128) is
+   begin
+      Expand_Key (Schedule, Byte_Array (Key));
+   end Initialize;
+
+   procedure Initialize (Schedule : out Key_Schedule; Key : Key_192) is
+   begin
+      Expand_Key (Schedule, Byte_Array (Key));
+   end Initialize;
+
+   procedure Initialize (Schedule : out Key_Schedule; Key : Key_256) is
+   begin
+      Expand_Key (Schedule, Byte_Array (Key));
    end Initialize;
 
    -------------------

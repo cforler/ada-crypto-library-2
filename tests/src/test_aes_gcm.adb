@@ -62,7 +62,7 @@ procedure Test_AES_GCM is
       Out_Msg  : Byte_Array (CT'Range);
       Success  : Boolean;
    begin
-      AES.Initialize (Schedule, Key);
+      Initialize (Schedule, Key);
 
       if Valid then
          AES_GCM.Encrypt (Schedule, Nonce, AAD, Msg, Out_CT, Out_Tag);

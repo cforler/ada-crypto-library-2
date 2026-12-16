@@ -49,4 +49,17 @@ package body Test_Support is
       end return;
    end From_Hex;
 
+   procedure Initialize
+     (Schedule : out Adacrypt.AES.Key_Schedule;
+      Key      : Adacrypt.Byte_Array)
+   is
+      use Adacrypt.AES;
+   begin
+      case Key'Length is
+         when 16     => Initialize (Schedule, Key_128 (Key));
+         when 24     => Initialize (Schedule, Key_192 (Key));
+         when others => Initialize (Schedule, Key_256 (Key));
+      end case;
+   end Initialize;
+
 end Test_Support;

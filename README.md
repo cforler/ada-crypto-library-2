@@ -46,7 +46,7 @@ with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 
 procedure Example is
-   Key      : constant Byte_Array (0 .. 31) := [others => 16#42#];  --  use a random key
+   Key      : constant AES.Key_256 := [others => 16#42#];  --  use a random key
    IV       : constant AES_GCM.Nonce := [others => 0];  --  never reuse with the same key
    Message  : constant Byte_Array (1 .. 5) := [72, 101, 108, 108, 111];
    Schedule : AES.Key_Schedule;
