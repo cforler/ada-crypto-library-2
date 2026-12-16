@@ -14,4 +14,7 @@ is
    --  Byte arrays may start at any index; primitives never assume 'First = 0.
    type Byte_Array is array (Natural range <>) of Byte;
 
+   --  The empty byte string, e.g. for optional inputs.
+   No_Bytes : constant Byte_Array (1 .. 0) := [];
+
 end Adacrypt;

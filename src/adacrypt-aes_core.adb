@@ -8,20 +8,53 @@ is
    use Interfaces;
 
    function Rotate_Column (W : Word) return Word;
+   function Transpose_8x8 (X : Unsigned_64) return Unsigned_64;
    --  Within every column, moves the value of row R + 1 (mod 4) to row R.
+
+   -------------------
+   -- Transpose_8x8 --
+   -------------------
+
+   --  Transposes the 8x8 bit matrix held in X, where bit K of byte J
+   --  (bit 8 * J + K of X) moves to bit J of byte K. Three delta swaps
+   --  (Warren, Hacker's Delight, Section 7-3); the operation is its own
+   --  inverse.
+
+   function Transpose_8x8 (X : Unsigned_64) return Unsigned_64 is
+      Y : Unsigned_64 := X;
+      T : Unsigned_64;
+   begin
+      T := (Y xor Shift_Right (Y, 7)) and 16#00AA_00AA_00AA_00AA#;
+      Y := Y xor T xor Shift_Left (T, 7);
+      T := (Y xor Shift_Right (Y, 14)) and 16#0000_CCCC_0000_CCCC#;
+      Y := Y xor T xor Shift_Left (T, 14);
+      T := (Y xor Shift_Right (Y, 28)) and 16#0000_0000_F0F0_F0F0#;
+      Y := Y xor T xor Shift_Left (T, 28);
+      return Y;
+   end Transpose_8x8;
 
    ---------------
    -- To_Planes --
    ---------------
 
    function To_Planes (Input : Block) return Planes is
-      Q : Planes := [others => 0];
+      Low, High : Unsigned_64 := 0;
+      Q         : Planes;
    begin
-      for J in Block'Range loop
-         for K in Planes'Range loop
-            Q (K) := Q (K) or
-              Shift_Left (Word (Shift_Right (Input (J), K) and 1), J);
-         end loop;
+      --  Bytes 0 .. 7 and 8 .. 15 as two 8x8 bit matrices, byte J in
+      --  bits 8 * J .. 8 * J + 7.
+      for J in 0 .. 7 loop
+         Low  := Low or Shift_Left (Unsigned_64 (Input (J)), 8 * J);
+         High := High or Shift_Left (Unsigned_64 (Input (J + 8)), 8 * J);
+      end loop;
+
+      Low  := Transpose_8x8 (Low);
+      High := Transpose_8x8 (High);
+
+      --  Byte K of the transposed matrices is plane K.
+      for K in Planes'Range loop
+         Q (K) := Word (Shift_Right (Low, 8 * K) and 16#FF#)
+           or Shift_Left (Word (Shift_Right (High, 8 * K) and 16#FF#), 8);
       end loop;
       return Q;
    end To_Planes;
@@ -31,13 +64,20 @@ is
    -----------------
 
    function From_Planes (Q : Planes) return Block is
-      Output : Block := [others => 0];
+      Low, High : Unsigned_64 := 0;
+      Output    : Block := [others => 0];
    begin
-      for J in Block'Range loop
-         for K in Planes'Range loop
-            Output (J) := Output (J) or
-              Shift_Left (Byte (Shift_Right (Q (K), J) and 1), K);
-         end loop;
+      for K in Planes'Range loop
+         Low  := Low or Shift_Left (Unsigned_64 (Q (K) and 16#FF#), 8 * K);
+         High := High or Shift_Left (Unsigned_64 (Shift_Right (Q (K), 8)), 8 * K);
+      end loop;
+
+      Low  := Transpose_8x8 (Low);
+      High := Transpose_8x8 (High);
+
+      for J in 0 .. 7 loop
+         Output (J)     := Byte (Shift_Right (Low, 8 * J) and 16#FF#);
+         Output (J + 8) := Byte (Shift_Right (High, 8 * J) and 16#FF#);
       end loop;
       return Output;
    end From_Planes;
@@ -268,5 +308,30 @@ is
       end loop;
       return Result;
    end S_Box;
+
+   --------------
+   -- Sub_Word --
+   --------------
+
+   function Sub_Word (Input : Word_Bytes) return Word_Bytes is
+      Q      : Planes := [others => 0];
+      Output : Word_Bytes := [others => 0];
+   begin
+      --  Byte J of the word goes to bit J of every plane.
+      for J in Word_Bytes'Range loop
+         for K in Planes'Range loop
+            Q (K) := Q (K) or Shift_Left (Word (Shift_Right (Input (J), K) and 1), J);
+         end loop;
+      end loop;
+
+      Sub_Bytes (Q);
+
+      for J in Word_Bytes'Range loop
+         for K in Planes'Range loop
+            Output (J) := Output (J) or Shift_Left (Byte (Shift_Right (Q (K), J) and 1), K);
+         end loop;
+      end loop;
+      return Output;
+   end Sub_Word;
 
 end Adacrypt.AES_Core;
