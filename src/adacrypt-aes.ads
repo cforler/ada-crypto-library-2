@@ -21,13 +21,22 @@ is
 
    subtype Block is Byte_Array (0 .. 15);
 
+   --  Keys for AES-128, AES-192 and AES-256. They are distinct types, so a
+   --  key of the wrong size is rejected by the compiler. A Byte_Array of
+   --  the right length converts explicitly, e.g. Key_128 (Bytes); the
+   --  conversion always checks the length.
+   type Key_128 is new Byte_Array (0 .. 15);
+   type Key_192 is new Byte_Array (0 .. 23);
+   type Key_256 is new Byte_Array (0 .. 31);
+
    --  Expanded key. It is limited, so it cannot be copied by accident;
    --  call Wipe when it is no longer needed.
    type Key_Schedule is limited private;
 
-   --  Key must be 16, 24 or 32 bytes long (AES-128, AES-192, AES-256).
-   procedure Initialize (Schedule : out Key_Schedule; Key : Byte_Array)
-   with Pre => Key'Length = 16 or else Key'Length = 24 or else Key'Length = 32;
+   --  Expands Key into Schedule.
+   procedure Initialize (Schedule : out Key_Schedule; Key : Key_128);
+   procedure Initialize (Schedule : out Key_Schedule; Key : Key_192);
+   procedure Initialize (Schedule : out Key_Schedule; Key : Key_256);
 
    procedure Encrypt_Block
      (Schedule : Key_Schedule;

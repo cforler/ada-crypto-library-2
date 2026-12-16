@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt;
+with Adacrypt.AES;
 
 package Test_Support is
 
@@ -14,5 +15,11 @@ package Test_Support is
    --  Decodes a hex string; "-" stands for the empty string.
    function From_Hex (Text : String) return Adacrypt.Byte_Array
    with Pre => Text = "-" or else Text'Length mod 2 = 0;
+
+   --  Initializes Schedule from a key of 16, 24 or 32 bytes.
+   procedure Initialize
+     (Schedule : out Adacrypt.AES.Key_Schedule;
+      Key      : Adacrypt.Byte_Array)
+   with Pre => Key'Length in 16 | 24 | 32;
 
 end Test_Support;

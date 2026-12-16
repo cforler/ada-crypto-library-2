@@ -68,7 +68,7 @@ procedure Test_AES is
          Schedule : AES.Key_Schedule;
          Output   : AES.Block;
       begin
-         AES.Initialize (Schedule, From_Hex (Key));
+         Initialize (Schedule, From_Hex (Key));
          AES.Encrypt_Block (Schedule, Plaintext, Output);
          Check (Name, Output = From_Hex (Expected));
       end Run;
@@ -92,7 +92,8 @@ procedure Test_AES is
       After    : AES.Block;
       Input    : constant AES.Block := [others => 0];
    begin
-      AES.Initialize (Schedule, From_Hex ("000102030405060708090a0b0c0d0e0f"));
+      AES.Initialize
+        (Schedule, AES.Key_128 (From_Hex ("000102030405060708090a0b0c0d0e0f")));
       AES.Encrypt_Block (Schedule, Input, Before);
       AES.Wipe (Schedule);
       AES.Encrypt_Block (Schedule, Input, After);
