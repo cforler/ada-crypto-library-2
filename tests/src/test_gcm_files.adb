@@ -34,7 +34,7 @@ procedure Test_GCM_Files is
 
    Key   : constant AES.Key_256 := [for I in 0 .. 31 => Byte (3 * I + 1)];
    Fixed : constant Nonces.Fixed_Field := [16#F1#, 16#1E#, 0, 7];
-   S     : constant := Default_Segment_Size;
+   S     : constant := 2**16;
 
    ---------------------
    -- File operations --
@@ -78,10 +78,10 @@ procedure Test_GCM_Files is
    --  The encrypted file, built from the format description. Nonces are
    --  taken from a counter source initialized like the one of the test.
    function Reference
-     (AD, Plain : Byte_Array; S : Segment_Sizes; Log2 : Byte) return Byte_Array;
+     (AD, Plain : Byte_Array; S : Positive; Log2 : Byte) return Byte_Array;
 
    function Reference
-     (AD, Plain : Byte_Array; S : Segment_Sizes; Log2 : Byte) return Byte_Array
+     (AD, Plain : Byte_Array; S : Positive; Log2 : Byte) return Byte_Array
    is
       Segments : constant Natural := Natural'Max (1, (Plain'Length + S - 1) / S);
       Total    : constant Natural :=
@@ -146,10 +146,14 @@ procedure Test_GCM_Files is
 
    --  Encrypts Plain_F to Sealed_F with a fresh counter source.
    procedure Seal
-     (AD : Byte_Array; Result : out File_Status; Size : Segment_Sizes := Default_Segment_Size);
+     (AD       : Byte_Array;
+      Result   : out File_Status;
+      Exponent : Segment_Size_Exponent := Default_Segment_Exponent);
 
    procedure Seal
-     (AD : Byte_Array; Result : out File_Status; Size : Segment_Sizes := Default_Segment_Size)
+     (AD       : Byte_Array;
+      Result   : out File_Status;
+      Exponent : Segment_Size_Exponent := Default_Segment_Exponent)
    is
       Src : Nonces.Counter_Source;
       Ctx : Encrypt_Context;
@@ -157,7 +161,7 @@ procedure Test_GCM_Files is
    begin
       Nonces.Initialize (Src, Fixed);
       Initialize (Ctx, Key, Src, Ok);
-      File_Encrypt (Ctx, Src, AD, Plain_F, Sealed_F, Result, Size);
+      File_Encrypt (Ctx, Src, AD, Plain_F, Sealed_F, Result, Exponent);
       Check ("Files: context spent after File_Encrypt", not Is_Ready (Ctx));
    end Seal;
 
@@ -174,11 +178,12 @@ procedure Test_GCM_Files is
    end Open;
 
    procedure Test_Size
-     (Length : Natural; AD_Length : Natural; Size : Segment_Sizes := S; Log2 : Byte := 16);
+     (Length : Natural; AD_Length : Natural; Exponent : Segment_Size_Exponent := 16);
 
    procedure Test_Size
-     (Length : Natural; AD_Length : Natural; Size : Segment_Sizes := S; Log2 : Byte := 16)
+     (Length : Natural; AD_Length : Natural; Exponent : Segment_Size_Exponent := 16)
    is
+      Size   : constant Positive := Segment_Size (Exponent);
       Name   : constant String :=
         "Files," & Length'Image & " bytes," & AD_Length'Image & " AD, segments of"
           & Size'Image;
@@ -187,10 +192,10 @@ procedure Test_GCM_Files is
       Result : File_Status;
    begin
       Write_File (Plain_F, Plain);
-      Seal (AD, Result, Size);
+      Seal (AD, Result, Exponent);
       Check (Name & ": encrypt", Result = Success and then not Exists (Sealed_F & ".part"));
       Check (Name & ": file equals the reference",
-             Read_File (Sealed_F) = Reference (AD, Plain, Size, Log2));
+             Read_File (Sealed_F) = Reference (AD, Plain, Size, Byte (Exponent)));
 
       if Exists (Opened_F) then
          Ada.Directories.Delete_File (Opened_F);
@@ -354,9 +359,9 @@ begin
    Test_Size (S, 0);
    Test_Size (S + 1, 33);
    Test_Size (2 * S + 100, 8193);
-   Test_Size (5000, 10, Size => 2**10, Log2 => 10);    --  segments smaller than a window
-   Test_Size (3 * 8192, 0, Size => 2**13, Log2 => 13);
-   Test_Size (8192 + 1, 3000, Size => 2**13, Log2 => 13);
+   Test_Size (5000, 10, Exponent => 10);    --  segments smaller than a window
+   Test_Size (3 * 8192, 0, Exponent => 13);
+   Test_Size (8192 + 1, 3000, Exponent => 13);
    Test_Modifications;
    Test_Errors;
 end Test_GCM_Files;
