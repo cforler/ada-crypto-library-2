@@ -34,6 +34,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_GCM`                  | AES-GCM encryption and decryption contexts | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Nonces`                   | Nonce sources: counter (and own sources)   | no runtime errors proved                          |
 | `Adacrypt.Nonces.Random`            | Nonce source: random, fast key erasure     | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES_GCM.Files`           | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
 | `Adacrypt.AES_GCM.Explicit_Nonce`   | AES-GCM with a caller-chosen nonce         | no runtime errors proved                          |
 | `Adacrypt.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
@@ -42,6 +43,7 @@ interoperate with other systems, and that are not covered by
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
 FIPS 197 for all 256 inputs, 197 AES-GCM vectors from Project Wycheproof,
+encrypted files against a reference built from the format description,
 90 CTR_DRBG vectors from NIST ACVP, and reference vectors for the
 fast-key-erasure generator. Functional correctness is not yet proved.
 
@@ -96,6 +98,28 @@ A counter source cannot stop the same key and fixed field from being used
 again after a restart: persist the counter, use a fresh key per session,
 a distinct fixed field per source, or random nonces.
 
+### Encrypting files
+
+`AES_GCM.Files` encrypts files of any size in a segmented format in the
+manner of STREAM: every 64 KiB segment is an AES-GCM message with its own
+nonce from the nonce source, bound to the file and to its position, so
+reordered, missing or truncated segments are detected. Files are
+processed in 4 KiB windows; memory use does not depend on the file size.
+
+```ada
+AES_GCM.Initialize (Ctx, Key, Source, Ok);
+AES_GCM.Files.File_Encrypt (Ctx, Source, No_Bytes, "report.pdf", "report.pdf.agcm", Result);
+
+AES_GCM.Initialize (Dec, Key);
+AES_GCM.Files.File_Decrypt (Dec, "report.pdf.agcm", "report.pdf", Result);
+```
+
+`File_Decrypt` writes to a `.part` file and renames it only after every
+segment has been verified, so no unauthenticated plaintext is left
+behind. The format is described in `src/files/adacrypt-aes_gcm-files.ads`.
+The package needs `Ada.Streams.Stream_IO` and is not built for light
+runtimes (`ADACRYPT_FILES=no`).
+
 ### Random numbers
 
 `Adacrypt.Random` reads the platform's entropy source. To stretch that
@@ -133,9 +157,11 @@ Scenario variables of `adacrypt.gpr`:
 | Variable              | Values             | Meaning                                                |
 |-----------------------|--------------------|--------------------------------------------------------|
 | `ADACRYPT_RANDOM`     | `linux` \| `none`  | body of `Adacrypt.Random`; `none` for embedded targets |
+| `ADACRYPT_FILES`      | `yes` \| `no`      | build `AES_GCM.Files`; `no` for light runtimes         |
 | `ADACRYPT_BUILD_MODE` | `dev` \| `release` | `dev` treats warnings as errors                        |
 
-On embedded targets, build with `ADACRYPT_RANDOM=none` and provide your
+On embedded targets, build with `ADACRYPT_RANDOM=none` and
+`ADACRYPT_FILES=no`, and provide your
 own body of `Adacrypt.Random` that reads the hardware random number
 generator.
 

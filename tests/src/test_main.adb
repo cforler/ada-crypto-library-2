@@ -12,6 +12,7 @@ with Test_Base;
 with Test_CTR_DRBG;
 with Test_Fast_Key_Erasure;
 with Test_GCM_Context;
+with Test_GCM_Files;
 with Test_Support;
 
 procedure Test_Main is
@@ -22,6 +23,7 @@ begin
    Test_CTR_DRBG;
    Test_Fast_Key_Erasure;
    Test_GCM_Context;
+   Test_GCM_Files;
 
    Ada.Text_IO.Put_Line
      ("Passed:" & Test_Support.Passed'Image & "   Failed:" & Test_Support.Failed'Image);
