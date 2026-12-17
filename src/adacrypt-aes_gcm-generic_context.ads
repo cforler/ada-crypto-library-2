@@ -55,7 +55,7 @@ is
          and then Message'Length <= Max_Message_Length
          and then Ciphertext'Length = Message'Length + Overhead;
 
-   procedure Wipe (Ctx : in out Context)
+   procedure Wipe (Ctx : out Context)
    with Post => not Is_Initialized (Ctx);
 
 private

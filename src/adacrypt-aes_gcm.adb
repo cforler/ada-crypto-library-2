@@ -20,7 +20,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonces.Initialize (Ctx.Counter, Fixed, First_Counter);
-      Nonces.Clear (Ctx.Random);
+      Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
    end Initialize;
 
@@ -33,7 +33,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonces.Initialize (Ctx.Counter, Fixed, First_Counter);
-      Nonces.Clear (Ctx.Random);
+      Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
    end Initialize;
 
@@ -46,7 +46,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonces.Initialize (Ctx.Counter, Fixed, First_Counter);
-      Nonces.Clear (Ctx.Random);
+      Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
    end Initialize;
 
@@ -57,7 +57,7 @@ is
    is
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Nonces.Clear (Ctx.Counter);
+      Nonces.Wipe (Ctx.Counter);
       Nonces.Seed (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
    end Initialize;
@@ -69,7 +69,7 @@ is
    is
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Nonces.Clear (Ctx.Counter);
+      Nonces.Wipe (Ctx.Counter);
       Nonces.Seed (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
    end Initialize;
@@ -81,7 +81,7 @@ is
    is
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Nonces.Clear (Ctx.Counter);
+      Nonces.Wipe (Ctx.Counter);
       Nonces.Seed (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
    end Initialize;
@@ -125,10 +125,10 @@ is
    -- Wipe --
    ----------
 
-   procedure Wipe (Ctx : in out Encrypt_Context) is
+   procedure Wipe (Ctx : out Encrypt_Context) is
    begin
       AES.Wipe (Ctx.Schedule);
-      Nonces.Clear (Ctx.Counter);
+      Nonces.Wipe (Ctx.Counter);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := No_Source;
    end Wipe;
@@ -178,7 +178,7 @@ is
    -- Wipe --
    ----------
 
-   procedure Wipe (Ctx : in out Decrypt_Context) is
+   procedure Wipe (Ctx : out Decrypt_Context) is
    begin
       AES.Wipe (Ctx.Schedule);
       Ctx.Initialized := False;

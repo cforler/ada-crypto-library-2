@@ -59,11 +59,7 @@ is
    procedure Get_Random (Gen : in out Generator; X : out AES.Key_256)
    with Exceptional_Cases => (Random_Error => True);
 
-   procedure Wipe (Gen : in out Generator)
-   with Post => not Is_Seeded (Gen);
-
-   --  Sets Gen to the state of a generator that was never seeded.
-   procedure Clear (Gen : out Generator)
+   procedure Wipe (Gen : out Generator)
    with Post => not Is_Seeded (Gen);
 
 private

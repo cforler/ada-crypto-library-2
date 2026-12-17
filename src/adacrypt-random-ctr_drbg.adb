@@ -394,7 +394,7 @@ is
    -- Wipe --
    ----------
 
-   procedure Wipe (Generator : in out State) is
+   procedure Wipe (Generator : out State) is
    begin
       AES.Wipe (Generator.Cipher);
       Generator.V            := [others => 0];

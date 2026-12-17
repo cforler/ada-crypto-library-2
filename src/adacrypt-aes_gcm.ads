@@ -151,7 +151,7 @@ is
          and then Ciphertext'Length = Message'Length + Overhead;
 
    --  Erases the key schedule and the nonce source.
-   procedure Wipe (Ctx : in out Encrypt_Context)
+   procedure Wipe (Ctx : out Encrypt_Context)
    with Post => not Can_Encrypt (Ctx);
 
    ---------------------
@@ -188,7 +188,7 @@ is
      Post =>
        (if not Success then (for all I in Message'Range => Message (I) = 0));
 
-   procedure Wipe (Ctx : in out Decrypt_Context)
+   procedure Wipe (Ctx : out Decrypt_Context)
    with Post => not Is_Initialized (Ctx);
 
 private

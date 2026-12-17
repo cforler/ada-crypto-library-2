@@ -45,12 +45,9 @@ is
       Input    : Block;
       Output   : out Block);
 
-   --  Overwrites the expanded key with zeros.
-   procedure Wipe (Schedule : in out Key_Schedule);
-
-   --  Sets Schedule to an empty, all-zero schedule; for components of
-   --  records that are initialized as a whole.
-   procedure Clear (Schedule : out Key_Schedule);
+   --  Overwrites the expanded key with zeros. Mode out: works on any
+   --  schedule, also one that was never initialized.
+   procedure Wipe (Schedule : out Key_Schedule);
 
    --  Overwrite keys with zeros once they are no longer needed.
    procedure Wipe (Key : out Key_128)

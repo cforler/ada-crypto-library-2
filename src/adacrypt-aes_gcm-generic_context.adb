@@ -51,7 +51,7 @@ is
    -- Wipe --
    ----------
 
-   procedure Wipe (Ctx : in out Context) is
+   procedure Wipe (Ctx : out Context) is
    begin
       AES.Wipe (Ctx.Schedule);
       Ctx.Initialized := False;

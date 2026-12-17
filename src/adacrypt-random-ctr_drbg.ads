@@ -118,7 +118,7 @@ is
    with Exceptional_Cases => (Random_Error => True);
 
    --  Erases the state. Generate then reports Not_Instantiated.
-   procedure Wipe (Generator : in out State);
+   procedure Wipe (Generator : out State);
 
 private
 

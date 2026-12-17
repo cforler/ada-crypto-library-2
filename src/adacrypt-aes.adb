@@ -127,21 +127,12 @@ is
    -- Wipe --
    ----------
 
-   procedure Wipe (Schedule : in out Key_Schedule) is
-   begin
-      Schedule.Round_Keys := [others => [others => 0]];
-      pragma Inspection_Point (Schedule);
-   end Wipe;
-
-   -----------
-   -- Clear --
-   -----------
-
-   procedure Clear (Schedule : out Key_Schedule) is
+   procedure Wipe (Schedule : out Key_Schedule) is
    begin
       Schedule.Rounds     := 10;
       Schedule.Round_Keys := [others => [others => 0]];
-   end Clear;
+      pragma Inspection_Point (Schedule);
+   end Wipe;
 
    procedure Wipe (Key : out Key_128) is
    begin

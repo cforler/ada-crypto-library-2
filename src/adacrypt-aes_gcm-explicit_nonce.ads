@@ -53,7 +53,7 @@ is
      Post =>
        (if not Success then (for all I in Message'Range => Message (I) = 0));
 
-   procedure Wipe (Ctx : in out Context)
+   procedure Wipe (Ctx : out Context)
    with Post => not Is_Initialized (Ctx);
 
 private

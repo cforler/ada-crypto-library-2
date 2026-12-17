@@ -14,7 +14,7 @@ is
    --
    --  Limitation: this cannot erase copies that the compiler made on its
    --  own, for example in registers or spilled temporaries.
-   procedure Wipe (Buffer : in out Byte_Array)
+   procedure Wipe (Buffer : out Byte_Array)
    with
      Post => (for all I in Buffer'Range => Buffer (I) = 0);
 
