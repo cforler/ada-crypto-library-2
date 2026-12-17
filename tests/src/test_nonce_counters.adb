@@ -227,23 +227,15 @@ procedure Test_Nonce_Counters is
    -- Test_With_GCM --
    -------------------
 
-   GCM_Counter : Stored.Persistent_Counter (12);
+   subtype Counter_12 is Stored.Persistent_Counter (Length => 12);
 
-   function GCM_Can_Next return Boolean is (Stored.Can_Next (GCM_Counter));
-
-   procedure GCM_Next (N : out AES_GCM.Nonce);
-
-   procedure GCM_Next (N : out AES_GCM.Nonce) is
-   begin
-      Stored.Next (GCM_Counter, N);
-   end GCM_Next;
-
-   package Stored_GCM is new AES_GCM.Generic_Context (GCM_Can_Next, GCM_Next);
+   package Stored_GCM is new AES_GCM.Generic_Context (Counter_12, Stored.Can_Next, Stored.Next);
 
    procedure Test_With_GCM is
       Key     : constant AES.Key_128 := [others => 7];
       Message : constant Byte_Array (1 .. 3) := [1, 2, 3];
       Ctx     : Stored_GCM.Context;
+      Counter : Counter_12;
       Dec     : AES_GCM.Decrypt_Context;
       C       : Byte_Array (1 .. Message'Length + AES_GCM.Overhead);
       M       : Byte_Array (Message'Range);
@@ -252,10 +244,10 @@ procedure Test_Nonce_Counters is
       use type Stored.Start_Result;
    begin
       Reset_Flash;
-      Stored.Start (GCM_Counter, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 100,
+      Stored.Start (Counter, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 100,
                     Result => Result);
       Stored_GCM.Initialize (Ctx, Key);
-      Stored_GCM.Encrypt (Ctx, No_Bytes, Message, C);
+      Stored_GCM.Encrypt (Ctx, Counter, No_Bytes, Message, C);
       AES_GCM.Initialize (Dec, Key);
       AES_GCM.Decrypt (Dec, No_Bytes, C, M, Ok);
       Check ("Persistent with AES-GCM: nonce from the stored counter, round trip",

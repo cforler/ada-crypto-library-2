@@ -31,6 +31,7 @@ is
 
    procedure Encrypt
      (Ctx             : Context;
+      Source          : in out Source_Type;
       Associated_Data : Byte_Array;
       Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
@@ -39,11 +40,11 @@ is
    begin
       --  Unreachable in proved callers (precondition); a guard against
       --  nonce reuse when assertions are disabled.
-      if not Can_Encrypt (Ctx) then
+      if not Can_Encrypt (Ctx, Source) then
          raise Program_Error with "Generic_Context.Encrypt: context cannot encrypt";
       end if;
 
-      Next (N);
+      Next (Source, N);
       Engine.Seal_Packed (Ctx.Schedule, N, Associated_Data, Message, Ciphertext);
    end Encrypt;
 

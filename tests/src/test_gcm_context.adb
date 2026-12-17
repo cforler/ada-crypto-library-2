@@ -198,54 +198,57 @@ procedure Test_GCM_Context is
    -- Test_Own_Source --
    ---------------------
 
-   --  A source of one's own: a counter in a "flash cell" that allows
-   --  three nonces.
-   Flash_Cell : Natural := 0;
+   --  A source of one's own: a "flash cell" counter that allows three
+   --  nonces.
+   type Flash_Cell is record
+      Count : Natural := 0;
+   end record;
 
-   function Flash_Can_Next return Boolean is (Flash_Cell < 3);
+   function Flash_Can_Next (Cell : Flash_Cell) return Boolean is (Cell.Count < 3);
 
-   procedure Flash_Next (N : out Nonce);
+   procedure Flash_Next (Cell : in out Flash_Cell; N : out Byte_Array);
 
-   procedure Flash_Next (N : out Nonce) is
+   procedure Flash_Next (Cell : in out Flash_Cell; N : out Byte_Array) is
    begin
       N := [others => 0];
-      N (0) := 16#FF#;
-      N (11) := Byte (Flash_Cell);
-      Flash_Cell := Flash_Cell + 1;
+      N (N'First) := 16#FF#;
+      N (N'Last) := Byte (Cell.Count);
+      Cell.Count := Cell.Count + 1;
    end Flash_Next;
 
-   package Flash_GCM is new AES_GCM.Generic_Context (Flash_Can_Next, Flash_Next);
+   package Flash_GCM is new AES_GCM.Generic_Context (Flash_Cell, Flash_Can_Next, Flash_Next);
 
    procedure Test_Own_Source is
       Ctx    : Flash_GCM.Context;
+      Cell   : Flash_Cell;
       C      : Packed;
       Raised : Boolean := False;
    begin
       Flash_GCM.Initialize (Ctx, K128);
       for I in 0 .. 2 loop
-         Flash_GCM.Encrypt (Ctx, AAD, Message, C);
+         Flash_GCM.Encrypt (Ctx, Cell, AAD, Message, C);
          Check ("Own source: nonce" & I'Image,
                 Nonce_Part (C) = [16#FF#, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Byte (I)]);
       end loop;
       Check_128 ("Own source, AES-128", K128, C);
-      Check ("Own source: Can_Encrypt follows Can_Next", not Flash_GCM.Can_Encrypt (Ctx));
+      Check ("Own source: Can_Encrypt follows Can_Next", not Flash_GCM.Can_Encrypt (Ctx, Cell));
 
       begin
-         Flash_GCM.Encrypt (Ctx, AAD, Message, C);
+         Flash_GCM.Encrypt (Ctx, Cell, AAD, Message, C);
       exception
          when others => Raised := True;
       end;
       Check ("Own source: Encrypt refused when the source is exhausted", Raised);
 
-      Flash_Cell := 0;
+      Cell.Count := 0;
       Flash_GCM.Initialize (Ctx, K192);
-      Flash_GCM.Encrypt (Ctx, AAD, Message, C);
+      Flash_GCM.Encrypt (Ctx, Cell, AAD, Message, C);
       Check_192 ("Own source, AES-192", K192, C);
       Flash_GCM.Initialize (Ctx, K256);
-      Flash_GCM.Encrypt (Ctx, AAD, Message, C);
+      Flash_GCM.Encrypt (Ctx, Cell, AAD, Message, C);
       Check_256 ("Own source, AES-256", K256, C);
       Flash_GCM.Wipe (Ctx);
-      Check ("Own source: no encryption after Wipe", not Flash_GCM.Can_Encrypt (Ctx));
+      Check ("Own source: no encryption after Wipe", not Flash_GCM.Can_Encrypt (Ctx, Cell));
    end Test_Own_Source;
 
    -----------------

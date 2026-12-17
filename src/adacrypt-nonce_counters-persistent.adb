@@ -31,7 +31,10 @@ is
 
    --  Writes the state at the end of the next block and opens the block.
    procedure Reserve (N : in out Persistent_Counter; Success : out Boolean)
-   with Pre => Can_Next (N.Counter);
+   with
+     Pre  => Can_Next (N.Counter),
+     Post => Can_Next (N.Counter) and then N.Started = N.Started'Old
+               and then (if Success then N.Left > 0);
 
    ------------
    -- CRC_32 --
@@ -103,18 +106,23 @@ is
    -------------
 
    procedure Reserve (N : in out Persistent_Counter; Success : out Boolean) is
-      Current   : constant Byte_Array (1 .. N.Length) := N.Counter.Value;
+      --  Buffers of the largest size: SPARK does not allow their bounds to
+      --  depend on N.
+      Current   : Byte_Array (1 .. Max_Length) := [others => 0];
       Exhausted : constant Boolean := N.Counter.Exhausted;
-      State     : Byte_Array (1 .. State_Length (N.Length));
+      State     : Byte_Array (1 .. State_Length (Max_Length)) := [others => 0];
+      Last      : constant Positive := State_Length (N.Length);
    begin
+      Current (1 .. N.Length) := N.Counter.Value;
+
       --  The state after the block, as Next would reach it.
       Advance (N.Counter, N.Block);
-      Encode (N.Counter, State);
-      N.Counter.Value     := Current;
+      Encode (N.Counter, State (1 .. Last));
+      N.Counter.Value     := Current (1 .. N.Length);
       N.Counter.Exhausted := Exhausted;
 
-      Write_State (State, Success);
-      N.Left := (if Success then N.Block else 0);
+      Write_State (State (1 .. Last), Success);
+      N.Left := (if Success then Unsigned_64'Max (N.Block, 1) else 0);
    end Reserve;
 
    -----------
@@ -128,7 +136,8 @@ is
       Block         : Positive;
       Result        : out Start_Result)
    is
-      State  : Byte_Array (1 .. State_Length (N.Length));
+      State  : Byte_Array (1 .. State_Length (Max_Length)) := [others => 0];
+      Last   : constant Positive := State_Length (N.Length);
       Status : Read_Status;
       Valid  : Boolean;
       Ok     : Boolean;
@@ -138,7 +147,7 @@ is
       N.Left    := 0;
       N.Started := False;
 
-      Read_State (State, Status);
+      Read_State (State (1 .. Last), Status);
       case Status is
          when Read_Failure =>
             Result := Read_Failure;
@@ -146,7 +155,7 @@ is
          when Not_Found =>
             Initialize (N.Counter, Initial, Counter_Bytes);
          when Found =>
-            Decode (State, N.Counter, Valid);
+            Decode (State (1 .. Last), N.Counter, Valid);
             if not Valid then
                Wipe (N.Counter);
                Result := Damaged_State;

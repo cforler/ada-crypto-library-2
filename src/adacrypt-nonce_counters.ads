@@ -97,6 +97,8 @@ private
    --  For Nonce_Counters.Persistent: the nonce that Count further calls of
    --  Next would reach; Exhausted if they would use up the counter.
    procedure Advance (N : in out Nonce_Counter; Count : Interfaces.Unsigned_64)
-   with Pre => Can_Next (N);
+   with
+     Pre  => Can_Next (N),
+     Post => N.Initialized = N.Initialized'Old and then N.First_Count = N.First_Count'Old;
 
 end Adacrypt.Nonce_Counters;

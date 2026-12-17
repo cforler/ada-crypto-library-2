@@ -1,0 +1,20 @@
+--  Ada Crypto Library 2.0
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  GNATprove analyses generic units only through their instances. This
+--  project instantiates the generics of the library that have no instance
+--  in the library itself (Nonce_Counters.Persistent and
+--  AES_GCM.Generic_Context), so that `make prove` covers them too.
+
+with "../adacrypt.gpr";
+
+project Adacrypt_Proof is
+   for Source_Dirs use (".");
+   for Object_Dir use "../obj/proof";
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa");
+   end Compiler;
+
+   package Prove renames Adacrypt.Prove;
+end Adacrypt_Proof;

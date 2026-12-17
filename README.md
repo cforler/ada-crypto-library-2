@@ -84,8 +84,9 @@ end Example;
 - `Random_Seed => S`: random nonces (SP 800-38D 8.2.2) from a
   fast-key-erasure generator seeded with 32 bytes `S` of real entropy;
   at most 2**32 messages per key (`Messages_Left`).
-- Sources of your own: the generic `AES_GCM.Generic_Context` (static
-  binding, no dispatching).
+- Sources of your own: the generic `AES_GCM.Generic_Context`, over any
+  type with `Can_Next` and `Next` (static binding, no dispatching); the
+  source stays with the caller and is passed to each `Encrypt`.
 
 A counter in memory starts again after a restart and would repeat nonces
 under the same key. For keys that outlive a run of the program (control
@@ -93,9 +94,20 @@ units, sensors), `Adacrypt.Nonce_Counters.Persistent` keeps the counter in
 non-volatile memory in the background: the application supplies two
 procedures that write and read its flash memory, and the counter reserves
 nonces in blocks, writing the state before each block is used. A crash
-can only skip nonces, never repeat one. Connected to
-`AES_GCM.Generic_Context`, encryption looks the same as above. The
-alternatives: a fresh key per run, or random nonces.
+can only skip nonces, never repeat one:
+
+```ada
+package Stored is new Adacrypt.Nonce_Counters.Persistent (Flash_Write, Flash_Read);
+subtype Counter_12 is Stored.Persistent_Counter (Length => 12);
+package Stored_GCM is new AES_GCM.Generic_Context (Counter_12, Stored.Can_Next, Stored.Next);
+
+Stored.Start (Counter, Initial => Device_ID & [0, 0, 0, 0, 0, 0, 0, 0],
+              Counter_Bytes => 8, Block => 1000, Result => Result);
+Stored_GCM.Initialize (Ctx, Key);
+Stored_GCM.Encrypt (Ctx, Counter, AD, Message, Ciphertext);
+```
+
+The alternatives: a fresh key per run, or random nonces.
 
 `Encrypt` has the precondition `Can_Encrypt (Ctx)`; it is False only once
 the nonce source is exhausted. Violated with assertions disabled, it
@@ -169,7 +181,7 @@ Requires [Alire](https://alire.ada.dev).
 ```
 make build            # build the library
 make test             # run the tests
-make prove            # run gnatprove
+make prove            # run gnatprove (proof/ instantiates the generics)
 make embedded         # build for ARM Cortex-M4F with a light runtime
 make high-integrity   # build the high-integrity core against high_integrity.adc
 make coverage         # statement, decision and MC/DC coverage (needs gnatcov)
