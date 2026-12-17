@@ -1,210 +1,333 @@
---  Ada Crypto Library 2.0 -- tests of the AES-GCM contexts and nonce sources
+--  Ada Crypto Library 2.0 -- tests of the AES-GCM contexts
 --  SPDX-License-Identifier: Apache-2.0
 --
---  The contexts only manage keys and nonces; encryption itself is the
---  engine that the Wycheproof vectors test through Explicit_Nonce. So each
---  context is checked against Explicit_Nonce with the nonce it reports,
---  plus the nonce sequences, round trips and the misuse cases.
+--  The contexts manage keys and nonces and pack nonce, ciphertext and tag
+--  into one array; encryption itself is the engine that the Wycheproof
+--  vectors test through Explicit_Nonce. So each context is checked
+--  against Explicit_Nonce with the nonce found in its output, plus the
+--  nonce sequences, the packed format, round trips, limits and misuse.
+
+with Interfaces;                       use Interfaces;
 
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;                 use Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
-with Adacrypt.AES_GCM.Generic_Sources;
+with Adacrypt.AES_GCM.Generic_Context;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
-with Adacrypt.Nonces;                  use Adacrypt.Nonces;
-with Adacrypt.Nonces.Random;
 with Test_Support;                     use Test_Support;
 
 procedure Test_GCM_Context is
 
-   use type Byte;
-
-   Key     : constant AES.Key_128 := [for I in 0 .. 15 => Byte (I)];
+   K128    : constant AES.Key_128 := [for I in 0 .. 15 => Byte (I)];
+   K192    : constant AES.Key_192 := [for I in 0 .. 23 => Byte (40 + I)];
+   K256    : constant AES.Key_256 := [for I in 0 .. 31 => Byte (90 + I)];
    Seed    : constant AES.Key_256 := [for I in 0 .. 31 => Byte (200 - I)];
    Fixed   : constant Fixed_Field := [16#CA#, 16#FE#, 16#00#, 16#01#];
    AAD     : constant Byte_Array (1 .. 5) := [1, 2, 3, 4, 5];
    Message : constant Byte_Array (1 .. 21) := [for I in 1 .. 21 => Byte (100 + I)];
 
-   --  Encrypts like a context would, but with an explicit nonce.
-   procedure Expected (IV : Nonce; Ciphertext : out Byte_Array; Auth_Tag : out Tag);
+   subtype Packed is Byte_Array (0 .. Message'Length + Overhead - 1);
 
-   procedure Expected (IV : Nonce; Ciphertext : out Byte_Array; Auth_Tag : out Tag) is
-      Schedule : AES.Key_Schedule;
-   begin
-      AES.Initialize (Schedule, Key);
-      Explicit_Nonce.Encrypt (Schedule, IV, AAD, Message, Ciphertext, Auth_Tag);
-      AES.Wipe (Schedule);
-   end Expected;
+   function BE64 (X : Unsigned_64) return Byte_Array is
+     [for I in 0 .. 7 => Byte (Shift_Right (X, 56 - 8 * I) and 16#FF#)];
 
-   --  Encrypts Message with a context drawing from Src and checks the
-   --  result against Explicit_Nonce and a decryption. Returns the nonce.
+   function Nonce_Part (C : Packed) return Nonce is (C (0 .. 11));
+
+   --  Checks C against Explicit_Nonce with the nonce at its start, and a
+   --  round trip and rejections through Decrypt_Context.
    generic
-      type Source_Type is limited private;
-      with procedure Init
-        (Ctx : out Encrypt_Context; K : AES.Key_128; Src : in out Source_Type; Ok : out Boolean);
-   procedure Encrypt_And_Check (Name : String; Src : in out Source_Type; IV : out Nonce);
+      type Key_Type is private;
+      with procedure Init_Explicit (Ctx : out Explicit_Nonce.Context; Key : Key_Type);
+      with procedure Init_Decrypt (Ctx : out Decrypt_Context; Key : Key_Type);
+   procedure Check_Packed (Name : String; Key : Key_Type; C : Packed);
 
-   procedure Encrypt_And_Check (Name : String; Src : in out Source_Type; IV : out Nonce) is
-      Ctx        : Encrypt_Context;
-      Dec        : Decrypt_Context;
-      CT, Ref_CT : Byte_Array (Message'Range);
-      T, Ref_T   : Tag;
-      Plain      : Byte_Array (Message'Range);
-      Ok         : Boolean;
+   procedure Check_Packed (Name : String; Key : Key_Type; C : Packed) is
+      Ref     : Explicit_Nonce.Context;
+      Dec     : Decrypt_Context;
+      Ref_CT  : Byte_Array (Message'Range);
+      Ref_T   : Tag;
+      Plain   : Byte_Array (Message'Range);
+      Changed : Packed;
+      Ok      : Boolean;
+      Spots   : constant array (1 .. 3) of Natural := [0, 20, C'Last];  --  nonce, data, tag
    begin
-      Init (Ctx, Key, Src, Ok);
-      Check (Name & ": Initialize succeeds", Ok and then Is_Ready (Ctx));
-      IV := Nonce_Of (Ctx);
+      Init_Explicit (Ref, Key);
+      Explicit_Nonce.Encrypt (Ref, Nonce_Part (C), AAD, Message, Ref_CT, Ref_T);
+      Check (Name & ": packed = nonce || Explicit_Nonce ciphertext || tag",
+             C (12 .. 32) = Ref_CT and then C (33 .. 48) = Ref_T);
+      Explicit_Nonce.Wipe (Ref);
 
-      Encrypt (Ctx, AAD, Message, CT, T);
-      Check (Name & ": context is spent after Encrypt",
-             not Is_Ready (Ctx) and then Nonce_Of (Ctx) = IV);
-
-      Expected (IV, Ref_CT, Ref_T);
-      Check (Name & ": output equals Explicit_Nonce with the reported nonce",
-             CT = Ref_CT and then T = Ref_T);
-
-      Initialize (Dec, Key);
-      Decrypt (Dec, IV, AAD, CT, T, Plain, Ok);
+      Init_Decrypt (Dec, Key);
+      Decrypt (Dec, AAD, C, Plain, Ok);
       Check (Name & ": Decrypt recovers the message", Ok and then Plain = Message);
 
-      Decrypt (Dec, IV, AAD (1 .. 4), CT, T, Plain, Ok);
+      Decrypt (Dec, AAD (1 .. 4), C, Plain, Ok);
       Check (Name & ": Decrypt rejects other associated data",
              not Ok and then (for all X of Plain => X = 0));
+
+      for Position of Spots loop
+         Changed := C;
+         Changed (Position) := Changed (Position) xor 1;
+         Decrypt (Dec, AAD, Changed, Plain, Ok);
+         Check (Name & ": Decrypt rejects a changed byte at" & Position'Image,
+                not Ok and then (for all X of Plain => X = 0));
+      end loop;
       Wipe (Dec);
-   end Encrypt_And_Check;
+   end Check_Packed;
 
-   procedure Check_Counter is new Encrypt_And_Check (Counter_Source, Initialize);
-   procedure Check_Random is
-     new Encrypt_And_Check (Nonces.Random.Random_Source, Initialize);
+   procedure Check_128 is new Check_Packed (AES.Key_128, Explicit_Nonce.Initialize, Initialize);
+   procedure Check_192 is new Check_Packed (AES.Key_192, Explicit_Nonce.Initialize, Initialize);
+   procedure Check_256 is new Check_Packed (AES.Key_256, Explicit_Nonce.Initialize, Initialize);
 
-   --  A nonce source of one's own, through AES_GCM.Generic_Sources:
-   --  12-byte big-endian counter starting at 2**64, failing after 3 nonces.
-   type Own_Source is record
-      Count : Natural := 0;
-   end record;
-
-   procedure Own_Next (Src : in out Own_Source; N : out Nonce; Success : out Boolean);
-
-   procedure Own_Next (Src : in out Own_Source; N : out Nonce; Success : out Boolean) is
-   begin
-      N := [others => 0];
-      Success := Src.Count < 3;
-      if Success then
-         N (3) := 1;
-         N (11) := Byte (Src.Count);
-         Src.Count := Src.Count + 1;
-      end if;
-   end Own_Next;
-
-   package Own_GCM is new AES_GCM.Generic_Sources (Own_Source, Own_Next);
-   procedure Check_Own is new Encrypt_And_Check (Own_Source, Own_GCM.Initialize);
-
-   procedure Test_Counter_Source;
-   procedure Test_Random_Source;
+   procedure Test_Counter;
+   procedure Test_Random;
+   procedure Test_Limits;
    procedure Test_Own_Source;
    procedure Test_Misuse;
+   procedure Test_Key_Wipe;
 
-   procedure Test_Own_Source is
-      Src : Own_Source;
-      IV  : Nonce;
-      Ctx : Encrypt_Context;
-      Ok  : Boolean;
+   ------------------
+   -- Test_Counter --
+   ------------------
+
+   procedure Test_Counter is
+      Ctx    : Encrypt_Context;
+      C1, C2 : Packed;
    begin
-      Check_Own ("Own source, message 1", Src, IV);
-      Check ("Own source: first nonce", IV = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
-      Check_Own ("Own source, message 2", Src, IV);
-      Check_Own ("Own source, message 3", Src, IV);
-      Check ("Own source: third nonce", IV = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2]);
-      Own_GCM.Initialize (Ctx, Key, Src, Ok);
-      Check ("Own source: Initialize fails when the source is exhausted",
-             not Ok and then not Is_Ready (Ctx)
-               and then Nonce_Of (Ctx) = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-   end Test_Own_Source;
+      Initialize (Ctx, K128, Fixed => Fixed);
+      Check ("Counter: Initialize", Can_Encrypt (Ctx) and then Next_Counter (Ctx) = 0);
+      Encrypt (Ctx, AAD, Message, C1);
+      Encrypt (Ctx, AAD, Message, C2);
+      Check ("Counter: nonces are Fixed || 0, Fixed || 1",
+             Nonce_Part (C1) = Fixed & BE64 (0) and then Nonce_Part (C2) = Fixed & BE64 (1)
+               and then Next_Counter (Ctx) = 2);
+      Check ("Counter: same message, different ciphertext", C1 /= C2);
+      Check_128 ("Counter, AES-128, message 1", K128, C1);
+      Check_128 ("Counter, AES-128, message 2", K128, C2);
+      Wipe (Ctx);
 
-   procedure Test_Counter_Source is
-      Src        : Counter_Source;
-      IV_1, IV_2 : Nonce;
-   begin
-      Initialize (Src, Fixed);
-      Check_Counter ("Counter source, message 1", Src, IV_1);
-      Check ("Counter source: first nonce is fixed field || counter 0",
-             IV_1 = Fixed & [0, 0, 0, 0, 0, 0, 0, 0]);
-      Check_Counter ("Counter source, message 2", Src, IV_2);
-      Check ("Counter source: second nonce is fixed field || counter 1",
-             IV_2 = Fixed & [0, 0, 0, 0, 0, 0, 0, 1]);
-   end Test_Counter_Source;
+      Initialize (Ctx, K192, Fixed => Fixed, First_Counter => 1_000);
+      Encrypt (Ctx, AAD, Message, C1);
+      Check ("Counter: First_Counter", Nonce_Part (C1) = Fixed & BE64 (1_000));
+      Check_192 ("Counter, AES-192", K192, C1);
 
-   procedure Test_Random_Source is
+      Initialize (Ctx, K256, Fixed => Fixed);
+      Encrypt (Ctx, AAD, Message, C1);
+      Check_256 ("Counter, AES-256", K256, C1);
+      Wipe (Ctx);
+      Check ("Counter: no encryption after Wipe",
+             not Can_Encrypt (Ctx) and then Messages_Left (Ctx) = 0);
+   end Test_Counter;
+
+   -----------------
+   -- Test_Random --
+   -----------------
+
+   procedure Test_Random is
       package RNG renames Adacrypt.Random.Fast_Key_Erasure.RNG_256;
-      Src        : Nonces.Random.Random_Source;
-      Gen        : RNG.Generator;
-      Ref        : Byte_Array (0 .. 23);
-      IV_1, IV_2 : Nonce;
-      Ok         : Boolean;
+      Ctx    : Encrypt_Context;
+      Gen    : RNG.Generator;
+      Ref    : Byte_Array (0 .. 23);
+      C1, C2 : Packed;
+      Ok     : Boolean;
    begin
-      Nonces.Random.Seed (Src, Seed);
-      Check_Random ("Random source, message 1", Src, IV_1);
-      Check_Random ("Random source, message 2", Src, IV_2);
+      Initialize (Ctx, K128, Random_Seed => Seed);
+      Check ("Random: Initialize",
+             Can_Encrypt (Ctx) and then Messages_Left (Ctx) = 2**32
+               and then Next_Counter (Ctx) = 0);
+      Encrypt (Ctx, AAD, Message, C1);
+      Encrypt (Ctx, AAD, Message, C2);
 
       RNG.Seed (Gen, Seed);
       RNG.Get_Random (Gen, Ref, Ok);
-      Check ("Random source: nonces are the generator's output",
-             Ok and then IV_1 = Ref (0 .. 11) and then IV_2 = Ref (12 .. 23));
+      Check ("Random: nonces are the generator's output",
+             Ok and then Nonce_Part (C1) = Ref (0 .. 11) and then Nonce_Part (C2) = Ref (12 .. 23)
+               and then Messages_Left (Ctx) = 2**32 - 2);
       RNG.Wipe (Gen);
+      Check_128 ("Random, AES-128", K128, C1);
 
-      Nonces.Random.Wipe (Src);
-      Nonces.Random.Next (Src, IV_1, Ok);
-      Check ("Random source: no nonces after Wipe",
-             not Ok and then IV_1 = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-   end Test_Random_Source;
+      Initialize (Ctx, K192, Random_Seed => Seed);
+      Encrypt (Ctx, AAD, Message, C1);
+      Check_192 ("Random, AES-192", K192, C1);
+
+      Initialize (Ctx, K256, Random_Seed => Seed);
+      Encrypt (Ctx, AAD, Message, C1);
+      Check_256 ("Random, AES-256", K256, C1);
+      Wipe (Ctx);
+      Check ("Random: no encryption after Wipe", not Can_Encrypt (Ctx));
+   end Test_Random;
+
+   -----------------
+   -- Test_Limits --
+   -----------------
+
+   procedure Test_Limits is
+      Ctx : Encrypt_Context;
+      C   : Packed;
+      Dec : Decrypt_Context;
+      M   : Byte_Array (Message'Range);
+      Ok  : Boolean;
+   begin
+      Initialize (Ctx, K128, Fixed => Fixed);
+      Check ("Limits: a fresh counter has 2**64 nonces (saturated)",
+             Messages_Left (Ctx) = Unsigned_64'Last);
+
+      Initialize (Ctx, K128, Fixed => Fixed, First_Counter => Unsigned_64'Last);
+      Check ("Limits: one counter value left", Messages_Left (Ctx) = 1);
+      Encrypt (Ctx, AAD, Message, C);
+      Check ("Limits: last counter value used, then the context is exhausted",
+             Nonce_Part (C) = Fixed & BE64 (Unsigned_64'Last)
+               and then not Can_Encrypt (Ctx) and then Messages_Left (Ctx) = 0);
+
+      Initialize (Dec, K128);
+      Decrypt (Dec, AAD, C, M, Ok);
+      Check ("Limits: round trip at the last counter value", Ok and then M = Message);
+
+      declare
+         Empty_C : Byte_Array (0 .. Overhead - 1);
+         Empty_M : Byte_Array (1 .. 0);
+      begin
+         Initialize (Ctx, K128, Fixed => Fixed);
+         Encrypt (Ctx, No_Bytes, No_Bytes, Empty_C);
+         Decrypt (Dec, No_Bytes, Empty_C, Empty_M, Ok);
+         Check ("Limits: empty message and associated data", Ok);
+      end;
+   end Test_Limits;
+
+   ---------------------
+   -- Test_Own_Source --
+   ---------------------
+
+   --  A source of one's own: a counter in a "flash cell" that allows
+   --  three nonces.
+   Flash_Cell : Natural := 0;
+
+   function Flash_Can_Next return Boolean is (Flash_Cell < 3);
+
+   procedure Flash_Next (N : out Nonce);
+
+   procedure Flash_Next (N : out Nonce) is
+   begin
+      N := [others => 0];
+      N (0) := 16#FF#;
+      N (11) := Byte (Flash_Cell);
+      Flash_Cell := Flash_Cell + 1;
+   end Flash_Next;
+
+   package Flash_GCM is new AES_GCM.Generic_Context (Flash_Can_Next, Flash_Next);
+
+   procedure Test_Own_Source is
+      Ctx    : Flash_GCM.Context;
+      C      : Packed;
+      Raised : Boolean := False;
+   begin
+      Flash_GCM.Initialize (Ctx, K128);
+      for I in 0 .. 2 loop
+         Flash_GCM.Encrypt (Ctx, AAD, Message, C);
+         Check ("Own source: nonce" & I'Image,
+                Nonce_Part (C) = [16#FF#, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, Byte (I)]);
+      end loop;
+      Check_128 ("Own source, AES-128", K128, C);
+      Check ("Own source: Can_Encrypt follows Can_Next", not Flash_GCM.Can_Encrypt (Ctx));
+
+      begin
+         Flash_GCM.Encrypt (Ctx, AAD, Message, C);
+      exception
+         when others => Raised := True;
+      end;
+      Check ("Own source: Encrypt refused when the source is exhausted", Raised);
+
+      Flash_Cell := 0;
+      Flash_GCM.Initialize (Ctx, K192);
+      Flash_GCM.Encrypt (Ctx, AAD, Message, C);
+      Check_192 ("Own source, AES-192", K192, C);
+      Flash_GCM.Initialize (Ctx, K256);
+      Flash_GCM.Encrypt (Ctx, AAD, Message, C);
+      Check_256 ("Own source, AES-256", K256, C);
+      Flash_GCM.Wipe (Ctx);
+      Check ("Own source: no encryption after Wipe", not Flash_GCM.Can_Encrypt (Ctx));
+   end Test_Own_Source;
+
+   -----------------
+   -- Test_Misuse --
+   -----------------
 
    procedure Test_Misuse is
-      Unseeded : Nonces.Random.Random_Source;
-      Unset    : Counter_Source;
-      Src      : Counter_Source;
-      Ctx      : Encrypt_Context;
-      CT       : Byte_Array (Message'Range);
-      T        : Tag;
-      Ok       : Boolean;
-      Raised   : Boolean;
+      Ctx    : Encrypt_Context;
+      Dec    : Decrypt_Context;
+      Ref    : Explicit_Nonce.Context;
+      C      : Packed;
+      M      : Byte_Array (Message'Range);
+      T      : Tag;
+      Ok     : Boolean;
+      Raised : Boolean;
    begin
-      Initialize (Ctx, Key, Unseeded, Ok);
-      Check ("Unseeded random source: Initialize fails",
-             not Ok and then not Is_Ready (Ctx)
-               and then Nonce_Of (Ctx) = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-
-      Initialize (Ctx, Key, Unset, Ok);
-      Check ("Uninitialized counter source: Initialize fails", not Ok and then not Is_Ready (Ctx));
-
-      Initialize (Src, Fixed);
-      Initialize (Ctx, Key, Src, Ok);
-      Encrypt (Ctx, AAD, Message, CT, T);
-
-      --  A second message with the same context would reuse the nonce.
+      Raised := False;
       begin
-         Raised := False;
-         Encrypt (Ctx, AAD, Message, CT, T);
+         Encrypt (Ctx, AAD, Message, C);
       exception
          when others => Raised := True;
       end;
-      Check ("Second Encrypt with the same context is refused", Raised);
+      Check ("Misuse: Encrypt before Initialize is refused", Raised);
 
-      Initialize (Ctx, Key, Src, Ok);
+      Initialize (Ctx, K128, Fixed => Fixed);
       Wipe (Ctx);
+      Raised := False;
       begin
-         Raised := False;
-         Encrypt (Ctx, AAD, Message, CT, T);
+         Encrypt (Ctx, AAD, Message, C);
       exception
          when others => Raised := True;
       end;
-      Check ("Encrypt after Wipe is refused", Raised);
+      Check ("Misuse: Encrypt after Wipe is refused", Raised);
+
+      Raised := False;
+      begin
+         Decrypt (Dec, AAD, C, M, Ok);
+      exception
+         when others => Raised := True;
+      end;
+      Check ("Misuse: Decrypt before Initialize is refused", Raised);
+
+      Raised := False;
+      begin
+         Explicit_Nonce.Encrypt (Ref, Fixed & BE64 (0), AAD, Message, M, T);
+      exception
+         when others => Raised := True;
+      end;
+      Check ("Misuse: Explicit_Nonce.Encrypt before Initialize is refused", Raised);
+
+      Raised := False;
+      begin
+         Explicit_Nonce.Decrypt (Ref, Fixed & BE64 (0), AAD, Message, T, M, Ok);
+      exception
+         when others => Raised := True;
+      end;
+      Check ("Misuse: Explicit_Nonce.Decrypt before Initialize is refused", Raised);
    end Test_Misuse;
 
+   -------------------
+   -- Test_Key_Wipe --
+   -------------------
+
+   procedure Test_Key_Wipe is
+      A : AES.Key_128 := K128;
+      B : AES.Key_192 := K192;
+      C : AES.Key_256 := K256;
+   begin
+      AES.Wipe (A);
+      AES.Wipe (B);
+      AES.Wipe (C);
+      Check ("AES.Wipe: keys of all sizes are zero",
+             (for all X of A => X = 0) and then (for all X of B => X = 0)
+               and then (for all X of C => X = 0));
+   end Test_Key_Wipe;
+
 begin
-   Test_Counter_Source;
-   Test_Random_Source;
+   Test_Counter;
+   Test_Random;
+   Test_Limits;
    Test_Own_Source;
    Test_Misuse;
+   Test_Key_Wipe;
 end Test_GCM_Context;

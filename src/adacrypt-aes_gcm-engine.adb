@@ -16,22 +16,21 @@ is
    function "xor" (Left, Right : Element) return Element;
    function Multiply (X, Y : Element) return Element;
 
-   procedure GHASH_Update (Y : in out Element; H : Element; Data : Byte_Array)
-   with Pre => Data'Length <= Max_Length;
+   procedure GHASH_Update (Y : in out Element; H : Element; Data : Byte_Array);
    --  Absorbs Data, padded with zeros to a multiple of 16 bytes, into Y.
 
    function Counter_Block (IV : Nonce; Counter : Unsigned_32) return Block;
 
    --  The keystream block for the 16-byte block of text that starts at
    --  byte Offset: AES_K (IV || Offset / 16 + 2), SP 800-38D GCTR on
-   --  inc32 (J0). Offset < Max_Stream_Length keeps the counter from
+   --  inc32 (J0). Offset < Max_Message_Length keeps the counter from
    --  wrapping.
    procedure Keystream
      (Schedule : AES.Key_Schedule;
       IV       : Nonce;
       Offset   : Unsigned_64;
       Stream   : out Block)
-   with Pre => Offset < Max_Stream_Length;
+   with Pre => Offset < Max_Message_Length;
 
    ----------------
    -- To_Element --
@@ -337,5 +336,48 @@ is
          Plaintext := [others => 0];
       end if;
    end Open;
+
+   -----------------
+   -- Seal_Packed --
+   -----------------
+
+   procedure Seal_Packed
+     (Schedule        : AES.Key_Schedule;
+      N               : Nonce;
+      Associated_Data : Byte_Array;
+      Plaintext       : Byte_Array;
+      Ciphertext      : out Byte_Array)
+   is
+      First    : constant Index := Ciphertext'First;
+      Auth_Tag : Tag;
+   begin
+      Ciphertext := [others => 0];
+      Ciphertext (First .. First + Nonce_Length - 1) := N;
+      Seal (Schedule, N, Associated_Data, Plaintext,
+            Ciphertext (First + Nonce_Length .. Ciphertext'Last - Tag_Length),
+            Auth_Tag);
+      Ciphertext (Ciphertext'Last - Tag_Length + 1 .. Ciphertext'Last) := Auth_Tag;
+   end Seal_Packed;
+
+   -----------------
+   -- Open_Packed --
+   -----------------
+
+   procedure Open_Packed
+     (Schedule        : AES.Key_Schedule;
+      Associated_Data : Byte_Array;
+      Ciphertext      : Byte_Array;
+      Plaintext       : out Byte_Array;
+      Success         : out Boolean)
+   is
+      First : constant Index := Ciphertext'First;
+   begin
+      Open (Schedule,
+            Ciphertext (First .. First + Nonce_Length - 1),
+            Associated_Data,
+            Ciphertext (First + Nonce_Length .. Ciphertext'Last - Tag_Length),
+            Ciphertext (Ciphertext'Last - Tag_Length + 1 .. Ciphertext'Last),
+            Plaintext, Success);
+   end Open_Packed;
 
 end Adacrypt.AES_GCM.Engine;

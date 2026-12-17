@@ -4,7 +4,7 @@
 --  AES-GCM encryption of files of any size.
 --
 --  A file is split into segments (64 KiB by default); every segment is
---  an ordinary AES-GCM message with its own nonce from the nonce source.
+--  an ordinary AES-GCM message with its own nonce from the context.
 --  Its associated data binds it to the file and to its position, in the
 --  manner of STREAM (Hoang, Reyhanitabar, Rogaway, Vizar, CRYPTO 2015):
 --  reordered, missing, appended or truncated segments, and segments taken
@@ -18,8 +18,7 @@
 --       4         format version, 1
 --       5         log2 of the segment size, 10 .. 26
 --       6 ..  7   reserved, zero
---       8 .. 19   file nonce: the nonce of the context, also the nonce
---                 of segment 0
+--       8 .. 19   file nonce: the nonce of segment 0
 --      20 .. 27   length of the associated data, in bytes
 --      28 .. 31   reserved, zero
 --    Associated data, in clear (authenticated, not secret)
@@ -35,10 +34,10 @@
 --      || zeros (7) || the associated data (segment 0 only)
 --
 --  File_Decrypt never leaves unauthenticated plaintext behind: it writes
---  to Destination & ".part" and renames that file to Destination only
+--  to Output_Path & ".part" and renames that file to Output_Path only
 --  after every segment has been verified; otherwise it deletes it. An
---  existing Destination is replaced. File_Encrypt also writes to
---  Destination & ".part" first.
+--  existing Output_Path is replaced. File_Encrypt also writes to
+--  Output_Path & ".part" first.
 --
 --  Errors of the file system (a missing source, a full disk) propagate as
 --  the exceptions of Ada.IO_Exceptions; the temporary file is removed.
@@ -71,29 +70,29 @@ is
       Invalid_Format,          --  not an encrypted file of this format
       Authentication_Failed);  --  wrong key, or the file was modified
 
-   --  Encrypts the file Source to the file Destination. Segment 0 uses
-   --  the nonce of Ctx; every further segment draws a nonce from
-   --  Nonce_Source, which should be the source Ctx was initialized from.
-   --  Ctx is spent afterwards, as after Encrypt. If Result is
-   --  Nonce_Failure, Destination is not created.
+   --  Encrypts the file Input_Path to the file Output_Path. Every segment
+   --  takes the next nonce from Ctx, as Encrypt does; Ctx stays usable,
+   --  so files and messages share one stream of nonces. Result is
+   --  Nonce_Failure if Ctx runs out of nonces within the file (possible
+   --  only close to the limit of random nonces); Output_Path is then not
+   --  created.
    procedure File_Encrypt
-     (Ctx             : in out Encrypt_Context;
-      Nonce_Source    : in out Nonces.Source'Class;
-      Associated_Data : Byte_Array;
-      Source          : String;
-      Destination     : String;
-      Result          : out File_Status;
+     (Ctx              : in out Encrypt_Context;
+      Associated_Data  : Byte_Array;
+      Input_Path       : String;
+      Output_Path      : String;
+      Result           : out File_Status;
       Segment_Exponent : Segment_Size_Exponent := Default_Segment_Exponent)
    with
-     Pre  => Is_Ready (Ctx) and then Associated_Data'Length <= Max_Length,
-     Post => not Is_Ready (Ctx) and then Result in Success | Nonce_Failure;
+     Pre  => Can_Encrypt (Ctx),
+     Post => Result in Success | Nonce_Failure;
 
-   --  Checks and decrypts the file Source to the file Destination.
-   --  Destination is created only if Result is Success.
+   --  Checks and decrypts the file Input_Path to the file Output_Path.
+   --  Output_Path is created only if Result is Success.
    procedure File_Decrypt
      (Ctx         : Decrypt_Context;
-      Source      : String;
-      Destination : String;
+      Input_Path  : String;
+      Output_Path : String;
       Result      : out File_Status)
    with
      Pre  => Is_Initialized (Ctx),

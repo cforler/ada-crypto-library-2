@@ -14,7 +14,7 @@
 
 with Interfaces;
 
-package Adacrypt.AES_Core
+private package Adacrypt.AES_Core
   with SPARK_Mode, Pure
 is
 

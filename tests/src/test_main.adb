@@ -6,7 +6,7 @@
 with Ada.Command_Line;
 with Ada.Text_IO;
 
-with Test_AES;
+with Adacrypt.Test_AES;
 with Test_AES_GCM;
 with Test_Base;
 with Test_CTR_DRBG;
@@ -18,7 +18,7 @@ with Test_Support;
 procedure Test_Main is
 begin
    Test_Base;
-   Test_AES;
+   Adacrypt.Test_AES;
    Test_AES_GCM;
    Test_CTR_DRBG;
    Test_Fast_Key_Erasure;

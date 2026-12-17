@@ -6,7 +6,6 @@ package body Adacrypt.AES
 is
 
    use AES_Core;
-   use type Interfaces.Unsigned_8;
 
    subtype Key_Word is AES_Core.Word_Bytes;
 
@@ -132,6 +131,34 @@ is
    begin
       Schedule.Round_Keys := [others => [others => 0]];
       pragma Inspection_Point (Schedule);
+   end Wipe;
+
+   -----------
+   -- Clear --
+   -----------
+
+   procedure Clear (Schedule : out Key_Schedule) is
+   begin
+      Schedule.Rounds     := 10;
+      Schedule.Round_Keys := [others => [others => 0]];
+   end Clear;
+
+   procedure Wipe (Key : out Key_128) is
+   begin
+      Key := [others => 0];
+      pragma Inspection_Point (Key);
+   end Wipe;
+
+   procedure Wipe (Key : out Key_192) is
+   begin
+      Key := [others => 0];
+      pragma Inspection_Point (Key);
+   end Wipe;
+
+   procedure Wipe (Key : out Key_256) is
+   begin
+      Key := [others => 0];
+      pragma Inspection_Point (Key);
    end Wipe;
 
 end Adacrypt.AES;

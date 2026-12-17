@@ -19,6 +19,10 @@
 --  entropy (CTR_DRBG after Reseed_Interval requests). On light runtimes,
 --  Random_Error ends in the last-chance handler, which normally resets
 --  the device: better than continuing without randomness.
+--
+--  Setting up: CTR_DRBG uses the terms of SP 800-90A (Instantiate,
+--  Reseed, Generate); the other generators take entropy with Seed and
+--  Reseed. Wipe erases the state of every generator.
 
 package Adacrypt.Random
   with SPARK_Mode, Pure

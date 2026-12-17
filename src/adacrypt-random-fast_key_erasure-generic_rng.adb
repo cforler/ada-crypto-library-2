@@ -12,7 +12,7 @@ is
    --  The 128-bit big-endian counter block with value I.
 
    procedure Refill (Gen : in out Generator)
-   with Post => Gen.Position = 0;
+   with Post => Gen.Position = 0 and then Gen.Seeded = Gen.Seeded'Old;
    --  Encrypts counters 0 .. Blocks - 1: blocks 0 and 1 become the new
    --  key, the others the new buffer.
 
@@ -113,6 +113,7 @@ is
       end if;
 
       for I in X'Range loop
+         pragma Loop_Invariant (Gen.Seeded);
          if Gen.Position = Buffer_Length then
             Refill (Gen);
          end if;
@@ -177,5 +178,17 @@ is
       Gen.Seeded   := False;
       pragma Inspection_Point (Gen);
    end Wipe;
+
+   -----------
+   -- Clear --
+   -----------
+
+   procedure Clear (Gen : out Generator) is
+   begin
+      AES.Clear (Gen.Cipher);
+      Gen.Buffer   := [others => 0];
+      Gen.Position := Buffer_Length;
+      Gen.Seeded   := False;
+   end Clear;
 
 end Adacrypt.Random.Fast_Key_Erasure.Generic_RNG;

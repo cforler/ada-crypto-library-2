@@ -39,7 +39,44 @@ the result under the project's licence.
 - `make embedded` passes: the library still builds for a light runtime.
 - New primitives come with test vectors from their standard (NIST, RFC,
   Project Wycheproof) and a note on what is proved.
-- Core packages use no exceptions, heap, tasking, secondary stack or file
-  access (see `restrictions.adc`).
+- The high-integrity core (`src/`) passes `make high-integrity` (see
+  `high_integrity.adc` and `docs/high-integrity.md`).
 - No branches, memory accesses or divisions that depend on secret data.
 - Code, comments and documentation are in English.
+
+## API conventions
+
+Interfaces follow the same patterns everywhere, so that one package
+explains the next.
+
+Reporting failures:
+
+- `Success : out Boolean` when the caller has only one way to react.
+  `Decrypt` must use it: a status that tells why a tag does not match
+  would help an attacker.
+- A status type when the caller must react differently to different
+  failures (`CTR_DRBG.Status`, `Files.File_Status`). Its first value is
+  `Success`.
+- An exception only for misuse that the preconditions exclude (defensive
+  `Program_Error`) and when no randomness is available (`Random_Error`).
+  See `docs/high-integrity.md`.
+
+Order of parameters:
+
+1. context or state
+2. nonce, where it is an input
+3. associated data
+4. other inputs (data; when decrypting, also the tag)
+5. outputs
+6. success or status
+7. parameters with default values
+
+Names:
+
+- Terms of the standards where there is one: `Instantiate`, `Reseed`,
+  `Generate` for CTR_DRBG (SP 800-90A). Otherwise `Initialize` for
+  contexts and `Seed` for generators that take entropy. `Wipe` always
+  erases secrets.
+- "Nonce", never "IV"; parameters named after their role
+  (`Chosen_Nonce`, `Received_Nonce`).
+- Paths are `Input_Path` and `Output_Path`.
