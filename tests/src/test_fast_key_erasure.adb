@@ -1,16 +1,18 @@
---  Ada Crypto Library 2.0 -- tests of Fast_Key_Erasure
+--  Ada Crypto Library 2.0 -- tests of the fast-key-erasure generators
 --  SPDX-License-Identifier: Apache-2.0
 --
---  Compares against vectors/fast_key_erasure.txt, produced by the
---  reference implementation tools/ref_fast_key_erasure.py. The request
---  sizes cross buffer refills (224 bytes per refill) in several ways.
+--  Compares RNG_256 and RNG_768 against vectors/fast_key_erasure.txt,
+--  produced by the reference implementation tools/ref_fast_key_erasure.py.
+--  The request sizes cross the refill boundaries of both instances.
 
 with Ada.Text_IO;
 
-with Adacrypt;                use Adacrypt;
+with Adacrypt;                          use Adacrypt;
 with Adacrypt.AES;
-with Adacrypt.Fast_Key_Erasure;
-with Test_Support;            use Test_Support;
+with Adacrypt.Fast_Key_Erasure.Generic_RNG;
+with Adacrypt.Fast_Key_Erasure.RNG_256;
+with Adacrypt.Fast_Key_Erasure.RNG_768;
+with Test_Support;                      use Test_Support;
 
 procedure Test_Fast_Key_Erasure is
 
@@ -18,11 +20,11 @@ procedure Test_Fast_Key_Erasure is
 
    Path : constant String := "vectors/fast_key_erasure.txt";
 
+   Seed_Key   : constant AES.Key_256 := [for I in 0 .. 31 => Byte (I)];
+   Reseed_Key : constant AES.Key_256 := [for I in 0 .. 31 => Byte (100 + I)];
+
    --  Returns the hex value of the line "<Label> <hex>" in the vector file.
    function Vector (Label : String) return Byte_Array;
-
-   procedure Test_Vectors;
-   procedure Test_Unseeded;
 
    function Vector (Label : String) return Byte_Array is
       File : Ada.Text_IO.File_Type;
@@ -45,56 +47,63 @@ procedure Test_Fast_Key_Erasure is
       raise Program_Error with "vector not found: " & Label;
    end Vector;
 
-   procedure Test_Vectors is
-      Gen      : Fast_Key_Erasure.Generator;
-      Expected : constant Byte_Array := Vector ("stream");
-      After    : constant Byte_Array := Vector ("reseed");
-      Sizes    : constant array (1 .. 5) of Positive := [1, 31, 224, 300, 5];
+   generic
+      with package RNG is new Adacrypt.Fast_Key_Erasure.Generic_RNG (<>);
+      Name : String;
+   procedure Test_Instance;
+
+   procedure Test_Instance is
+      Expected : constant Byte_Array := Vector ("stream_" & Name);
+      After    : constant Byte_Array := Vector ("reseed_" & Name);
+      Sizes    : constant array (1 .. 7) of Positive := [1, 31, 224, 300, 736, 900, 5];
+      Gen      : RNG.Generator;
       Stream   : Byte_Array (Expected'Range) := [others => 0];
       Pos      : Natural := Stream'First;
       Ok       : Boolean;
       All_Ok   : Boolean := True;
+      Prefix   : constant String := "RNG_" & Name & ": ";
    begin
-      Fast_Key_Erasure.Seed (Gen, [for I in 0 .. 31 => Byte (I)]);
+      RNG.Seed (Gen, Seed_Key);
 
       for Size of Sizes loop
-         Fast_Key_Erasure.Generate (Gen, Stream (Pos .. Pos + Size - 1), Ok);
+         RNG.Generate (Gen, Stream (Pos .. Pos + Size - 1), Ok);
          All_Ok := All_Ok and then Ok;
          Pos := Pos + Size;
       end loop;
-      Check ("Fast_Key_Erasure: output across refills matches reference",
+      Check (Prefix & "output across refills matches reference",
              All_Ok and then Pos = Stream'Last + 1 and then Stream = Expected);
 
-      Fast_Key_Erasure.Reseed (Gen, AES.Key_256'[for I in 0 .. 31 => Byte (100 + I)]);
+      RNG.Reseed (Gen, Reseed_Key);
       declare
          Output : Byte_Array (After'Range);
       begin
-         Fast_Key_Erasure.Generate (Gen, Output, Ok);
-         Check ("Fast_Key_Erasure: output after Reseed matches reference",
-                Ok and then Output = After);
+         RNG.Generate (Gen, Output, Ok);
+         Check (Prefix & "output after Reseed matches reference", Ok and then Output = After);
       end;
+      RNG.Wipe (Gen);
 
-      Fast_Key_Erasure.Wipe (Gen);
-   end Test_Vectors;
+      --  Generate fails with zeros before Seed and after Wipe.
+      declare
+         Fresh  : RNG.Generator;
+         Output : Byte_Array (0 .. 15) := [others => 16#FF#];
+      begin
+         RNG.Generate (Fresh, Output, Ok);
+         Check (Prefix & "Generate before Seed fails with zeros",
+                not Ok and then (for all X of Output => X = 0));
 
-   procedure Test_Unseeded is
-      Gen    : Fast_Key_Erasure.Generator;
-      Output : Byte_Array (0 .. 15) := [others => 16#FF#];
-      Ok     : Boolean;
-   begin
-      Fast_Key_Erasure.Generate (Gen, Output, Ok);
-      Check ("Fast_Key_Erasure: Generate before Seed fails with zeros",
-             not Ok and then (for all X of Output => X = 0));
+         RNG.Seed (Fresh, Seed_Key);
+         RNG.Wipe (Fresh);
+         Output := [others => 16#FF#];
+         RNG.Generate (Fresh, Output, Ok);
+         Check (Prefix & "Generate after Wipe fails with zeros",
+                not Ok and then (for all X of Output => X = 0));
+      end;
+   end Test_Instance;
 
-      Fast_Key_Erasure.Seed (Gen, [others => 1]);
-      Fast_Key_Erasure.Wipe (Gen);
-      Output := [others => 16#FF#];
-      Fast_Key_Erasure.Generate (Gen, Output, Ok);
-      Check ("Fast_Key_Erasure: Generate after Wipe fails with zeros",
-             not Ok and then (for all X of Output => X = 0));
-   end Test_Unseeded;
+   procedure Test_256 is new Test_Instance (Fast_Key_Erasure.RNG_256, "256");
+   procedure Test_768 is new Test_Instance (Fast_Key_Erasure.RNG_768, "768");
 
 begin
-   Test_Vectors;
-   Test_Unseeded;
+   Test_256;
+   Test_768;
 end Test_Fast_Key_Erasure;

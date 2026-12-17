@@ -1,7 +1,7 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
-package body Adacrypt.Fast_Key_Erasure
+package body Adacrypt.Fast_Key_Erasure.Generic_RNG
   with SPARK_Mode
 is
 
@@ -13,8 +13,8 @@ is
 
    procedure Refill (Gen : in out Generator)
    with Post => Gen.Position = 0;
-   --  Encrypts counters 0 .. 15: blocks 0 and 1 become the new key,
-   --  blocks 2 .. 15 the new buffer.
+   --  Encrypts counters 0 .. Blocks - 1: blocks 0 and 1 become the new
+   --  key, the others the new buffer.
 
    -------------------
    -- Counter_Block --
@@ -31,7 +31,7 @@ is
       Next_Key : AES.Key_256 := [others => 0];
       Blk      : Block;
    begin
-      for I in 0 .. 15 loop
+      for I in 0 .. Blocks - 1 loop
          AES.Encrypt_Block (Gen.Cipher, Counter_Block (I), Blk);
          if I < 2 then
             for J in Block'Range loop
@@ -143,4 +143,4 @@ is
       pragma Inspection_Point (Gen);
    end Wipe;
 
-end Adacrypt.Fast_Key_Erasure;
+end Adacrypt.Fast_Key_Erasure.Generic_RNG;
