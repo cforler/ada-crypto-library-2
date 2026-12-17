@@ -193,7 +193,7 @@ is
       Cipher    : Window_Bytes := [others => 0];
       Auth_Tag  : Tag;
       IV        : Nonce;
-      Remaining : Unsigned_64;  --  plaintext bytes not yet encrypted
+      Remaining : Unsigned_64;  --  message bytes not yet encrypted
       Index     : Unsigned_64 := 0;
       Last      : Boolean;
    begin
@@ -354,7 +354,7 @@ is
         or else Header (6 .. 7) /= [0, 0]
         or else Header (28 .. 31) /= [0, 0, 0, 0]
         or else AD_Length > Remaining - Overhead (0)
-        or else AD_Length > Max_Message_Length - Header_Length - 16
+        or else AD_Length > Engine.Max_GCM_Length - Header_Length - 16
       then
          Fail (Invalid_Format);
          return;

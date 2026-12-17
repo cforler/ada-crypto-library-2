@@ -32,28 +32,28 @@ is
      (Ctx             : Context;
       Chosen_Nonce    : Nonce;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array;
       Auth_Tag        : out Tag)
    with
-     Pre => Is_Initialized (Ctx) and then Ciphertext'Length = Plaintext'Length;
+     Pre => Is_Initialized (Ctx) and then Ciphertext'Length = Message'Length;
 
    --  Checks Auth_Tag and decrypts Ciphertext. If the tag is invalid,
-   --  Success is False and Plaintext is all zeros.
+   --  Success is False and Message is all zeros.
    procedure Decrypt
      (Ctx             : Context;
       Received_Nonce  : Nonce;
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
       Auth_Tag        : Tag;
-      Plaintext       : out Byte_Array;
+      Message         : out Byte_Array;
       Success         : out Boolean)
    with
-     Pre  => Is_Initialized (Ctx) and then Plaintext'Length = Ciphertext'Length,
+     Pre  => Is_Initialized (Ctx) and then Message'Length = Ciphertext'Length,
      Post =>
-       (if not Success then (for all I in Plaintext'Range => Plaintext (I) = 0));
+       (if not Success then (for all I in Message'Range => Message (I) = 0));
 
-   procedure Wipe (Ctx : in out Context)
+   procedure Wipe (Ctx : out Context)
    with Post => not Is_Initialized (Ctx);
 
 private

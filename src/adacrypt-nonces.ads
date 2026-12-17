@@ -49,8 +49,7 @@ is
    procedure Next (Src : in out Counter_Source; N : out Nonce_96)
    with Pre => Can_Next (Src);
 
-   --  The counter is not secret; Clear also serves to wipe it.
-   procedure Clear (Src : out Counter_Source)
+   procedure Wipe (Src : out Counter_Source)
    with Post => not Can_Next (Src);
 
    -------------------
@@ -71,10 +70,7 @@ is
    procedure Next (Src : in out Random_Source; N : out Nonce_96)
    with Pre => Can_Next (Src);
 
-   procedure Wipe (Src : in out Random_Source)
-   with Post => not Can_Next (Src);
-
-   procedure Clear (Src : out Random_Source)
+   procedure Wipe (Src : out Random_Source)
    with Post => not Can_Next (Src);
 
 private

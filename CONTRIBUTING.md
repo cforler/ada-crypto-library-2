@@ -76,7 +76,9 @@ Names:
 - Terms of the standards where there is one: `Instantiate`, `Reseed`,
   `Generate` for CTR_DRBG (SP 800-90A). Otherwise `Initialize` for
   contexts and `Seed` for generators that take entropy. `Wipe` always
-  erases secrets.
+  erases secrets; its parameter has mode `out`, so it works on objects
+  in any state, initialized or not.
+- "Message" and "Ciphertext" (C = E_K (M)), never "Plaintext".
 - "Nonce", never "IV"; parameters named after their role
   (`Chosen_Nonce`, `Received_Nonce`).
 - Paths are `Input_Path` and `Output_Path`.

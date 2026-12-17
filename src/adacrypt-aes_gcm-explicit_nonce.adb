@@ -33,7 +33,7 @@ is
      (Ctx             : Context;
       Chosen_Nonce    : Nonce;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array;
       Auth_Tag        : out Tag)
    is
@@ -42,7 +42,7 @@ is
          raise Program_Error with "Explicit_Nonce.Encrypt: context not initialized";
       end if;
 
-      Engine.Seal (Ctx.Schedule, Chosen_Nonce, Associated_Data, Plaintext, Ciphertext, Auth_Tag);
+      Engine.Seal (Ctx.Schedule, Chosen_Nonce, Associated_Data, Message, Ciphertext, Auth_Tag);
    end Encrypt;
 
    -------------
@@ -55,7 +55,7 @@ is
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
       Auth_Tag        : Tag;
-      Plaintext       : out Byte_Array;
+      Message         : out Byte_Array;
       Success         : out Boolean)
    is
    begin
@@ -64,14 +64,14 @@ is
       end if;
 
       Engine.Open
-        (Ctx.Schedule, Received_Nonce, Associated_Data, Ciphertext, Auth_Tag, Plaintext, Success);
+        (Ctx.Schedule, Received_Nonce, Associated_Data, Ciphertext, Auth_Tag, Message, Success);
    end Decrypt;
 
    ----------
    -- Wipe --
    ----------
 
-   procedure Wipe (Ctx : in out Context) is
+   procedure Wipe (Ctx : out Context) is
    begin
       AES.Wipe (Ctx.Schedule);
       Ctx.Initialized := False;

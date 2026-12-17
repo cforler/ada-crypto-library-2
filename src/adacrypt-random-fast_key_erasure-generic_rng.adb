@@ -170,7 +170,7 @@ is
    -- Wipe --
    ----------
 
-   procedure Wipe (Gen : in out Generator) is
+   procedure Wipe (Gen : out Generator) is
    begin
       AES.Wipe (Gen.Cipher);
       Gen.Buffer   := [others => 0];
@@ -178,17 +178,5 @@ is
       Gen.Seeded   := False;
       pragma Inspection_Point (Gen);
    end Wipe;
-
-   -----------
-   -- Clear --
-   -----------
-
-   procedure Clear (Gen : out Generator) is
-   begin
-      AES.Clear (Gen.Cipher);
-      Gen.Buffer   := [others => 0];
-      Gen.Position := Buffer_Length;
-      Gen.Seeded   := False;
-   end Clear;
 
 end Adacrypt.Random.Fast_Key_Erasure.Generic_RNG;

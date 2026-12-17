@@ -62,7 +62,7 @@ procedure Adacrypt.Test_AES is
 
    --  FIPS 197, Appendix C.1 to C.3.
    procedure Test_FIPS_197 is
-      Plaintext : constant AES.Block := From_Hex ("00112233445566778899aabbccddeeff");
+      Message : constant AES.Block := From_Hex ("00112233445566778899aabbccddeeff");
 
       procedure Run (Name, Key, Expected : String);
 
@@ -71,7 +71,7 @@ procedure Adacrypt.Test_AES is
          Output   : AES.Block;
       begin
          Initialize (Schedule, From_Hex (Key));
-         AES.Encrypt_Block (Schedule, Plaintext, Output);
+         AES.Encrypt_Block (Schedule, Message, Output);
          Check (Name, Output = From_Hex (Expected));
       end Run;
    begin

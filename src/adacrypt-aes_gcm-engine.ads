@@ -29,6 +29,12 @@ is
 
    --  An element of GF(2^128) in the bit order of SP 800-38D:
    --  bit 0 of the field element is the most significant bit of Hi.
+   --  Largest length, in bytes, of the text or the associated data of one
+   --  GCM invocation (2**32 - 2 blocks, SP 800-38D); beyond it the 32-bit
+   --  block counter would repeat. Messages in memory are far smaller; it
+   --  bounds the processing in windows (AES_GCM.Files).
+   Max_GCM_Length : constant := 2**36 - 32;
+
    type Element is record
       Hi, Lo : Interfaces.Unsigned_64;
    end record;
@@ -55,8 +61,8 @@ is
      Pre  =>
        not St.AAD_Done
          and then Data'Length mod 16 = 0
-         and then St.AAD_Len <= Max_Message_Length
-         and then Data'Length <= Max_Message_Length - St.AAD_Len,
+         and then St.AAD_Len <= Max_GCM_Length
+         and then Data'Length <= Max_GCM_Length - St.AAD_Len,
      Post =>
        not St.AAD_Done and then St.Text_Len = St.Text_Len'Old
          and then St.AAD_Len = St.AAD_Len'Old + Data'Length;
@@ -66,8 +72,8 @@ is
    with
      Pre  =>
        not St.AAD_Done
-         and then St.AAD_Len <= Max_Message_Length
-         and then Data'Length <= Max_Message_Length - St.AAD_Len,
+         and then St.AAD_Len <= Max_GCM_Length
+         and then Data'Length <= Max_GCM_Length - St.AAD_Len,
      Post => St.AAD_Done and then St.Text_Len = St.Text_Len'Old;
 
    --  Encrypts or decrypts a multiple of 16 bytes.
@@ -82,8 +88,8 @@ is
        St.AAD_Done
          and then Input'Length mod 16 = 0
          and then Output'Length = Input'Length
-         and then St.Text_Len <= Max_Message_Length
-         and then Input'Length <= Max_Message_Length - St.Text_Len,
+         and then St.Text_Len <= Max_GCM_Length
+         and then Input'Length <= Max_GCM_Length - St.Text_Len,
      Post => St.AAD_Done and then St.Text_Len = St.Text_Len'Old + Input'Length;
 
    --  Encrypts or decrypts the rest of the text, any length (possibly
@@ -101,64 +107,64 @@ is
      Pre =>
        St.AAD_Done
          and then Output'Length = Input'Length
-         and then St.Text_Len <= Max_Message_Length
-         and then Input'Length <= Max_Message_Length - St.Text_Len;
+         and then St.Text_Len <= Max_GCM_Length
+         and then Input'Length <= Max_GCM_Length - St.Text_Len;
 
-   --  Encrypts Plaintext under IV and computes the tag over
+   --  Encrypts Message under IV and computes the tag over
    --  Associated_Data and the ciphertext.
    procedure Seal
      (Schedule        : AES.Key_Schedule;
       IV              : Nonce;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array;
       Auth_Tag        : out Tag)
    with
      Pre =>
-       Ciphertext'Length = Plaintext'Length;
+       Ciphertext'Length = Message'Length;
 
    --  Checks Auth_Tag and decrypts Ciphertext. If the tag is invalid,
-   --  Success is False and Plaintext is all zeros.
+   --  Success is False and Message is all zeros.
    procedure Open
      (Schedule        : AES.Key_Schedule;
       IV              : Nonce;
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
       Auth_Tag        : Tag;
-      Plaintext       : out Byte_Array;
+      Message         : out Byte_Array;
       Success         : out Boolean)
    with
      Pre  =>
-       Plaintext'Length = Ciphertext'Length,
+       Message'Length = Ciphertext'Length,
      Post =>
-       (if not Success then (for all I in Plaintext'Range => Plaintext (I) = 0));
+       (if not Success then (for all I in Message'Range => Message (I) = 0));
 
    --  The packed format of the contexts: Ciphertext is the nonce, the
-   --  encrypted Plaintext and the tag.
+   --  encrypted Message and the tag.
    procedure Seal_Packed
      (Schedule        : AES.Key_Schedule;
       N               : Nonce;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
    with
      Pre =>
-       Plaintext'Length <= Natural'Last - Overhead
-         and then Ciphertext'Length = Plaintext'Length + Overhead;
+       Message'Length <= Natural'Last - Overhead
+         and then Ciphertext'Length = Message'Length + Overhead;
 
    --  Checks the tag at the end of Ciphertext and decrypts. If it is
-   --  invalid, Success is False and Plaintext is all zeros.
+   --  invalid, Success is False and Message is all zeros.
    procedure Open_Packed
      (Schedule        : AES.Key_Schedule;
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
-      Plaintext       : out Byte_Array;
+      Message         : out Byte_Array;
       Success         : out Boolean)
    with
      Pre  =>
        Ciphertext'Length >= Overhead
-         and then Plaintext'Length = Ciphertext'Length - Overhead,
+         and then Message'Length = Ciphertext'Length - Overhead,
      Post =>
-       (if not Success then (for all I in Plaintext'Range => Plaintext (I) = 0));
+       (if not Success then (for all I in Message'Range => Message (I) = 0));
 
 end Adacrypt.AES_GCM.Engine;

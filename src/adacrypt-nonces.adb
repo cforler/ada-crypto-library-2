@@ -46,17 +46,17 @@ is
    -- Wipe --
    ----------
 
-   -----------
-   -- Clear --
-   -----------
+   ----------
+   -- Wipe --
+   ----------
 
-   procedure Clear (Src : out Counter_Source) is
+   procedure Wipe (Src : out Counter_Source) is
    begin
       Src.Fixed       := [others => 0];
       Src.Counter     := 0;
       Src.Exhausted   := False;
       Src.Initialized := False;
-   end Clear;
+   end Wipe;
 
    ----------
    -- Seed --
@@ -84,16 +84,10 @@ is
    -- Wipe --
    ----------
 
-   procedure Wipe (Src : in out Random_Source) is
+   procedure Wipe (Src : out Random_Source) is
    begin
       RNG.Wipe (Src.Gen);
       Src.Drawn := 0;
    end Wipe;
-
-   procedure Clear (Src : out Random_Source) is
-   begin
-      RNG.Clear (Src.Gen);
-      Src.Drawn := 0;
-   end Clear;
 
 end Adacrypt.Nonces;
