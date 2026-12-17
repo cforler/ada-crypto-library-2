@@ -13,7 +13,7 @@ test:
 	cd tests && $(ALR) run
 
 prove:
-	cd tests && $(ALR) exec -- gnatprove -P ../adacrypt.gpr -j0
+	cd tests && $(ALR) exec -- gnatprove -P ../proof/adacrypt_proof.gpr -j0
 
 embedded:
 	cd embedded_check && $(ALR) build

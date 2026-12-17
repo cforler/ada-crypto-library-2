@@ -1,28 +1,35 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 --
---  Encryption contexts with a nonce source of your own, for example a
---  counter kept in flash memory so that it survives restarts:
+--  Encryption contexts with a nonce source of your own: any type with a
+--  Can_Next function and a Next procedure, for example the counters of
+--  Adacrypt.Nonce_Counters. The source stays with the caller and is
+--  passed to every Encrypt:
 --
---    function Flash_Can_Next return Boolean;
---    procedure Flash_Next (N : out AES_GCM.Nonce);   -- reads, increments,
---                                                    -- writes back
---    package Flash_GCM is new Adacrypt.AES_GCM.Generic_Context
---      (Can_Next => Flash_Can_Next, Next => Flash_Next);
+--    package Stored is new Adacrypt.Nonce_Counters.Persistent
+--      (Write_State => Flash_Write, Read_State => Flash_Read);
+--    subtype Counter_12 is Stored.Persistent_Counter (Length => 12);
+--    package Stored_GCM is new Adacrypt.AES_GCM.Generic_Context
+--      (Counter_12, Stored.Can_Next, Stored.Next);
 --
---    Flash_GCM.Initialize (Ctx, Key);
---    Flash_GCM.Encrypt (Ctx, AD, M, C);            -- same packed format
+--    Stored.Start (Counter, ..., Result => Result);
+--    Stored_GCM.Initialize (Ctx, Key);
+--    Stored_GCM.Encrypt (Ctx, Counter, AD, M, C);   -- same packed format
 --
 --  Decrypt with AES_GCM.Decrypt_Context, as for every packed ciphertext.
+--  Source_Type must deliver nonces of Nonce_Length bytes; a subtype with
+--  Length => 12, as above, lets SPARK check that.
 --
 --  Contract for the actuals: whenever Can_Next is True, Next delivers a
 --  nonce that it has never delivered before for the keys it is used
---  with. The binding is static (no dispatching), as required by many
---  high-integrity coding standards.
+--  with. Pass the same source to every Encrypt of a context. Exceptions
+--  of Next (Nonce_Storage_Error) propagate. The binding is static (no
+--  dispatching), as required by many high-integrity coding standards.
 
 generic
-   with function Can_Next return Boolean;
-   with procedure Next (N : out Nonce);
+   type Source_Type is limited private;
+   with function Can_Next (Source : Source_Type) return Boolean;
+   with procedure Next (Source : in out Source_Type; N : out Byte_Array);
 package Adacrypt.AES_GCM.Generic_Context
   with SPARK_Mode
 is
@@ -31,8 +38,8 @@ is
 
    function Is_Initialized (Ctx : Context) return Boolean;
 
-   function Can_Encrypt (Ctx : Context) return Boolean is
-     (Is_Initialized (Ctx) and then Can_Next);
+   function Can_Encrypt (Ctx : Context; Source : Source_Type) return Boolean is
+     (Is_Initialized (Ctx) and then Can_Next (Source));
 
    procedure Initialize (Ctx : out Context; Key : AES.Key_128)
    with Post => Is_Initialized (Ctx);
@@ -46,14 +53,16 @@ is
    --  As AES_GCM.Encrypt, with the nonce from Next.
    procedure Encrypt
      (Ctx             : Context;
+      Source          : in out Source_Type;
       Associated_Data : Byte_Array;
       Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
    with
      Pre =>
-       Can_Encrypt (Ctx)
+       Can_Encrypt (Ctx, Source)
          and then Message'Length <= Max_Message_Length
-         and then Ciphertext'Length = Message'Length + Overhead;
+         and then Ciphertext'Length = Message'Length + Overhead,
+     Exceptional_Cases => (others => True);
 
    procedure Wipe (Ctx : out Context)
    with Post => not Is_Initialized (Ctx);
