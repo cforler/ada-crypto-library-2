@@ -13,6 +13,7 @@ with Ada.Text_IO;
 with Adacrypt;          use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
+with Adacrypt.AES_GCM.Explicit_Nonce;
 with Test_Support;      use Test_Support;
 
 procedure Test_AES_GCM is
@@ -65,7 +66,7 @@ procedure Test_AES_GCM is
       Initialize (Schedule, Key);
 
       if Valid then
-         AES_GCM.Encrypt (Schedule, Nonce, AAD, Msg, Out_CT, Out_Tag);
+         AES_GCM.Explicit_Nonce.Encrypt (Schedule, Nonce, AAD, Msg, Out_CT, Out_Tag);
          Check ("GCM tc" & Id & ": ciphertext", Out_CT = CT);
          Check ("GCM tc" & Id & ": tag", Out_Tag = Expected);
       end if;
