@@ -18,4 +18,5 @@ project-files = ["adacrypt.gpr"]
 
 [gpr-externals]
 ADACRYPT_RANDOM = ["linux", "none"]
+ADACRYPT_FILES = ["yes", "no"]
 ADACRYPT_BUILD_MODE = ["dev", "release"]

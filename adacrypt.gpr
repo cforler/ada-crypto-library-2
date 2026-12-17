@@ -4,6 +4,10 @@
 --    ADACRYPT_RANDOM       linux | none
 --      Selects the body of Adacrypt.Random. "none" provides no entropy
 --      source; embedded users supply their own body of Adacrypt.Random.
+--    ADACRYPT_FILES        yes | no
+--      Whether to build Adacrypt.AES_GCM.Files, which needs
+--      Ada.Streams.Stream_IO and is therefore not available on light
+--      runtimes.
 --    ADACRYPT_BUILD_MODE   dev | release
 --      "dev" treats warnings as errors and enables runtime checks.
 
@@ -12,12 +16,21 @@ library project Adacrypt is
    type Random_Kind is ("linux", "none");
    Random : Random_Kind := external ("ADACRYPT_RANDOM", "linux");
 
+   type Files_Kind is ("yes", "no");
+   Files : Files_Kind := external ("ADACRYPT_FILES", "yes");
+
    type Build_Mode_Kind is ("dev", "release");
    Build_Mode : Build_Mode_Kind := external ("ADACRYPT_BUILD_MODE", "dev");
 
    for Languages use ("Ada");
-   for Source_Dirs use ("src", "src/random/" & Random);
-   Variant := Adacrypt'Target & "/" & Random & "-" & Build_Mode;
+   case Files is
+      when "yes" =>
+         for Source_Dirs use ("src", "src/random/" & Random, "src/files");
+      when "no" =>
+         for Source_Dirs use ("src", "src/random/" & Random);
+   end case;
+
+   Variant := Adacrypt'Target & "/" & Random & "-" & Files & "-" & Build_Mode;
 
    for Object_Dir use "obj/" & Variant;
    for Library_Dir use "lib/" & Variant;
