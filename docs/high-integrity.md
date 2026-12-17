@@ -59,6 +59,7 @@ The core never handles exceptions. It raises them in exactly these places:
 | `Encrypt` of `AES_GCM` and `Generic_Context` without `Can_Encrypt` | `Program_Error` | no, for callers that satisfy the precondition |
 | `Decrypt` and `Explicit_Nonce` on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
 | `Get_Random (X)` of every random source                  | `Random_Error`  | yes: no entropy, or generator not seeded      |
+| `Nonce_Counters.Persistent.Next`                         | `Nonce_Storage_Error` | yes: the application's `Write_State` failed |
 
 The `Program_Error` checks are defensive: against nonce reuse and use of
 an uninitialized key when assertions are disabled. For SPARK callers, GNATprove
@@ -66,8 +67,9 @@ proves the preconditions and therefore that these statements are never
 executed; they cannot be covered by tests and are justified by that proof
 (DO-333 allows formal analysis in place of testing).
 
-`Random_Error` signals that no randomness is available, a state in which a
-cryptographic system must not continue. Every `Get_Random (X)` has a twin
+`Random_Error` signals that no randomness is available, and
+`Nonce_Storage_Error` that the state of a nonce counter cannot be stored:
+states in which a cryptographic system must not continue. Every `Get_Random (X)` has a twin
 `Get_Random (X, Success)` for callers that handle this themselves.
 
 With `pragma Restrictions (No_Exception_Propagation)` in the application,

@@ -96,20 +96,20 @@ procedure Test_GCM_Context is
       C1, C2 : Packed;
    begin
       Initialize (Ctx, K128, Fixed => Fixed);
-      Check ("Counter: Initialize", Can_Encrypt (Ctx) and then Next_Counter (Ctx) = 0);
+      Check ("Counter: Initialize", Can_Encrypt (Ctx));
       Encrypt (Ctx, AAD, Message, C1);
       Encrypt (Ctx, AAD, Message, C2);
       Check ("Counter: nonces are Fixed || 0, Fixed || 1",
              Nonce_Part (C1) = Fixed & BE64 (0) and then Nonce_Part (C2) = Fixed & BE64 (1)
-               and then Next_Counter (Ctx) = 2);
+               and then Messages_Left (Ctx) = Unsigned_64'Last - 1);
       Check ("Counter: same message, different ciphertext", C1 /= C2);
       Check_128 ("Counter, AES-128, message 1", K128, C1);
       Check_128 ("Counter, AES-128, message 2", K128, C2);
       Wipe (Ctx);
 
-      Initialize (Ctx, K192, Fixed => Fixed, First_Counter => 1_000);
+      Initialize (Ctx, K192, Initial => Fixed & BE64 (1_000), Counter_Bytes => 8);
       Encrypt (Ctx, AAD, Message, C1);
-      Check ("Counter: First_Counter", Nonce_Part (C1) = Fixed & BE64 (1_000));
+      Check ("Counter: Initial", Nonce_Part (C1) = Fixed & BE64 (1_000));
       Check_192 ("Counter, AES-192", K192, C1);
 
       Initialize (Ctx, K256, Fixed => Fixed);
@@ -134,8 +134,7 @@ procedure Test_GCM_Context is
    begin
       Initialize (Ctx, K128, Random_Seed => Seed);
       Check ("Random: Initialize",
-             Can_Encrypt (Ctx) and then Messages_Left (Ctx) = 2**32
-               and then Next_Counter (Ctx) = 0);
+             Can_Encrypt (Ctx) and then Messages_Left (Ctx) = 2**32);
       Encrypt (Ctx, AAD, Message, C1);
       Encrypt (Ctx, AAD, Message, C2);
 
@@ -173,7 +172,7 @@ procedure Test_GCM_Context is
       Check ("Limits: a fresh counter has 2**64 nonces (saturated)",
              Messages_Left (Ctx) = Unsigned_64'Last);
 
-      Initialize (Ctx, K128, Fixed => Fixed, First_Counter => Unsigned_64'Last);
+      Initialize (Ctx, K128, Initial => Fixed & BE64 (Unsigned_64'Last), Counter_Bytes => 8);
       Check ("Limits: one counter value left", Messages_Left (Ctx) = 1);
       Encrypt (Ctx, AAD, Message, C);
       Check ("Limits: last counter value used, then the context is exhausted",

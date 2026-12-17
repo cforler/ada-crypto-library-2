@@ -12,40 +12,67 @@ is
    ----------------
 
    procedure Initialize
+     (Ctx   : out Encrypt_Context;
+      Key   : AES.Key_128;
+      Fixed : Fixed_Field)
+   is
+   begin
+      Initialize (Ctx, Key, Initial => Fixed & [0, 0, 0, 0, 0, 0, 0, 0], Counter_Bytes => 8);
+   end Initialize;
+
+   procedure Initialize
      (Ctx           : out Encrypt_Context;
       Key           : AES.Key_128;
-      Fixed         : Fixed_Field;
-      First_Counter : Interfaces.Unsigned_64 := 0)
+      Initial       : Nonce;
+      Counter_Bytes : Natural)
    is
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Nonces.Initialize (Ctx.Counter, Fixed, First_Counter);
+      Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
+   end Initialize;
+
+   procedure Initialize
+     (Ctx   : out Encrypt_Context;
+      Key   : AES.Key_192;
+      Fixed : Fixed_Field)
+   is
+   begin
+      Initialize (Ctx, Key, Initial => Fixed & [0, 0, 0, 0, 0, 0, 0, 0], Counter_Bytes => 8);
    end Initialize;
 
    procedure Initialize
      (Ctx           : out Encrypt_Context;
       Key           : AES.Key_192;
-      Fixed         : Fixed_Field;
-      First_Counter : Interfaces.Unsigned_64 := 0)
+      Initial       : Nonce;
+      Counter_Bytes : Natural)
    is
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Nonces.Initialize (Ctx.Counter, Fixed, First_Counter);
+      Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
    end Initialize;
 
    procedure Initialize
+     (Ctx   : out Encrypt_Context;
+      Key   : AES.Key_256;
+      Fixed : Fixed_Field)
+   is
+   begin
+      Initialize (Ctx, Key, Initial => Fixed & [0, 0, 0, 0, 0, 0, 0, 0], Counter_Bytes => 8);
+   end Initialize;
+
+   procedure Initialize
      (Ctx           : out Encrypt_Context;
       Key           : AES.Key_256;
-      Fixed         : Fixed_Field;
-      First_Counter : Interfaces.Unsigned_64 := 0)
+      Initial       : Nonce;
+      Counter_Bytes : Natural)
    is
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Nonces.Initialize (Ctx.Counter, Fixed, First_Counter);
+      Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
    end Initialize;
@@ -57,7 +84,7 @@ is
    is
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Nonces.Wipe (Ctx.Counter);
+      Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Seed (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
    end Initialize;
@@ -69,7 +96,7 @@ is
    is
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Nonces.Wipe (Ctx.Counter);
+      Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Seed (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
    end Initialize;
@@ -81,7 +108,7 @@ is
    is
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Nonces.Wipe (Ctx.Counter);
+      Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Seed (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
    end Initialize;
@@ -93,7 +120,7 @@ is
    procedure Next_Nonce (Ctx : in out Encrypt_Context; N : out Nonce) is
    begin
       case Ctx.Kind is
-         when Counter   => Nonces.Next (Ctx.Counter, N);
+         when Counter   => Nonce_Counters.Next (Ctx.Counter, N);
          when Random    => Nonces.Next (Ctx.Random, N);
          when No_Source => N := [others => 0];  --  excluded by the precondition
       end case;
@@ -128,7 +155,7 @@ is
    procedure Wipe (Ctx : out Encrypt_Context) is
    begin
       AES.Wipe (Ctx.Schedule);
-      Nonces.Wipe (Ctx.Counter);
+      Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := No_Source;
    end Wipe;
