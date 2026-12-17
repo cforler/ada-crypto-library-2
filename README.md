@@ -60,19 +60,19 @@ with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 
 procedure Example is
-   Key     : constant AES.Key_256 := [others => 16#42#];  --  use a random key
-   Message : constant Byte_Array (1 .. 5) := [72, 101, 108, 108, 111];
-   Ctx     : AES_GCM.Encrypt_Context;
-   Dec     : AES_GCM.Decrypt_Context;
-   Sealed  : Byte_Array (1 .. Message'Length + AES_GCM.Overhead);
-   Opened  : Byte_Array (Message'Range);
-   Ok      : Boolean;
+   Key        : constant AES.Key_256 := [others => 16#42#];  --  use a random key
+   Message    : constant Byte_Array (1 .. 5) := [72, 101, 108, 108, 111];
+   Ctx        : AES_GCM.Encrypt_Context;
+   Dec        : AES_GCM.Decrypt_Context;
+   Ciphertext : Byte_Array (1 .. Message'Length + AES_GCM.Overhead);
+   Decrypted  : Byte_Array (Message'Range);
+   Ok         : Boolean;
 begin
    AES_GCM.Initialize (Ctx, Key, Fixed => [0, 0, 0, 1]);   --  unique per key and sender
-   AES_GCM.Encrypt (Ctx, No_Bytes, Message, Sealed);       --  Sealed = nonce || ciphertext || tag
+   AES_GCM.Encrypt (Ctx, No_Bytes, Message, Ciphertext);   --  nonce || encrypted message || tag
 
    AES_GCM.Initialize (Dec, Key);
-   AES_GCM.Decrypt (Dec, No_Bytes, Sealed, Opened, Ok);
+   AES_GCM.Decrypt (Dec, No_Bytes, Ciphertext, Decrypted, Ok);
 end Example;
 ```
 
@@ -112,7 +112,7 @@ AES_GCM.Files.File_Decrypt (Dec, "report.pdf.agcm", "report.pdf", Result);
 
 The context stays usable afterwards: files and messages share one stream
 of nonces. `File_Decrypt` writes to a `.part` file and renames it only
-after every segment has been verified, so no unauthenticated plaintext is
+after every segment has been verified, so no unauthenticated message is
 left behind. The format is described in
 `src/full/adacrypt-aes_gcm-files.ads`. The package needs
 `Ada.Streams.Stream_IO` and is not built for light runtimes; it belongs

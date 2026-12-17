@@ -77,6 +77,7 @@ Names:
   `Generate` for CTR_DRBG (SP 800-90A). Otherwise `Initialize` for
   contexts and `Seed` for generators that take entropy. `Wipe` always
   erases secrets.
+- "Message" and "Ciphertext" (C = E_K (M)), never "Plaintext".
 - "Nonce", never "IV"; parameters named after their role
   (`Chosen_Nonce`, `Received_Nonce`).
 - Paths are `Input_Path` and `Output_Path`.

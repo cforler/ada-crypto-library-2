@@ -47,13 +47,13 @@ is
    procedure Encrypt
      (Ctx             : Context;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
    with
      Pre =>
        Can_Encrypt (Ctx)
-         and then Plaintext'Length <= Max_Plaintext_Length
-         and then Ciphertext'Length = Plaintext'Length + Overhead;
+         and then Message'Length <= Max_Message_Length
+         and then Ciphertext'Length = Message'Length + Overhead;
 
    procedure Wipe (Ctx : in out Context)
    with Post => not Is_Initialized (Ctx);

@@ -23,14 +23,14 @@ is
 
    --  The keystream block for the 16-byte block of text that starts at
    --  byte Offset: AES_K (IV || Offset / 16 + 2), SP 800-38D GCTR on
-   --  inc32 (J0). Offset < Max_Message_Length keeps the counter from
+   --  inc32 (J0). Offset < Max_GCM_Length keeps the counter from
    --  wrapping.
    procedure Keystream
      (Schedule : AES.Key_Schedule;
       IV       : Nonce;
       Offset   : Unsigned_64;
       Stream   : out Block)
-   with Pre => Offset < Max_Message_Length;
+   with Pre => Offset < Max_GCM_Length;
 
    ----------------
    -- To_Element --
@@ -293,7 +293,7 @@ is
      (Schedule        : AES.Key_Schedule;
       IV              : Nonce;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array;
       Auth_Tag        : out Tag)
    is
@@ -303,7 +303,7 @@ is
       Absorb_Last (St, Associated_Data);
       pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
                        Reason => "Finish clears the state");
-      Finish (St, Schedule, Plaintext, Ciphertext, Encrypting, Auth_Tag);
+      Finish (St, Schedule, Message, Ciphertext, Encrypting, Auth_Tag);
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
    end Seal;
 
@@ -317,7 +317,7 @@ is
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
       Auth_Tag        : Tag;
-      Plaintext       : out Byte_Array;
+      Message         : out Byte_Array;
       Success         : out Boolean)
    is
       St       : State;
@@ -327,13 +327,13 @@ is
       Absorb_Last (St, Associated_Data);
       pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
                        Reason => "Finish clears the state");
-      Finish (St, Schedule, Ciphertext, Plaintext, Decrypting, Expected);
+      Finish (St, Schedule, Ciphertext, Message, Decrypting, Expected);
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
       Success := Constant_Time.Equal (Expected, Auth_Tag);
 
-      --  Release no plaintext if the tag does not match.
+      --  Release no message if the tag does not match.
       if not Success then
-         Plaintext := [others => 0];
+         Message := [others => 0];
       end if;
    end Open;
 
@@ -345,7 +345,7 @@ is
      (Schedule        : AES.Key_Schedule;
       N               : Nonce;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
    is
       First    : constant Index := Ciphertext'First;
@@ -353,7 +353,7 @@ is
    begin
       Ciphertext := [others => 0];
       Ciphertext (First .. First + Nonce_Length - 1) := N;
-      Seal (Schedule, N, Associated_Data, Plaintext,
+      Seal (Schedule, N, Associated_Data, Message,
             Ciphertext (First + Nonce_Length .. Ciphertext'Last - Tag_Length),
             Auth_Tag);
       Ciphertext (Ciphertext'Last - Tag_Length + 1 .. Ciphertext'Last) := Auth_Tag;
@@ -367,7 +367,7 @@ is
      (Schedule        : AES.Key_Schedule;
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
-      Plaintext       : out Byte_Array;
+      Message         : out Byte_Array;
       Success         : out Boolean)
    is
       First : constant Index := Ciphertext'First;
@@ -377,7 +377,7 @@ is
             Associated_Data,
             Ciphertext (First + Nonce_Length .. Ciphertext'Last - Tag_Length),
             Ciphertext (Ciphertext'Last - Tag_Length + 1 .. Ciphertext'Last),
-            Plaintext, Success);
+            Message, Success);
    end Open_Packed;
 
 end Adacrypt.AES_GCM.Engine;

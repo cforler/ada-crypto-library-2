@@ -5,7 +5,7 @@
 --  and 128-bit tags.
 --
 --  A nonce must never repeat under the same key: a single repetition
---  reveals the XOR of two plaintexts and allows forgeries. Therefore the
+--  reveals the XOR of two messages and allows forgeries. Therefore the
 --  caller never handles nonces. An Encrypt_Context holds the key and a
 --  nonce source, and every Encrypt takes the next nonce from it:
 --
@@ -70,13 +70,8 @@ is
    --  The fixed field of counter nonces; unique per key and sender.
    subtype Fixed_Field is Byte_Array (0 .. 3);
 
-   --  Largest length, in bytes, of one GCM message (2**32 - 2 blocks).
-   --  Messages in memory are smaller anyway; it limits the segments of
-   --  AES_GCM.Files and messages processed in windows.
-   Max_Message_Length : constant := 2**36 - 32;
-
    --  Largest message that Encrypt accepts.
-   Max_Plaintext_Length : constant := Natural'Last - Overhead;
+   Max_Message_Length : constant := Natural'Last - Overhead;
 
    ---------------------
    -- Encrypt_Context --
@@ -139,7 +134,7 @@ is
       Random_Seed : AES.Key_256)
    with Post => Can_Encrypt (Ctx);
 
-   --  Encrypts Plaintext with the next nonce and authenticates it
+   --  Encrypts Message with the next nonce and authenticates it
    --  together with Associated_Data. Ciphertext is the nonce, the
    --  encrypted message and the tag. Raises Program_Error instead of
    --  reusing a nonce if the precondition is violated with assertions
@@ -147,13 +142,13 @@ is
    procedure Encrypt
      (Ctx             : in out Encrypt_Context;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
    with
      Pre =>
        Can_Encrypt (Ctx)
-         and then Plaintext'Length <= Max_Plaintext_Length
-         and then Ciphertext'Length = Plaintext'Length + Overhead;
+         and then Message'Length <= Max_Message_Length
+         and then Ciphertext'Length = Message'Length + Overhead;
 
    --  Erases the key schedule and the nonce source.
    procedure Wipe (Ctx : in out Encrypt_Context)
@@ -177,21 +172,21 @@ is
    with Post => Is_Initialized (Ctx);
 
    --  Checks the tag of Ciphertext (packed format) and decrypts it. If
-   --  the tag is invalid, Success is False and Plaintext is all zeros. A
+   --  the tag is invalid, Success is False and Message is all zeros. A
    --  context can decrypt any number of messages.
    procedure Decrypt
      (Ctx             : Decrypt_Context;
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
-      Plaintext       : out Byte_Array;
+      Message         : out Byte_Array;
       Success         : out Boolean)
    with
      Pre  =>
        Is_Initialized (Ctx)
          and then Ciphertext'Length >= Overhead
-         and then Plaintext'Length = Ciphertext'Length - Overhead,
+         and then Message'Length = Ciphertext'Length - Overhead,
      Post =>
-       (if not Success then (for all I in Plaintext'Range => Plaintext (I) = 0));
+       (if not Success then (for all I in Message'Range => Message (I) = 0));
 
    procedure Wipe (Ctx : in out Decrypt_Context)
    with Post => not Is_Initialized (Ctx);

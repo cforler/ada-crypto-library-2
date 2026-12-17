@@ -32,7 +32,7 @@ is
    procedure Encrypt
      (Ctx             : Context;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
    is
       N : Nonce;
@@ -44,7 +44,7 @@ is
       end if;
 
       Next (N);
-      Engine.Seal_Packed (Ctx.Schedule, N, Associated_Data, Plaintext, Ciphertext);
+      Engine.Seal_Packed (Ctx.Schedule, N, Associated_Data, Message, Ciphertext);
    end Encrypt;
 
    ----------

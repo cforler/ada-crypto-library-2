@@ -106,7 +106,7 @@ is
    procedure Encrypt
      (Ctx             : in out Encrypt_Context;
       Associated_Data : Byte_Array;
-      Plaintext       : Byte_Array;
+      Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
    is
       N : Nonce;
@@ -118,7 +118,7 @@ is
       end if;
 
       Next_Nonce (Ctx, N);
-      Engine.Seal_Packed (Ctx.Schedule, N, Associated_Data, Plaintext, Ciphertext);
+      Engine.Seal_Packed (Ctx.Schedule, N, Associated_Data, Message, Ciphertext);
    end Encrypt;
 
    ----------
@@ -163,7 +163,7 @@ is
      (Ctx             : Decrypt_Context;
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
-      Plaintext       : out Byte_Array;
+      Message         : out Byte_Array;
       Success         : out Boolean)
    is
    begin
@@ -171,7 +171,7 @@ is
          raise Program_Error with "AES_GCM.Decrypt: context not initialized";
       end if;
 
-      Engine.Open_Packed (Ctx.Schedule, Associated_Data, Ciphertext, Plaintext, Success);
+      Engine.Open_Packed (Ctx.Schedule, Associated_Data, Ciphertext, Message, Success);
    end Decrypt;
 
    ----------

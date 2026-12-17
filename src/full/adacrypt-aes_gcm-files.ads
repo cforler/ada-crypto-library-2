@@ -33,7 +33,7 @@
 --    header (32) || i (8) || last (1: 1 for the last segment, else 0)
 --      || zeros (7) || the associated data (segment 0 only)
 --
---  File_Decrypt never leaves unauthenticated plaintext behind: it writes
+--  File_Decrypt never leaves unauthenticated message behind: it writes
 --  to Output_Path & ".part" and renames that file to Output_Path only
 --  after every segment has been verified; otherwise it deletes it. An
 --  existing Output_Path is replaced. File_Encrypt also writes to
