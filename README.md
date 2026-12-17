@@ -37,6 +37,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.Nonce_Counters.Persistent`       | Counter nonces kept in non-volatile memory | no runtime errors proved                          |
 | `Adacrypt.AES_GCM.Generic_Context`         | AES-GCM with a nonce source of your own    | no runtime errors proved                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
+| `Adacrypt.Random.Default`                  | The default generator (`RNG_256`)          | see `RNG_256`                                     |
 | `Adacrypt.Random.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved |
@@ -142,6 +143,22 @@ to the profile `full` only.
 
 ### Random numbers
 
+The usual case: one generator, set up once from the platform's entropy
+source, then as many keys and random bytes as needed.
+
+```ada
+R : Random.Default.Generator;
+
+Random.Entropy.Initialize (R);                 --  seed from the platform
+Random.Default.Get_Random (R, Key);            --  Key_128, Key_192, Key_256 or Byte_Array
+Random.Default.Wipe (R);
+```
+
+`Random.Default.Initialize (R, Seed)` takes a seed of your own
+(`AES.Key_256`). Its length fixes the strength of all output, but only
+its entropy makes it secret: take it from `Random.Entropy` or a hardware
+source, never from a password, a time stamp or a counter.
+
 All random sources live under `Adacrypt.Random` and offer the same
 procedures, for byte arrays and for the AES key types:
 
@@ -151,6 +168,12 @@ Random.Entropy.Get_Random (Key, Success);      --  reports failure; Key is then 
 Random.CTR_DRBG.Get_Random (Drbg, Buffer);     --  generators take their state first
 ```
 
+Every generator is set up with `Initialize` (CTR_DRBG too, where SP
+800-90A says Instantiate) and takes new entropy with `Reseed`;
+`Random.Entropy.Initialize` sets up any of them from the platform.
+
+- `Adacrypt.Random.Default`: the generator to use unless there is a
+  reason for another; a renaming of `Fast_Key_Erasure.RNG_256`.
 - `Adacrypt.Random.Entropy` reads the platform's entropy source.
 - `Adacrypt.Random.CTR_DRBG`: NIST SP 800-90A CTR_DRBG with AES-256 and
   derivation function. Standardized; conditions raw entropy of uneven
@@ -164,9 +187,9 @@ Random.CTR_DRBG.Get_Random (Drbg, Buffer);     --  generators take their state f
   cheap for many small requests (one key schedule per refill). Needs a
   uniformly random 32-byte seed.
 
-A good setup on embedded devices: seed `CTR_DRBG` from the hardware
-random number generator at every start, and seed
-`Fast_Key_Erasure.RNG_256` from `CTR_DRBG`. Neither generator creates
+A good setup on embedded devices: initialize `CTR_DRBG` from the hardware
+random number generator at every start, and initialize
+`Random.Default` from `CTR_DRBG`. Neither generator creates
 entropy. Never restore a saved state and never keep it in non-volatile
 memory: repeated output means repeated keys and nonces.
 

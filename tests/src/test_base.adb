@@ -7,6 +7,9 @@ with Adacrypt.Memory;
 with Adacrypt.AES;
 with Adacrypt.Random;
 with Adacrypt.Random.Entropy;
+with Adacrypt.Random.Default;
+with Adacrypt.Random.CTR_DRBG;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_768;
 with Test_Support;           use Test_Support;
 
 procedure Test_Base is
@@ -76,6 +79,46 @@ procedure Test_Base is
          Check ("Entropy: Get_Random for 128- and 192-bit keys",
                 Ok_A and then Ok_C and then Byte_Array (A) /= Byte_Array (B)
                   and then Byte_Array (C) /= Byte_Array (D));
+      end;
+
+      --  Initialize from the platform: every generator, both forms.
+      declare
+         R1, R2 : Random.Default.Generator;
+         L1, L2 : Random.Fast_Key_Erasure.RNG_768.Generator;
+         C1, C2 : Random.CTR_DRBG.State;
+         X1, X2 : AES.Key_256;
+         Ok_R, Ok_L, Ok_C : Boolean;
+      begin
+         Random.Entropy.Initialize (R1, Ok_R);
+         Random.Entropy.Initialize (R2);
+         Random.Default.Get_Random (R1, X1);
+         Random.Default.Get_Random (R2, X2);
+         Check ("Entropy: Initialize of the default generator, two generators differ",
+                Ok_R and then Byte_Array (X1) /= Byte_Array (X2));
+
+         Random.Entropy.Initialize (L1, Ok_L);
+         Random.Entropy.Initialize (L2);
+         Random.Fast_Key_Erasure.RNG_768.Get_Random (L1, X1);
+         Random.Fast_Key_Erasure.RNG_768.Get_Random (L2, X2);
+         Check ("Entropy: Initialize of RNG_768, two generators differ",
+                Ok_L and then Byte_Array (X1) /= Byte_Array (X2));
+
+         Random.Entropy.Initialize (C1, Ok_C);
+         Random.Entropy.Initialize (C2, Personalization => [1, 2, 3]);
+         Random.CTR_DRBG.Get_Random (C1, X1);
+         Random.CTR_DRBG.Get_Random (C2, X2);
+         Check ("Entropy: Initialize of CTR_DRBG, two generators differ",
+                Ok_C and then Byte_Array (X1) /= Byte_Array (X2));
+
+         Random.Default.Wipe (R1);
+         Random.Default.Wipe (R2);
+         Random.Fast_Key_Erasure.RNG_768.Wipe (L1);
+         Random.Fast_Key_Erasure.RNG_768.Wipe (L2);
+         Random.CTR_DRBG.Wipe (C1);
+         Random.CTR_DRBG.Wipe (C2);
+         Check ("Entropy: generators are not initialized after Wipe",
+                not Random.Default.Is_Initialized (R1)
+                  and then not Random.CTR_DRBG.Is_Initialized (C1));
       end;
    end Test_Random;
 

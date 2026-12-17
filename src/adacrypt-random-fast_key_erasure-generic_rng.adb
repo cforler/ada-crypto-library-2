@@ -12,7 +12,7 @@ is
    --  The 128-bit big-endian counter block with value I.
 
    procedure Refill (Gen : in out Generator)
-   with Post => Gen.Position = 0 and then Gen.Seeded = Gen.Seeded'Old;
+   with Post => Gen.Position = 0 and then Gen.Initialized = Gen.Initialized'Old;
    --  Encrypts counters 0 .. Blocks - 1: blocks 0 and 1 become the new
    --  key, the others the new buffer.
 
@@ -54,17 +54,17 @@ is
       pragma Inspection_Point (Next_Key, Blk);
    end Refill;
 
-   ----------
-   -- Seed --
-   ----------
+   ----------------
+   -- Initialize --
+   ----------------
 
-   procedure Seed (Gen : out Generator; Key : AES.Key_256) is
+   procedure Initialize (Gen : out Generator; Key : AES.Key_256) is
    begin
       AES.Initialize (Gen.Cipher, Key);
       Gen.Buffer   := [others => 0];
       Gen.Position := Buffer_Length;
-      Gen.Seeded   := True;
-   end Seed;
+      Gen.Initialized   := True;
+   end Initialize;
 
    ------------
    -- Reseed --
@@ -74,8 +74,8 @@ is
       Next_Key : AES.Key_256 := [others => 0];
       Blk      : Block;
    begin
-      if not Gen.Seeded then
-         Seed (Gen, Entropy);
+      if not Gen.Initialized then
+         Initialize (Gen, Entropy);
          return;
       end if;
 
@@ -107,13 +107,13 @@ is
    begin
       X := [others => 0];
 
-      if not Gen.Seeded then
+      if not Gen.Initialized then
          Success := False;
          return;
       end if;
 
       for I in X'Range loop
-         pragma Loop_Invariant (Gen.Seeded);
+         pragma Loop_Invariant (Gen.Initialized);
          if Gen.Position = Buffer_Length then
             Refill (Gen);
          end if;
@@ -175,7 +175,7 @@ is
       AES.Wipe (Gen.Cipher);
       Gen.Buffer   := [others => 0];
       Gen.Position := Buffer_Length;
-      Gen.Seeded   := False;
+      Gen.Initialized   := False;
       pragma Inspection_Point (Gen);
    end Wipe;
 

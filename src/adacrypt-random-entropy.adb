@@ -1,6 +1,7 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
+with Adacrypt.Memory;
 with Adacrypt.Random.Entropy.Platform;
 
 package body Adacrypt.Random.Entropy
@@ -74,5 +75,133 @@ is
    begin
       Get_Random (Byte_Array (X));
    end Get_Random;
+
+   ----------------
+   -- Initialize --
+   ----------------
+
+   procedure Initialize
+     (Gen     : out Fast_Key_Erasure.RNG_256.Generator;
+      Success : out Boolean)
+     with Refined_Global => (Input => Platform.State)
+   is
+      Seed : AES.Key_256;
+   begin
+      Platform.Fill (Byte_Array (Seed), Success);
+      pragma Annotate
+        (Xcov, Exempt_On, "The else branch: only if the platform entropy source fails");
+      if Success then
+         Fast_Key_Erasure.RNG_256.Initialize (Gen, Seed);
+      else
+         Fast_Key_Erasure.RNG_256.Wipe (Gen);
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+      pragma Warnings (GNATprove, Off, "statement has no effect",
+                       Reason => "zeroization of the seed");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization of the seed");
+      AES.Wipe (Seed);
+      pragma Warnings (GNATprove, On, "statement has no effect");
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+   end Initialize;
+
+   procedure Initialize
+     (Gen     : out Fast_Key_Erasure.RNG_768.Generator;
+      Success : out Boolean)
+     with Refined_Global => (Input => Platform.State)
+   is
+      Seed : AES.Key_256;
+   begin
+      Platform.Fill (Byte_Array (Seed), Success);
+      pragma Annotate
+        (Xcov, Exempt_On, "The else branch: only if the platform entropy source fails");
+      if Success then
+         Fast_Key_Erasure.RNG_768.Initialize (Gen, Seed);
+      else
+         Fast_Key_Erasure.RNG_768.Wipe (Gen);
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+      pragma Warnings (GNATprove, Off, "statement has no effect",
+                       Reason => "zeroization of the seed");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization of the seed");
+      AES.Wipe (Seed);
+      pragma Warnings (GNATprove, On, "statement has no effect");
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+   end Initialize;
+
+   procedure Initialize
+     (Generator       : out CTR_DRBG.State;
+      Success         : out Boolean;
+      Personalization : Byte_Array := No_Bytes)
+     with Refined_Global => (Input => Platform.State)
+   is
+      Seed : Byte_Array (0 .. CTR_DRBG.Min_Entropy_Length + CTR_DRBG.Min_Nonce_Length - 1);
+   begin
+      Platform.Fill (Seed, Success);
+      pragma Annotate
+        (Xcov, Exempt_On, "The else branch: only if the platform entropy source fails");
+      if Success then
+         CTR_DRBG.Initialize
+           (Generator,
+            Entropy         => Seed (0 .. CTR_DRBG.Min_Entropy_Length - 1),
+            Nonce           => Seed (CTR_DRBG.Min_Entropy_Length .. Seed'Last),
+            Personalization => Personalization);
+      else
+         CTR_DRBG.Wipe (Generator);
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+      pragma Warnings (GNATprove, Off, "statement has no effect",
+                       Reason => "zeroization of the seed");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization of the seed");
+      Memory.Wipe (Seed);
+      pragma Warnings (GNATprove, On, "statement has no effect");
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+   end Initialize;
+
+   procedure Initialize (Gen : out Fast_Key_Erasure.RNG_256.Generator)
+     with Refined_Global => (Input => Platform.State)
+   is
+      Success : Boolean;
+   begin
+      Initialize (Gen, Success);
+      pragma Annotate
+        (Xcov, Exempt_On, "Only reached if the platform entropy source fails");
+      if not Success then
+         raise Random_Error;
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+   end Initialize;
+
+   procedure Initialize (Gen : out Fast_Key_Erasure.RNG_768.Generator)
+     with Refined_Global => (Input => Platform.State)
+   is
+      Success : Boolean;
+   begin
+      Initialize (Gen, Success);
+      pragma Annotate
+        (Xcov, Exempt_On, "Only reached if the platform entropy source fails");
+      if not Success then
+         raise Random_Error;
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+   end Initialize;
+
+   procedure Initialize
+     (Generator       : out CTR_DRBG.State;
+      Personalization : Byte_Array := No_Bytes)
+     with Refined_Global => (Input => Platform.State)
+   is
+      Success : Boolean;
+   begin
+      Initialize (Generator, Success, Personalization);
+      pragma Annotate
+        (Xcov, Exempt_On, "Only reached if the platform entropy source fails");
+      if not Success then
+         raise Random_Error;
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+   end Initialize;
 
 end Adacrypt.Random.Entropy;

@@ -20,9 +20,13 @@
 --  Random_Error ends in the last-chance handler, which normally resets
 --  the device: better than continuing without randomness.
 --
---  Setting up: CTR_DRBG uses the terms of SP 800-90A (Instantiate,
---  Reseed, Generate); the other generators take entropy with Seed and
---  Reseed. Wipe erases the state of every generator.
+--  Setting up: every generator is set up with Initialize and takes new
+--  entropy with Reseed (CTR_DRBG: SP 800-90A Instantiate and Reseed).
+--  Random.Entropy.Initialize sets up a generator from the platform source.
+--  Wipe erases the state of every generator.
+--
+--  Which generator: Random.Default unless there is a reason for another
+--  (see Random.Default).
 
 package Adacrypt.Random
   with SPARK_Mode, Pure

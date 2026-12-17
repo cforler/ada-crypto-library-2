@@ -16,7 +16,7 @@ procedure Adacrypt.Test_Nonces is
    N   : Nonce_96;
    Key : constant AES.Key_256 := [for I in 0 .. 31 => Byte (7 * I)];
 begin
-   Seed (Src, Key);
+   Initialize (Src, Key);
    Check ("Nonces: a fresh source has Max_Random_Nonces left",
           Can_Next (Src) and then Remaining (Src) = Max_Random_Nonces);
 

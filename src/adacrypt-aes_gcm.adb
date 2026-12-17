@@ -85,7 +85,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonce_Counters.Wipe (Ctx.Counter);
-      Nonces.Seed (Ctx.Random, Random_Seed);
+      Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
    end Initialize;
 
@@ -97,7 +97,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonce_Counters.Wipe (Ctx.Counter);
-      Nonces.Seed (Ctx.Random, Random_Seed);
+      Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
    end Initialize;
 
@@ -109,7 +109,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonce_Counters.Wipe (Ctx.Counter);
-      Nonces.Seed (Ctx.Random, Random_Seed);
+      Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
    end Initialize;
 

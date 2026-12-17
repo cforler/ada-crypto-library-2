@@ -19,21 +19,21 @@ is
 
    type Generator is limited private;
 
-   function Is_Seeded (Gen : Generator) return Boolean;
+   function Is_Initialized (Gen : Generator) return Boolean;
 
-   procedure Seed (Gen : out Generator; Key : AES.Key_256)
-   with Post => Is_Seeded (Gen);
+   procedure Initialize (Gen : out Generator; Key : AES.Key_256)
+   with Post => Is_Initialized (Gen);
 
    --  Mixes fresh entropy into the key and discards buffered output.
-   --  On a generator that was never seeded, this is the same as Seed.
+   --  On a generator that was never initialized, this is the same as Initialize.
    procedure Reseed (Gen : in out Generator; Entropy : AES.Key_256)
-   with Post => Is_Seeded (Gen);
+   with Post => Is_Initialized (Gen);
 
    --  Fills X with random bytes. Success is False only if the generator
-   --  was never seeded (or was wiped); X is then all zeros.
+   --  was never initialized (or was wiped); X is then all zeros.
    procedure Get_Random (Gen : in out Generator; X : out Byte_Array; Success : out Boolean)
    with Post =>
-     Success = Is_Seeded (Gen)'Old and Is_Seeded (Gen) = Is_Seeded (Gen)'Old
+     Success = Is_Initialized (Gen)'Old and Is_Initialized (Gen) = Is_Initialized (Gen)'Old
        and (if not Success then (for all I in X'Range => X (I) = 0));
 
    procedure Get_Random (Gen : in out Generator; X : out AES.Key_128; Success : out Boolean)
@@ -46,7 +46,7 @@ is
    with Post => (if not Success then (for all I in X'Range => X (I) = 0));
 
    --  Fills X with random bytes; raises Random_Error if the generator was
-   --  never seeded (or was wiped).
+   --  never initialized (or was wiped).
    procedure Get_Random (Gen : in out Generator; X : out Byte_Array)
    with Exceptional_Cases => (Random_Error => True);
 
@@ -60,7 +60,7 @@ is
    with Exceptional_Cases => (Random_Error => True);
 
    procedure Wipe (Gen : out Generator)
-   with Post => not Is_Seeded (Gen);
+   with Post => not Is_Initialized (Gen);
 
 private
 
@@ -73,9 +73,9 @@ private
       Cipher   : AES.Key_Schedule;
       Buffer   : Byte_Array (Buffer_Index) := [others => 0];
       Position : Position_Type := Buffer_Length;  --  next byte to hand out
-      Seeded   : Boolean := False;
+      Initialized : Boolean := False;
    end record;
 
-   function Is_Seeded (Gen : Generator) return Boolean is (Gen.Seeded);
+   function Is_Initialized (Gen : Generator) return Boolean is (Gen.Initialized);
 
 end Adacrypt.Random.Fast_Key_Erasure.Generic_RNG;

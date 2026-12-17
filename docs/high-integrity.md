@@ -114,7 +114,7 @@ reach:
 | Unit | Code | Why tests cannot reach it |
 |---|---|---|
 | `Random.Entropy.Platform` (Linux) | failure or interruption of `getrandom` | only without a kernel entropy pool, under a seccomp filter or with a signal during the call |
-| `Random.Entropy` | `Random_Error` when the platform source fails | follows from the line above |
+| `Random.Entropy` | `Random_Error` and the uninitialized generator when the platform source fails | follows from the line above |
 | `AES_GCM` | the `No_Source` case of `Next_Nonce` | excluded by the precondition and by the check in `Encrypt` |
 | `Nonce_Counters` | `First_Count > Length` in `Remaining` | never set by `Initialize` or `Decode`; kept because the type does not express it |
 | `AES_GCM.Files` | a short read | only if another process shortens the file while it is read |

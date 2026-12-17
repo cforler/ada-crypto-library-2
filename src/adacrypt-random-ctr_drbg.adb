@@ -210,10 +210,10 @@ is
    end Update;
 
    -----------------
-   -- Instantiate --
+   -- Initialize --
    -----------------
 
-   procedure Instantiate
+   procedure Initialize
      (Generator       : out State;
       Entropy         : Byte_Array;
       Nonce           : Byte_Array;
@@ -224,20 +224,20 @@ is
       AES.Initialize (Generator.Cipher, AES.Key_256'[others => 0]);
       Generator.V            := [others => 0];
       Generator.Counter      := 0;
-      Generator.Instantiated := False;
+      Generator.Initialized := False;
 
       Derive (Entropy, Nonce, Personalization, Seed);
       Update (Generator, Seed);
 
       Generator.Counter      := 1;
-      Generator.Instantiated := True;
+      Generator.Initialized := True;
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the seed");
       Seed := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (Seed);
-   end Instantiate;
+   end Initialize;
 
    ------------
    -- Reseed --
@@ -250,7 +250,7 @@ is
    is
       Seed : Seed_Material;
    begin
-      if not Generator.Instantiated then
+      if not Generator.Initialized then
          return;
       end if;
 
@@ -283,8 +283,8 @@ is
    begin
       Output := [others => 0];
 
-      if not Generator.Instantiated then
-         Result := Not_Instantiated;
+      if not Generator.Initialized then
+         Result := Not_Initialized;
          return;
       elsif Generator.Counter > Reseed_Interval then
          Result := Reseed_Required;
@@ -399,7 +399,7 @@ is
       AES.Wipe (Generator.Cipher);
       Generator.V            := [others => 0];
       Generator.Counter      := 0;
-      Generator.Instantiated := False;
+      Generator.Initialized := False;
       pragma Inspection_Point (Generator);
    end Wipe;
 

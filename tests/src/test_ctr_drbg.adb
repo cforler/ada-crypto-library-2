@@ -7,7 +7,7 @@
 --     additional input, lengths that are not multiples of 16); expected
 --     values from an independent Python implementation that passes the
 --     ACVP vectors.
---  3. Status handling: Not_Instantiated before Instantiate and after Wipe,
+--  3. Status handling: Not_Initialized before Initialize and after Wipe,
 --     Reseed_Required after Reseed_Interval requests.
 
 with Ada.Strings.Fixed;
@@ -65,7 +65,7 @@ procedure Test_CTR_DRBG is
       Result    : CTR_DRBG.Status := CTR_DRBG.Success;
       All_Ok    : Boolean := True;
    begin
-      CTR_DRBG.Instantiate
+      CTR_DRBG.Initialize
         (Generator,
          Entropy         => From_Hex (Field (Line, 2, ' ')),
          Nonce           => From_Hex (Field (Line, 3, ' ')),
@@ -133,7 +133,7 @@ procedure Test_CTR_DRBG is
       Nonce     : constant Byte_Array (0 .. 15) := [for I in 0 .. 15 => Byte (32 + I)];
       Fresh     : constant Byte_Array (0 .. 31) := [for I in 0 .. 31 => Byte (48 + I)];
    begin
-      CTR_DRBG.Instantiate (Generator, Entropy, Nonce);
+      CTR_DRBG.Initialize (Generator, Entropy, Nonce);
 
       CTR_DRBG.Generate (Generator, Out_17, Result);
       Check ("CTR_DRBG: 17 bytes, no personalization",
@@ -160,23 +160,23 @@ procedure Test_CTR_DRBG is
       Result    : CTR_DRBG.Status;
    begin
       CTR_DRBG.Generate (Generator, Output, Result);
-      Check ("CTR_DRBG: Generate before Instantiate fails with zeros",
-             Result = CTR_DRBG.Not_Instantiated and then (for all X of Output => X = 0));
+      Check ("CTR_DRBG: Generate before Initialize fails with zeros",
+             Result = CTR_DRBG.Not_Initialized and then (for all X of Output => X = 0));
 
-      CTR_DRBG.Instantiate (Generator, [0 .. 31 => 7], [0 .. 15 => 9]);
+      CTR_DRBG.Initialize (Generator, [0 .. 31 => 7], [0 .. 15 => 9]);
       CTR_DRBG.Wipe (Generator);
       Output := [others => 16#FF#];
       CTR_DRBG.Generate (Generator, Output, Result);
       Check ("CTR_DRBG: Generate after Wipe fails with zeros",
-             Result = CTR_DRBG.Not_Instantiated and then (for all X of Output => X = 0));
+             Result = CTR_DRBG.Not_Initialized and then (for all X of Output => X = 0));
 
       CTR_DRBG.Reseed (Generator, [0 .. 31 => 7]);
       CTR_DRBG.Generate (Generator, Output, Result);
       Check ("CTR_DRBG: Reseed does not instantiate",
-             Result = CTR_DRBG.Not_Instantiated);
+             Result = CTR_DRBG.Not_Initialized);
 
       --  The last request of the reseed interval, then a reseed is required.
-      CTR_DRBG.Instantiate (Generator, [0 .. 31 => 7], [0 .. 15 => 9]);
+      CTR_DRBG.Initialize (Generator, [0 .. 31 => 7], [0 .. 15 => 9]);
       CTR_DRBG.Testing.Set_Counter (Generator, CTR_DRBG.Reseed_Interval);
       CTR_DRBG.Generate (Generator, Output, Result);
       Check ("CTR_DRBG: request number Reseed_Interval succeeds", Result = CTR_DRBG.Success);
@@ -204,8 +204,8 @@ procedure Test_CTR_DRBG is
       Ok        : Boolean;
       Raised    : Boolean := False;
    begin
-      CTR_DRBG.Instantiate (Seed_A, Entropy, Nonce);
-      CTR_DRBG.Instantiate (Seed_B, Entropy, Nonce);
+      CTR_DRBG.Initialize (Seed_A, Entropy, Nonce);
+      CTR_DRBG.Initialize (Seed_B, Entropy, Nonce);
 
       CTR_DRBG.Get_Random (Seed_A, Long, Ok);
       CTR_DRBG.Generate (Seed_B, Part_1, Result);
