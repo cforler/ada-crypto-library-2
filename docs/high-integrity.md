@@ -99,9 +99,11 @@ forms) and failure paths; closing them is the next step.
 ## Not provided (yet)
 
 - Requirements and their traceability to code, proofs and tests.
-- A coding standard checked by a tool: GNATcheck is not freely available;
-  the restrictions above, the GNAT style checks (`-gnatyg`) and SPARK
-  cover part of it.
+- A coding standard checked by a tool. GNATcheck is open source
+  ([AdaCore/gnatcheck](https://github.com/AdaCore/gnatcheck)) but not
+  packaged in Alire; building it needs Libadalang, Langkit and the LKQL
+  libraries. Until a CI job builds it, the restrictions above, the GNAT
+  style checks (`-gnatyg`) and SPARK cover part of a coding standard.
 - Worst-case stack analysis per subprogram (`-fstack-usage` is planned).
 - Qualification of the tools (GNATprove, GNATcoverage, the compiler):
   qualification kits are available commercially from AdaCore and are a
