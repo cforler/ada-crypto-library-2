@@ -2,7 +2,7 @@
 
 ALR ?= alr -n
 
-.PHONY: all build test prove embedded clean
+.PHONY: all build test prove embedded high-integrity coverage clean
 
 all: build test prove
 
@@ -18,5 +18,11 @@ prove:
 embedded:
 	cd embedded_check && $(ALR) build
 
+high-integrity:
+	$(ALR) build -- -XADACRYPT_PROFILE=high_integrity
+
+coverage:
+	tools/coverage.sh
+
 clean:
-	$(RM) -r obj lib tests/obj tests/bin embedded_check/obj
+	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj

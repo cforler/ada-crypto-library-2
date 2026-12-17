@@ -57,8 +57,8 @@ nonce source when it is initialized and encrypts exactly one message:
   plus a counter (SP 800-38D 8.2.1).
 - `Nonces.Random.Random_Source`: random nonces (SP 800-38D 8.2.2) from a
   fast-key-erasure generator, at most 2**32 per source.
-- Own sources, such as a counter kept in flash memory, derive from
-  `Nonces.Source`.
+- Own sources, such as a counter kept in flash memory, through the
+  generic `AES_GCM.Generic_Sources` (static binding, no dispatching).
 
 Only `AES_GCM.Explicit_Nonce` accepts a nonce from the caller, for
 protocols that define it themselves.
@@ -118,7 +118,7 @@ AES_GCM.Files.File_Decrypt (Dec, "report.pdf.agcm", "report.pdf", Result);
 segment has been verified, so no unauthenticated plaintext is left
 behind. The format is described in `src/files/adacrypt-aes_gcm-files.ads`.
 The package needs `Ada.Streams.Stream_IO` and is not built for light
-runtimes (`ADACRYPT_FILES=no`).
+runtimes; it belongs to the profile `full` only.
 
 ### Random numbers
 
@@ -159,24 +159,44 @@ failure yourself.
 Requires [Alire](https://alire.ada.dev).
 
 ```
-make build      # build the library
-make test       # run the tests
-make prove      # run gnatprove
-make embedded   # build for ARM Cortex-M4F with a light runtime
+make build            # build the library
+make test             # run the tests
+make prove            # run gnatprove
+make embedded         # build for ARM Cortex-M4F with a light runtime
+make high-integrity   # build the high-integrity core against high_integrity.adc
+make coverage         # statement, decision and MC/DC coverage (needs gnatcov)
 ```
 
 Scenario variables of `adacrypt.gpr`:
 
-| Variable              | Values             | Meaning                                                |
-|-----------------------|--------------------|--------------------------------------------------------|
-| `ADACRYPT_RANDOM`     | `linux` \| `none`  | platform entropy source; `none` for embedded targets   |
-| `ADACRYPT_FILES`      | `yes` \| `no`      | build `AES_GCM.Files`; `no` for light runtimes         |
-| `ADACRYPT_BUILD_MODE` | `dev` \| `release` | `dev` treats warnings as errors                        |
+| Variable              | Values                     | Meaning                                              |
+|-----------------------|----------------------------|------------------------------------------------------|
+| `ADACRYPT_RANDOM`     | `linux` \| `none`          | platform entropy source; `none` for embedded targets |
+| `ADACRYPT_PROFILE`    | `full` \| `high_integrity` | `high_integrity`: the core only (see below)          |
+| `ADACRYPT_BUILD_MODE` | `dev` \| `release`         | `dev` treats warnings as errors                      |
 
 On embedded targets, build with `ADACRYPT_RANDOM=none` and
-`ADACRYPT_FILES=no`, and provide your own body of
+`ADACRYPT_PROFILE=high_integrity`, and provide your own body of
 `Adacrypt.Random.Entropy.Platform` (one procedure, `Fill`) that reads the
 hardware random number generator; see `src/random/` for examples.
+
+## High-integrity use
+
+The library is meant to be usable in safety- and security-critical
+systems, such as automotive (ISO 26262, ISO/SAE 21434) and avionics
+(DO-178C with DO-333 and DO-332). A library is not certified on its own;
+it can make the certification of a system easier. It is split into two
+parts:
+
+- the high-integrity core (`src/`, profile `high_integrity`): checked
+  against `high_integrity.adc` (no heap, no secondary stack, no
+  recursion, no exception handlers, no dispatching, no subprogram
+  pointers, no tasking, no floating point, no I/O), proved with SPARK;
+- packages for ordinary applications (`src/full/`, profile `full`, the
+  default): file encryption. They may use the core, never the reverse.
+
+See [docs/high-integrity.md](docs/high-integrity.md) for the rules, the
+handling of exceptions and the coverage measurement.
 
 ## Contributing
 

@@ -1,0 +1,106 @@
+# High-integrity use
+
+The Ada Crypto Library 2.0 is meant to be usable in safety- and
+security-critical systems: automotive (ISO 26262, ISO/SAE 21434,
+UNECE R155/R156) and avionics (DO-178C with its supplements DO-333 on
+formal methods and DO-332 on object-oriented technology, DO-326A/ED-202A
+on airworthiness security).
+
+A library is not certified on its own; systems are. What the library can
+do is make the certification of a system easier, by restricting itself to
+what high-integrity coding standards allow and by providing evidence:
+proofs, tests, coverage. This document describes what is in place and what
+is not (yet).
+
+## Two profiles
+
+The scenario variable `ADACRYPT_PROFILE` selects the profile:
+
+| Profile          | Sources             | For                                          |
+|------------------|---------------------|----------------------------------------------|
+| `high_integrity` | `src/`              | certified projects and light runtimes        |
+| `full` (default) | `src/`, `src/full/` | ordinary applications: adds file encryption  |
+
+The core in `src/` never depends on `src/full/`; packages in `src/full/`
+may use the core.
+
+## Restrictions of the core
+
+`make high-integrity` builds the core against `high_integrity.adc`; in dev
+mode every violation is a compile error, and CI runs it on every change.
+
+| Restriction                                       | Why                                              |
+|---------------------------------------------------|--------------------------------------------------|
+| `No_Allocators`, `No_Implicit_Heap_Allocations`, `No_Unchecked_Deallocation` | no heap |
+| `No_Secondary_Stack`                              | stack use known at compile time                  |
+| `No_Recursion`                                    | bounded stack                                    |
+| `No_Exception_Handlers`                           | see "Exceptions" below                           |
+| `No_Dispatch`, `No_Access_Subprograms`            | static call graph (DO-332, coding standards)     |
+| `No_Implicit_Dynamic_Code`                        | no trampolines or other code built at run time   |
+| `No_Unchecked_Access`, `No_Unchecked_Conversion`  | no unchecked features                            |
+| `No_Finalization`, `No_Tasking`                   | light runtimes; no hidden control flow           |
+| `No_Floating_Point`, `No_Fixed_Point`             | not needed; avoids rounding questions            |
+| `No_IO`                                           | no file or console I/O in the core               |
+| `No_Obsolescent_Features`                         | current language only                            |
+
+`No_Dynamic_Sized_Objects` is not used: it rejects unconstrained array
+parameters, on which the interface is built. No local object of the core
+depends on the size of a parameter, so stack use is static.
+
+Restrictions are checked as warnings (`Restriction_Warnings`) so that they
+bind only the library's own units, not the applications that use it.
+
+## Exceptions
+
+The core never handles exceptions. It raises them in exactly these places:
+
+| Where                                    | Exception      | Reachable?                                   |
+|------------------------------------------|----------------|----------------------------------------------|
+| `AES_GCM.Encrypt` on a spent context     | `Program_Error`| no, for callers that satisfy the precondition |
+| `AES_GCM.Decrypt` on an empty context    | `Program_Error`| no, for callers that satisfy the precondition |
+| `Get_Random (X)` of every random source  | `Random_Error` | yes: no entropy, or generator not seeded     |
+
+The first two are defensive checks against nonce reuse and use of an
+uninitialized key when assertions are disabled. For SPARK callers, GNATprove
+proves the preconditions and therefore that these statements are never
+executed; they cannot be covered by tests and are justified by that proof
+(DO-333 allows formal analysis in place of testing).
+
+`Random_Error` signals that no randomness is available, a state in which a
+cryptographic system must not continue. Every `Get_Random (X)` has a twin
+`Get_Random (X, Success)` for callers that handle this themselves.
+
+With `pragma Restrictions (No_Exception_Propagation)` in the application,
+as is usual on light runtimes, every raise calls the last-chance handler,
+which puts the system into its safe state.
+
+## Platform code
+
+`Adacrypt.Random.Entropy.Platform` is the only platform-specific unit. On
+embedded targets the application supplies its body (one procedure, `Fill`,
+reading the hardware random number generator); its quality is the
+responsibility of the application. The Linux body is not in SPARK.
+
+## Coverage
+
+`make coverage` (or the CI job of the same name) measures statement,
+decision and MC/DC coverage of the library by the test suite with
+GNATcoverage and writes `coverage/report.txt` and annotated sources to
+`coverage/sources/`.
+
+The goal for the core is full statement, decision and MC/DC coverage, with
+every exception justified (as for the defensive checks above). The first
+measurement found 86 statement, 19 decision and 4 MC/DC violations, mostly
+untested overloads (keys of 192 and 256 bits, the raising `Get_Random`
+forms) and failure paths; closing them is the next step.
+
+## Not provided (yet)
+
+- Requirements and their traceability to code, proofs and tests.
+- A coding standard checked by a tool: GNATcheck is not freely available;
+  the restrictions above, the GNAT style checks (`-gnatyg`) and SPARK
+  cover part of it.
+- Worst-case stack analysis per subprogram (`-fstack-usage` is planned).
+- Qualification of the tools (GNATprove, GNATcoverage, the compiler):
+  qualification kits are available commercially from AdaCore and are a
+  matter for the projects that need them.

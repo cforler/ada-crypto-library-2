@@ -1,0 +1,41 @@
+--  Restrictions of the high-integrity profile (ADACRYPT_PROFILE =
+--  high_integrity): those of restrictions.adc plus the constructs that
+--  high-integrity coding standards and certification (DO-178C with
+--  DO-332/DO-333, ISO 26262) restrict or forbid.
+--
+--  As in restrictions.adc, Restriction_Warnings checks only the library's
+--  own units; in dev mode (-gnatwe) every violation is a compile error.
+--
+--  Exceptions may be raised but never handled: the library raises only on
+--  misuse that SPARK proves impossible for proved callers, and when no
+--  randomness is available. With pragma Restrictions
+--  (No_Exception_Propagation) in the application, as is usual on light
+--  runtimes, every raise calls the last-chance handler, which puts the
+--  system into its safe state.
+
+--  Memory: no heap, no secondary stack. (No_Dynamic_Sized_Objects is not
+--  used: it rejects unconstrained array parameters, on which the whole
+--  interface is built. No local object depends on a parameter's size, so
+--  the stack use of every subprogram is static.)
+pragma Restriction_Warnings (No_Allocators);
+pragma Restriction_Warnings (No_Implicit_Heap_Allocations);
+pragma Restriction_Warnings (No_Unchecked_Deallocation);
+pragma Restriction_Warnings (No_Secondary_Stack);
+
+--  Control flow: no recursion, no handlers, no dispatching, no
+--  subprogram pointers, no code created at run time.
+pragma Restriction_Warnings (No_Recursion);
+pragma Restriction_Warnings (No_Exception_Handlers);
+pragma Restriction_Warnings (No_Dispatch);
+pragma Restriction_Warnings (No_Access_Subprograms);
+pragma Restriction_Warnings (No_Implicit_Dynamic_Code);
+
+--  Unchecked features and other constructs.
+pragma Restriction_Warnings (No_Unchecked_Access);
+pragma Restriction_Warnings (No_Unchecked_Conversion);
+pragma Restriction_Warnings (No_Finalization);
+pragma Restriction_Warnings (No_Tasking);
+pragma Restriction_Warnings (No_Floating_Point);
+pragma Restriction_Warnings (No_Fixed_Point);
+pragma Restriction_Warnings (No_IO);
+pragma Restriction_Warnings (No_Obsolescent_Features);

@@ -6,3 +6,4 @@ config/
 *.ali
 *.o
 /tests/tmp/
+/coverage/
