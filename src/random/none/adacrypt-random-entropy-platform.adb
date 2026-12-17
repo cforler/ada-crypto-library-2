@@ -1,11 +1,11 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 --
---  Adacrypt.Random without an entropy source: Fill always fails.
+--  No platform entropy source: Fill always fails.
 
-package body Adacrypt.Random
+package body Adacrypt.Random.Entropy.Platform
   with SPARK_Mode,
-       Refined_State => (Entropy => null)
+       Refined_State => (State => null)
 is
 
    procedure Fill (Buffer : out Byte_Array; Success : out Boolean)
@@ -16,4 +16,4 @@ is
       Success := False;
    end Fill;
 
-end Adacrypt.Random;
+end Adacrypt.Random.Entropy.Platform;

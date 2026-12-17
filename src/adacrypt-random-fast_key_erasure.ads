@@ -18,14 +18,14 @@
 --  Other sizes: instantiate Generic_RNG.
 --
 --  This construction is not standardized by NIST. For a standardized
---  generator, or to condition raw entropy, use Adacrypt.CTR_DRBG. A good
---  setup is to seed this generator from Adacrypt.CTR_DRBG.
+--  generator, or to condition raw entropy, use Adacrypt.Random.CTR_DRBG. A good
+--  setup is to seed this generator from Adacrypt.Random.CTR_DRBG.
 --
 --  The seed must be 32 bytes that are uniformly random and secret.
 --  Never reuse a seed, never restore a saved state, and never keep the
 --  state in non-volatile memory.
 
-package Adacrypt.Fast_Key_Erasure
+package Adacrypt.Random.Fast_Key_Erasure
   with SPARK_Mode, Pure
 is
 
@@ -33,4 +33,4 @@ is
    --  output; at most 256, so the counter fits in one byte.
    subtype Refill_Blocks is Positive range 3 .. 256;
 
-end Adacrypt.Fast_Key_Erasure;
+end Adacrypt.Random.Fast_Key_Erasure;

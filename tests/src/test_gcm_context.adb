@@ -10,7 +10,7 @@ with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;                 use Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
-with Adacrypt.Fast_Key_Erasure.RNG_256;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 with Adacrypt.Nonces;                  use Adacrypt.Nonces;
 with Adacrypt.Nonces.Random;
 with Test_Support;                     use Test_Support;
@@ -91,7 +91,7 @@ procedure Test_GCM_Context is
    end Test_Counter_Source;
 
    procedure Test_Random_Source is
-      package RNG renames Adacrypt.Fast_Key_Erasure.RNG_256;
+      package RNG renames Adacrypt.Random.Fast_Key_Erasure.RNG_256;
       Src        : Nonces.Random.Random_Source;
       Gen        : RNG.Generator;
       Ref        : Byte_Array (0 .. 23);
@@ -103,7 +103,7 @@ procedure Test_GCM_Context is
       Encrypt_And_Check ("Random source, message 2", Src, IV_2);
 
       RNG.Seed (Gen, Seed);
-      RNG.Generate (Gen, Ref, Ok);
+      RNG.Get_Random (Gen, Ref, Ok);
       Check ("Random source: nonces are the generator's output",
              Ok and then IV_1 = Ref (0 .. 11) and then IV_2 = Ref (12 .. 23));
       RNG.Wipe (Gen);

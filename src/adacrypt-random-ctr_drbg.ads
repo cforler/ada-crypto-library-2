@@ -8,7 +8,7 @@
 --  The generator creates no entropy of its own. Its output is only as
 --  unpredictable as the entropy given to Instantiate and Reseed:
 --    * use at least 32 bytes from a real entropy source (for example
---      Adacrypt.Random, or a hardware random number generator);
+--      Adacrypt.Random.Entropy, or a hardware random number generator);
 --    * reseed after every restart of the device; never restore a saved
 --      state, since repeated output breaks nonces and keys;
 --    * never store the state in non-volatile memory.
@@ -21,7 +21,7 @@
 with Interfaces;
 with Adacrypt.AES;
 
-package Adacrypt.CTR_DRBG
+package Adacrypt.Random.CTR_DRBG
   with SPARK_Mode, Pure
 is
 
@@ -85,6 +85,38 @@ is
      Post =>
        (if Result /= Success then (for all I in Output'Range => Output (I) = 0));
 
+   --  Get_Random: the interface common to all random sources (see
+   --  Adacrypt.Random). Fills X with random bytes, split into requests of
+   --  at most Max_Request_Length bytes, without additional input.
+   --  Fails if the generator is not instantiated or needs a reseed; X is
+   --  then all zeros.
+
+   procedure Get_Random (Generator : in out State; X : out Byte_Array; Success : out Boolean)
+   with Post => (if not Success then (for all I in X'Range => X (I) = 0));
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_128; Success : out Boolean)
+   with Post => (if not Success then (for all I in X'Range => X (I) = 0));
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_192; Success : out Boolean)
+   with Post => (if not Success then (for all I in X'Range => X (I) = 0));
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_256; Success : out Boolean)
+   with Post => (if not Success then (for all I in X'Range => X (I) = 0));
+
+   --  As above, but raises Random_Error on failure.
+
+   procedure Get_Random (Generator : in out State; X : out Byte_Array)
+   with Exceptional_Cases => (Random_Error => True);
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_128)
+   with Exceptional_Cases => (Random_Error => True);
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_192)
+   with Exceptional_Cases => (Random_Error => True);
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_256)
+   with Exceptional_Cases => (Random_Error => True);
+
    --  Erases the state. Generate then reports Not_Instantiated.
    procedure Wipe (Generator : in out State);
 
@@ -97,4 +129,4 @@ private
       Instantiated : Boolean := False;
    end record;
 
-end Adacrypt.CTR_DRBG;
+end Adacrypt.Random.CTR_DRBG;

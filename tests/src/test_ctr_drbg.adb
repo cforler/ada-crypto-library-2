@@ -13,7 +13,9 @@ with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 with Adacrypt;          use Adacrypt;
-with Adacrypt.CTR_DRBG;
+with Adacrypt.AES;
+with Adacrypt.Random;
+with Adacrypt.Random.CTR_DRBG;   use Adacrypt.Random;
 with Test_Support;      use Test_Support;
 
 procedure Test_CTR_DRBG is
@@ -117,6 +119,8 @@ procedure Test_CTR_DRBG is
       Ada.Text_IO.Put_Line ("CTR_DRBG: ran" & Count'Image & " NIST ACVP vectors");
    end Run_File;
 
+   procedure Test_Get_Random;
+
    procedure Test_Edge_Cases is
       Generator : CTR_DRBG.State;
       Out_17    : Byte_Array (1 .. 17);
@@ -165,8 +169,50 @@ procedure Test_CTR_DRBG is
              Result = CTR_DRBG.Not_Instantiated and then (for all X of Output => X = 0));
    end Test_Status;
 
+   --  Get_Random: requests longer than Max_Request_Length are split.
+   procedure Test_Get_Random is
+      Seed_A, Seed_B : CTR_DRBG.State;
+      Entropy   : constant Byte_Array (0 .. 31) := [for I in 0 .. 31 => Byte (I)];
+      Nonce     : constant Byte_Array (0 .. 15) := [for I in 0 .. 15 => Byte (32 + I)];
+      Long      : Byte_Array (0 .. CTR_DRBG.Max_Request_Length + 99);
+      Part_1    : Byte_Array (0 .. CTR_DRBG.Max_Request_Length - 1);
+      Part_2    : Byte_Array (0 .. 99);
+      Key       : AES.Key_128;
+      Ref_Key   : Byte_Array (0 .. 15);
+      Result    : CTR_DRBG.Status;
+      Ok        : Boolean;
+      Raised    : Boolean := False;
+   begin
+      CTR_DRBG.Instantiate (Seed_A, Entropy, Nonce);
+      CTR_DRBG.Instantiate (Seed_B, Entropy, Nonce);
+
+      CTR_DRBG.Get_Random (Seed_A, Long, Ok);
+      CTR_DRBG.Generate (Seed_B, Part_1, Result);
+      CTR_DRBG.Generate (Seed_B, Part_2, Result);
+      Check ("CTR_DRBG: Get_Random splits long requests like Generate",
+             Ok and then Long = Part_1 & Part_2);
+
+      CTR_DRBG.Get_Random (Seed_A, Key);
+      CTR_DRBG.Generate (Seed_B, Ref_Key, Result);
+      Check ("CTR_DRBG: Get_Random for a key", Byte_Array (Key) = Ref_Key);
+
+      CTR_DRBG.Wipe (Seed_A);
+      CTR_DRBG.Get_Random (Seed_A, Key, Ok);
+      Check ("CTR_DRBG: Get_Random after Wipe fails with zeros",
+             not Ok and then (for all X of Key => X = 0));
+
+      begin
+         CTR_DRBG.Get_Random (Seed_A, Long);
+      exception
+         when Adacrypt.Random.Random_Error => Raised := True;
+      end;
+      Check ("CTR_DRBG: Get_Random without Success raises Random_Error", Raised);
+      CTR_DRBG.Wipe (Seed_B);
+   end Test_Get_Random;
+
 begin
    Run_File;
+   Test_Get_Random;
    Test_Edge_Cases;
    Test_Status;
 end Test_CTR_DRBG;

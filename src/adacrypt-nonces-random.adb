@@ -37,7 +37,7 @@ is
          N := [others => 0];
          Success := False;
       else
-         RNG.Generate (Src.Gen, N, Success);
+         RNG.Get_Random (Src.Gen, N, Success);
          if Success then
             Src.Drawn := Src.Drawn + 1;
          end if;

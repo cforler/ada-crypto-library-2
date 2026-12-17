@@ -2,10 +2,10 @@
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Random nonces (NIST SP 800-38D, Section 8.2.2) from a fast-key-erasure
---  generator (Adacrypt.Fast_Key_Erasure.RNG_256) that the source owns.
+--  generator (Adacrypt.Random.Fast_Key_Erasure.RNG_256) that the source owns.
 --
 --  Seed the source with 32 bytes of real entropy, for example from
---  Adacrypt.Random on Linux or a hardware generator on a microcontroller.
+--  Adacrypt.Random.Entropy or a hardware generator on a microcontroller.
 --
 --  SP 800-38D limits random nonces to 2**32 per key, which keeps the
 --  probability of a repeated nonce below 2**(-32). A source refuses
@@ -14,7 +14,7 @@
 
 with Interfaces;
 with Adacrypt.AES;
-with Adacrypt.Fast_Key_Erasure.RNG_256;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 
 package Adacrypt.Nonces.Random
   with SPARK_Mode, Pure, Elaborate_Body
@@ -41,7 +41,7 @@ is
 
 private
 
-   package RNG renames Adacrypt.Fast_Key_Erasure.RNG_256;
+   package RNG renames Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 
    type Random_Source is new Source with record
       Gen   : RNG.Generator;
