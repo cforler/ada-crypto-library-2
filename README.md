@@ -32,14 +32,14 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES`                             | AES-128/192/256, encryption only           | no runtime errors proved                          |
 | `Adacrypt.AES_GCM`                         | AES-GCM encryption and decryption contexts | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES_GCM.Files`                   | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
-| `Adacrypt.AES_GCM.Explicit_Nonce`          | AES-GCM with a caller-chosen nonce         | no runtime errors proved                          |
-| `Adacrypt.Nonces`                          | Nonce sources: counter (and own sources)   | no runtime errors proved                          |
-| `Adacrypt.Nonces.Random`                   | Nonce source: random, fast key erasure     | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES_GCM.Explicit_Nonce`          | AES-GCM with a nonce set by the protocol   | no runtime errors proved                          |
+| `Adacrypt.AES_GCM.Generic_Context`         | AES-GCM with a nonce source of your own    | no runtime errors proved                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved |
-| `Adacrypt.AES_Core`                        | Internal: bitsliced AES rounds             | no runtime errors proved                          |
+| `Adacrypt.AES_Core` (private)              | Internal: bitsliced AES rounds             | no runtime errors proved                          |
+| `Adacrypt.Nonces` (private)                | Internal: nonce sources of the contexts    | no runtime errors proved                          |
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
 FIPS 197 for all 256 inputs, 197 AES-GCM vectors from Project Wycheproof,
@@ -49,76 +49,74 @@ fast-key-erasure generator. Functional correctness is not yet proved.
 
 ### Using AES-GCM
 
-When encrypting, the library chooses the nonce, so a nonce cannot be
-reused by mistake. An `AES_GCM.Encrypt_Context` draws its nonce from a
-nonce source when it is initialized and encrypts exactly one message:
-
-- `Nonces.Counter_Source`: deterministic nonces, a 4-byte fixed field
-  plus a counter (SP 800-38D 8.2.1).
-- `Nonces.Random.Random_Source`: random nonces (SP 800-38D 8.2.2) from a
-  fast-key-erasure generator, at most 2**32 per source.
-- Own sources, such as a counter kept in flash memory, through the
-  generic `AES_GCM.Generic_Sources` (static binding, no dispatching).
-
-Only `AES_GCM.Explicit_Nonce` accepts a nonce from the caller, for
-protocols that define it themselves.
+The library chooses every nonce, so a nonce cannot be reused by mistake.
+An `AES_GCM.Encrypt_Context` holds the key and a nonce source; every
+`Encrypt` takes the next nonce from it. The ciphertext carries everything
+the receiver needs: nonce, encrypted message and tag.
 
 ```ada
 with Adacrypt;          use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
-with Adacrypt.Nonces;
 
 procedure Example is
    Key     : constant AES.Key_256 := [others => 16#42#];  --  use a random key
-   Device  : constant Nonces.Fixed_Field := [0, 0, 0, 1];   --  unique per source
    Message : constant Byte_Array (1 .. 5) := [72, 101, 108, 108, 111];
-   Source  : Nonces.Counter_Source;
    Ctx     : AES_GCM.Encrypt_Context;
-   Sealed  : Byte_Array (Message'Range);
-   Tag     : AES_GCM.Tag;
+   Dec     : AES_GCM.Decrypt_Context;
+   Sealed  : Byte_Array (1 .. Message'Length + AES_GCM.Overhead);
+   Opened  : Byte_Array (Message'Range);
    Ok      : Boolean;
 begin
-   Nonces.Initialize (Source, Device);
+   AES_GCM.Initialize (Ctx, Key, Fixed => [0, 0, 0, 1]);   --  unique per key and sender
+   AES_GCM.Encrypt (Ctx, No_Bytes, Message, Sealed);       --  Sealed = nonce || ciphertext || tag
 
-   AES_GCM.Initialize (Ctx, Key, Source, Ok);   --  draws the nonce
-   if Ok then
-      AES_GCM.Encrypt (Ctx, No_Bytes, Message, Sealed, Tag);
-      --  send AES_GCM.Nonce_Of (Ctx), Sealed and Tag
-   end if;
+   AES_GCM.Initialize (Dec, Key);
+   AES_GCM.Decrypt (Dec, No_Bytes, Sealed, Opened, Ok);
 end Example;
 ```
 
-A second `Encrypt` with the same context is refused (precondition, and
-`Program_Error` when assertions are off); initialize the context again
-for the next message. A `Decrypt_Context` holds only the key and decrypts
-any number of messages; the nonce comes with each message.
+- `Fixed => F`: deterministic nonces, the 4-byte fixed field `F` plus a
+  64-bit counter (SP 800-38D 8.2.1). A counter that starts at zero again
+  after a restart repeats nonces under the same key: save
+  `Next_Counter (Ctx)` and pass it as `First_Counter`, use a fresh key
+  per session, or use random nonces.
+- `Random_Seed => S`: random nonces (SP 800-38D 8.2.2) from a
+  fast-key-erasure generator seeded with 32 bytes `S` of real entropy;
+  at most 2**32 messages per key (`Messages_Left`).
+- Sources of your own, such as a counter kept in flash memory: the
+  generic `AES_GCM.Generic_Context` (static binding, no dispatching).
 
-A counter source cannot stop the same key and fixed field from being used
-again after a restart: persist the counter, use a fresh key per session,
-a distinct fixed field per source, or random nonces.
+`Encrypt` has the precondition `Can_Encrypt (Ctx)`; it is False only once
+the nonce source is exhausted. Violated with assertions disabled, it
+raises `Program_Error` instead of reusing a nonce. Only
+`AES_GCM.Explicit_Nonce` accepts a nonce from the caller and keeps nonce,
+ciphertext and tag apart, for protocols that define the message format
+themselves.
 
 ### Encrypting files
 
 `AES_GCM.Files` encrypts files of any size in a segmented format in the
-manner of STREAM: every 64 KiB segment is an AES-GCM message with its own
-nonce from the nonce source, bound to the file and to its position, so
+manner of STREAM: every 64 KiB segment is an AES-GCM message with the
+next nonce from the context, bound to the file and to its position, so
 reordered, missing or truncated segments are detected. Files are
 processed in 4 KiB windows; memory use does not depend on the file size.
 
 ```ada
-AES_GCM.Initialize (Ctx, Key, Source, Ok);
-AES_GCM.Files.File_Encrypt (Ctx, Source, No_Bytes, "report.pdf", "report.pdf.agcm", Result);
+AES_GCM.Initialize (Ctx, Key, Fixed => [0, 0, 0, 1]);
+AES_GCM.Files.File_Encrypt (Ctx, No_Bytes, "report.pdf", "report.pdf.agcm", Result);
 
 AES_GCM.Initialize (Dec, Key);
 AES_GCM.Files.File_Decrypt (Dec, "report.pdf.agcm", "report.pdf", Result);
 ```
 
-`File_Decrypt` writes to a `.part` file and renames it only after every
-segment has been verified, so no unauthenticated plaintext is left
-behind. The format is described in `src/files/adacrypt-aes_gcm-files.ads`.
-The package needs `Ada.Streams.Stream_IO` and is not built for light
-runtimes; it belongs to the profile `full` only.
+The context stays usable afterwards: files and messages share one stream
+of nonces. `File_Decrypt` writes to a `.part` file and renames it only
+after every segment has been verified, so no unauthenticated plaintext is
+left behind. The format is described in
+`src/full/adacrypt-aes_gcm-files.ads`. The package needs
+`Ada.Streams.Stream_IO` and is not built for light runtimes; it belongs
+to the profile `full` only.
 
 ### Random numbers
 

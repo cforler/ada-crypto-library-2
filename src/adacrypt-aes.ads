@@ -19,6 +19,8 @@ package Adacrypt.AES
   with SPARK_Mode, Pure
 is
 
+   use type Byte;
+
    subtype Block is Byte_Array (0 .. 15);
 
    --  Keys for AES-128, AES-192 and AES-256. They are distinct types, so a
@@ -45,6 +47,20 @@ is
 
    --  Overwrites the expanded key with zeros.
    procedure Wipe (Schedule : in out Key_Schedule);
+
+   --  Sets Schedule to an empty, all-zero schedule; for components of
+   --  records that are initialized as a whole.
+   procedure Clear (Schedule : out Key_Schedule);
+
+   --  Overwrite keys with zeros once they are no longer needed.
+   procedure Wipe (Key : out Key_128)
+   with Post => (for all I in Key'Range => Key (I) = 0);
+
+   procedure Wipe (Key : out Key_192)
+   with Post => (for all I in Key'Range => Key (I) = 0);
+
+   procedure Wipe (Key : out Key_256)
+   with Post => (for all I in Key'Range => Key (I) = 0);
 
 private
 

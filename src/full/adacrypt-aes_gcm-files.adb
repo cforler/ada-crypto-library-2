@@ -175,16 +175,15 @@ is
    ------------------
 
    procedure File_Encrypt
-     (Ctx             : in out Encrypt_Context;
-      Nonce_Source    : in out Nonces.Source'Class;
-      Associated_Data : Byte_Array;
-      Source          : String;
-      Destination     : String;
-      Result          : out File_Status;
+     (Ctx              : in out Encrypt_Context;
+      Associated_Data  : Byte_Array;
+      Input_Path       : String;
+      Output_Path      : String;
+      Result           : out File_Status;
       Segment_Exponent : Segment_Size_Exponent := Default_Segment_Exponent)
    is
       Segment   : constant Unsigned_64 := Unsigned_64 (Segment_Size (Segment_Exponent));
-      Temp      : String (1 .. Destination'Length + Part'Length);
+      Temp      : String (1 .. Output_Path'Length + Part'Length);
       Input     : SIO.File_Type;
       Output    : SIO.File_Type;
       Created   : Boolean := False;  --  Temp is ours to delete
@@ -197,44 +196,39 @@ is
       Remaining : Unsigned_64;  --  plaintext bytes not yet encrypted
       Index     : Unsigned_64 := 0;
       Last      : Boolean;
-      Ok        : Boolean;
    begin
-      if not Ctx.Ready then
-         raise Program_Error with "AES_GCM.Files.File_Encrypt: context not ready";
+      if not Can_Encrypt (Ctx) then
+         raise Program_Error with "AES_GCM.Files.File_Encrypt: context cannot encrypt";
       end if;
 
-      --  From here on the nonce counts as used, whatever happens.
-      Ctx.Ready := False;
+      Temp (1 .. Output_Path'Length) := Output_Path;
+      Temp (Output_Path'Length + 1 .. Temp'Last) := Part;
 
-      Temp (1 .. Destination'Length) := Destination;
-      Temp (Destination'Length + 1 .. Temp'Last) := Part;
-
-      SIO.Open (Input, SIO.In_File, Source);
+      SIO.Open (Input, SIO.In_File, Input_Path);
       Remaining := Unsigned_64 (SIO.Size (Input));
 
       SIO.Create (Output, SIO.Out_File, Temp);
       Created := True;
 
-      Header := Make_Header (Ctx.IV, Associated_Data'Length, Segment_Exponent);
+      --  The nonce of segment 0 is the file nonce in the header.
+      Next_Nonce (Ctx, IV);
+      Header := Make_Header (IV, Associated_Data'Length, Segment_Exponent);
       Write_Bytes (Output, Header);
       Write_Bytes (Output, Associated_Data);
 
       loop
          Last := Remaining <= Segment;
 
-         if Index = 0 then
-            IV := Ctx.IV;
-         else
-            Nonces.Next (Nonce_Source, IV, Ok);
-            if not Ok then
+         if Index > 0 then
+            if not Can_Encrypt (Ctx) then
                Close (Input);
                Close (Output);
                Remove (Temp);
-               AES.Wipe (Ctx.Schedule);
                Memory.Wipe (Plain);
                Result := Nonce_Failure;
                return;
             end if;
+            Next_Nonce (Ctx, IV);
             Write_Bytes (Output, IV);
          end if;
 
@@ -273,9 +267,8 @@ is
 
       SIO.Close (Input);
       SIO.Close (Output);
-      Rename (Temp, Destination);
+      Rename (Temp, Output_Path);
 
-      AES.Wipe (Ctx.Schedule);
       Memory.Wipe (Plain);
       Result := Success;
 
@@ -286,7 +279,6 @@ is
          if Created then
             Remove (Temp);
          end if;
-         AES.Wipe (Ctx.Schedule);
          Memory.Wipe (Plain);
          raise;
    end File_Encrypt;
@@ -297,11 +289,11 @@ is
 
    procedure File_Decrypt
      (Ctx         : Decrypt_Context;
-      Source      : String;
-      Destination : String;
+      Input_Path  : String;
+      Output_Path : String;
       Result      : out File_Status)
    is
-      Temp      : String (1 .. Destination'Length + Part'Length);
+      Temp      : String (1 .. Output_Path'Length + Part'Length);
       Input     : SIO.File_Type;
       Output    : SIO.File_Type;
       Created   : Boolean := False;  --  Temp is ours to delete
@@ -338,10 +330,10 @@ is
          raise Program_Error with "AES_GCM.Files.File_Decrypt: context not initialized";
       end if;
 
-      Temp (1 .. Destination'Length) := Destination;
-      Temp (Destination'Length + 1 .. Temp'Last) := Part;
+      Temp (1 .. Output_Path'Length) := Output_Path;
+      Temp (Output_Path'Length + 1 .. Temp'Last) := Part;
 
-      SIO.Open (Input, SIO.In_File, Source);
+      SIO.Open (Input, SIO.In_File, Input_Path);
       Remaining := Unsigned_64 (SIO.Size (Input));
 
       if Remaining < Header_Length + Overhead (0) then
@@ -362,7 +354,7 @@ is
         or else Header (6 .. 7) /= [0, 0]
         or else Header (28 .. 31) /= [0, 0, 0, 0]
         or else AD_Length > Remaining - Overhead (0)
-        or else AD_Length > Max_Stream_Length - Header_Length - 16
+        or else AD_Length > Max_Message_Length - Header_Length - 16
       then
          Fail (Invalid_Format);
          return;
@@ -446,7 +438,7 @@ is
       SIO.Close (Input);
       SIO.Close (Output);
       Memory.Wipe (Plain);
-      Rename (Temp, Destination);
+      Rename (Temp, Output_Path);
       Result := Success;
 
    exception

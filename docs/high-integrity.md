@@ -54,14 +54,14 @@ bind only the library's own units, not the applications that use it.
 
 The core never handles exceptions. It raises them in exactly these places:
 
-| Where                                    | Exception      | Reachable?                                   |
-|------------------------------------------|----------------|----------------------------------------------|
-| `AES_GCM.Encrypt` on a spent context     | `Program_Error`| no, for callers that satisfy the precondition |
-| `AES_GCM.Decrypt` on an empty context    | `Program_Error`| no, for callers that satisfy the precondition |
-| `Get_Random (X)` of every random source  | `Random_Error` | yes: no entropy, or generator not seeded     |
+| Where                                                    | Exception       | Reachable?                                    |
+|----------------------------------------------------------|-----------------|-----------------------------------------------|
+| `Encrypt` of `AES_GCM` and `Generic_Context` without `Can_Encrypt` | `Program_Error` | no, for callers that satisfy the precondition |
+| `Decrypt` and `Explicit_Nonce` on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
+| `Get_Random (X)` of every random source                  | `Random_Error`  | yes: no entropy, or generator not seeded      |
 
-The first two are defensive checks against nonce reuse and use of an
-uninitialized key when assertions are disabled. For SPARK callers, GNATprove
+The `Program_Error` checks are defensive: against nonce reuse and use of
+an uninitialized key when assertions are disabled. For SPARK callers, GNATprove
 proves the preconditions and therefore that these statements are never
 executed; they cannot be covered by tests and are justified by that proof
 (DO-333 allows formal analysis in place of testing).

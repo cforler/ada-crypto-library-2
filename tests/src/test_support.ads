@@ -4,6 +4,7 @@
 with Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
+with Adacrypt.AES_GCM.Explicit_Nonce;
 
 package Test_Support is
 
@@ -21,6 +22,11 @@ package Test_Support is
    procedure Initialize
      (Schedule : out Adacrypt.AES.Key_Schedule;
       Key      : Adacrypt.Byte_Array)
+   with Pre => Key'Length in 16 | 24 | 32;
+
+   procedure Initialize
+     (Ctx : out Adacrypt.AES_GCM.Explicit_Nonce.Context;
+      Key : Adacrypt.Byte_Array)
    with Pre => Key'Length in 16 | 24 | 32;
 
    --  Initializes an AES-GCM decryption context likewise.

@@ -27,8 +27,6 @@ private package Adacrypt.AES_GCM.Engine
   with SPARK_Mode, Pure
 is
 
-   use type Interfaces.Unsigned_64;
-
    --  An element of GF(2^128) in the bit order of SP 800-38D:
    --  bit 0 of the field element is the most significant bit of Hi.
    type Element is record
@@ -56,10 +54,9 @@ is
    with
      Pre  =>
        not St.AAD_Done
-         and then Data'Length <= Max_Length
          and then Data'Length mod 16 = 0
-         and then St.AAD_Len <= Max_Stream_Length
-         and then Data'Length <= Max_Stream_Length - St.AAD_Len,
+         and then St.AAD_Len <= Max_Message_Length
+         and then Data'Length <= Max_Message_Length - St.AAD_Len,
      Post =>
        not St.AAD_Done and then St.Text_Len = St.Text_Len'Old
          and then St.AAD_Len = St.AAD_Len'Old + Data'Length;
@@ -69,9 +66,8 @@ is
    with
      Pre  =>
        not St.AAD_Done
-         and then Data'Length <= Max_Length
-         and then St.AAD_Len <= Max_Stream_Length
-         and then Data'Length <= Max_Stream_Length - St.AAD_Len,
+         and then St.AAD_Len <= Max_Message_Length
+         and then Data'Length <= Max_Message_Length - St.AAD_Len,
      Post => St.AAD_Done and then St.Text_Len = St.Text_Len'Old;
 
    --  Encrypts or decrypts a multiple of 16 bytes.
@@ -84,11 +80,10 @@ is
    with
      Pre  =>
        St.AAD_Done
-         and then Input'Length <= Max_Length
          and then Input'Length mod 16 = 0
          and then Output'Length = Input'Length
-         and then St.Text_Len <= Max_Stream_Length
-         and then Input'Length <= Max_Stream_Length - St.Text_Len,
+         and then St.Text_Len <= Max_Message_Length
+         and then Input'Length <= Max_Message_Length - St.Text_Len,
      Post => St.AAD_Done and then St.Text_Len = St.Text_Len'Old + Input'Length;
 
    --  Encrypts or decrypts the rest of the text, any length (possibly
@@ -105,10 +100,9 @@ is
    with
      Pre =>
        St.AAD_Done
-         and then Input'Length <= Max_Length
          and then Output'Length = Input'Length
-         and then St.Text_Len <= Max_Stream_Length
-         and then Input'Length <= Max_Stream_Length - St.Text_Len;
+         and then St.Text_Len <= Max_Message_Length
+         and then Input'Length <= Max_Message_Length - St.Text_Len;
 
    --  Encrypts Plaintext under IV and computes the tag over
    --  Associated_Data and the ciphertext.
@@ -121,9 +115,7 @@ is
       Auth_Tag        : out Tag)
    with
      Pre =>
-       Associated_Data'Length <= Max_Length
-         and then Plaintext'Length <= Max_Length
-         and then Ciphertext'Length = Plaintext'Length;
+       Ciphertext'Length = Plaintext'Length;
 
    --  Checks Auth_Tag and decrypts Ciphertext. If the tag is invalid,
    --  Success is False and Plaintext is all zeros.
@@ -137,9 +129,35 @@ is
       Success         : out Boolean)
    with
      Pre  =>
-       Associated_Data'Length <= Max_Length
-         and then Ciphertext'Length <= Max_Length
-         and then Plaintext'Length = Ciphertext'Length,
+       Plaintext'Length = Ciphertext'Length,
+     Post =>
+       (if not Success then (for all I in Plaintext'Range => Plaintext (I) = 0));
+
+   --  The packed format of the contexts: Ciphertext is the nonce, the
+   --  encrypted Plaintext and the tag.
+   procedure Seal_Packed
+     (Schedule        : AES.Key_Schedule;
+      N               : Nonce;
+      Associated_Data : Byte_Array;
+      Plaintext       : Byte_Array;
+      Ciphertext      : out Byte_Array)
+   with
+     Pre =>
+       Plaintext'Length <= Natural'Last - Overhead
+         and then Ciphertext'Length = Plaintext'Length + Overhead;
+
+   --  Checks the tag at the end of Ciphertext and decrypts. If it is
+   --  invalid, Success is False and Plaintext is all zeros.
+   procedure Open_Packed
+     (Schedule        : AES.Key_Schedule;
+      Associated_Data : Byte_Array;
+      Ciphertext      : Byte_Array;
+      Plaintext       : out Byte_Array;
+      Success         : out Boolean)
+   with
+     Pre  =>
+       Ciphertext'Length >= Overhead
+         and then Plaintext'Length = Ciphertext'Length - Overhead,
      Post =>
        (if not Success then (for all I in Plaintext'Range => Plaintext (I) = 0));
 

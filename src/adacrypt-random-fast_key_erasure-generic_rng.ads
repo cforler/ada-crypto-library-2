@@ -19,16 +19,22 @@ is
 
    type Generator is limited private;
 
-   procedure Seed (Gen : out Generator; Key : AES.Key_256);
+   function Is_Seeded (Gen : Generator) return Boolean;
+
+   procedure Seed (Gen : out Generator; Key : AES.Key_256)
+   with Post => Is_Seeded (Gen);
 
    --  Mixes fresh entropy into the key and discards buffered output.
    --  On a generator that was never seeded, this is the same as Seed.
-   procedure Reseed (Gen : in out Generator; Entropy : AES.Key_256);
+   procedure Reseed (Gen : in out Generator; Entropy : AES.Key_256)
+   with Post => Is_Seeded (Gen);
 
    --  Fills X with random bytes. Success is False only if the generator
    --  was never seeded (or was wiped); X is then all zeros.
    procedure Get_Random (Gen : in out Generator; X : out Byte_Array; Success : out Boolean)
-   with Post => (if not Success then (for all I in X'Range => X (I) = 0));
+   with Post =>
+     Success = Is_Seeded (Gen)'Old and Is_Seeded (Gen) = Is_Seeded (Gen)'Old
+       and (if not Success then (for all I in X'Range => X (I) = 0));
 
    procedure Get_Random (Gen : in out Generator; X : out AES.Key_128; Success : out Boolean)
    with Post => (if not Success then (for all I in X'Range => X (I) = 0));
@@ -53,7 +59,12 @@ is
    procedure Get_Random (Gen : in out Generator; X : out AES.Key_256)
    with Exceptional_Cases => (Random_Error => True);
 
-   procedure Wipe (Gen : in out Generator);
+   procedure Wipe (Gen : in out Generator)
+   with Post => not Is_Seeded (Gen);
+
+   --  Sets Gen to the state of a generator that was never seeded.
+   procedure Clear (Gen : out Generator)
+   with Post => not Is_Seeded (Gen);
 
 private
 
@@ -68,5 +79,7 @@ private
       Position : Position_Type := Buffer_Length;  --  next byte to hand out
       Seeded   : Boolean := False;
    end record;
+
+   function Is_Seeded (Gen : Generator) return Boolean is (Gen.Seeded);
 
 end Adacrypt.Random.Fast_Key_Erasure.Generic_RNG;

@@ -1,12 +1,14 @@
 --  Ada Crypto Library 2.0 -- tests of AES
 --  SPDX-License-Identifier: Apache-2.0
 
-with Adacrypt;          use Adacrypt;
+--
+--  A child of Adacrypt, so that it may use the private package AES_Core.
+
 with Adacrypt.AES;
 with Adacrypt.AES_Core;
 with Test_Support;      use Test_Support;
 
-procedure Test_AES is
+procedure Adacrypt.Test_AES is
 
    use type Byte;
 
@@ -104,4 +106,4 @@ begin
    Test_S_Box;
    Test_FIPS_197;
    Test_Wipe;
-end Test_AES;
+end Adacrypt.Test_AES;

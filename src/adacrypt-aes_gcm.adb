@@ -7,112 +7,97 @@ package body Adacrypt.AES_GCM
   with SPARK_Mode
 is
 
-   ------------------
-   -- Accept_Nonce --
-   ------------------
-
-   procedure Accept_Nonce (Ctx : in out Encrypt_Context; N : Nonce; Drawn : Boolean) is
-   begin
-      Ctx.IV    := (if Drawn then N else [others => 0]);
-      Ctx.Ready := Drawn;
-      if not Drawn then
-         AES.Wipe (Ctx.Schedule);
-      end if;
-   end Accept_Nonce;
-
    ----------------
    -- Initialize --
    ----------------
 
    procedure Initialize
-     (Ctx     : out Encrypt_Context;
-      Key     : AES.Key_128;
-      Source  : in out Nonces.Counter_Source;
-      Success : out Boolean)
+     (Ctx           : out Encrypt_Context;
+      Key           : AES.Key_128;
+      Fixed         : Fixed_Field;
+      First_Counter : Interfaces.Unsigned_64 := 0)
    is
-      N : Nonce;
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Ctx.IV    := [others => 0];
-      Ctx.Ready := False;
-      Nonces.Next (Source, N, Success);
-      Accept_Nonce (Ctx, N, Success);
+      Nonces.Initialize (Ctx.Counter, Fixed, First_Counter);
+      Nonces.Clear (Ctx.Random);
+      Ctx.Kind := Counter;
    end Initialize;
 
    procedure Initialize
-     (Ctx     : out Encrypt_Context;
-      Key     : AES.Key_192;
-      Source  : in out Nonces.Counter_Source;
-      Success : out Boolean)
+     (Ctx           : out Encrypt_Context;
+      Key           : AES.Key_192;
+      Fixed         : Fixed_Field;
+      First_Counter : Interfaces.Unsigned_64 := 0)
    is
-      N : Nonce;
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Ctx.IV    := [others => 0];
-      Ctx.Ready := False;
-      Nonces.Next (Source, N, Success);
-      Accept_Nonce (Ctx, N, Success);
+      Nonces.Initialize (Ctx.Counter, Fixed, First_Counter);
+      Nonces.Clear (Ctx.Random);
+      Ctx.Kind := Counter;
    end Initialize;
 
    procedure Initialize
-     (Ctx     : out Encrypt_Context;
-      Key     : AES.Key_256;
-      Source  : in out Nonces.Counter_Source;
-      Success : out Boolean)
+     (Ctx           : out Encrypt_Context;
+      Key           : AES.Key_256;
+      Fixed         : Fixed_Field;
+      First_Counter : Interfaces.Unsigned_64 := 0)
    is
-      N : Nonce;
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Ctx.IV    := [others => 0];
-      Ctx.Ready := False;
-      Nonces.Next (Source, N, Success);
-      Accept_Nonce (Ctx, N, Success);
+      Nonces.Initialize (Ctx.Counter, Fixed, First_Counter);
+      Nonces.Clear (Ctx.Random);
+      Ctx.Kind := Counter;
    end Initialize;
 
    procedure Initialize
-     (Ctx     : out Encrypt_Context;
-      Key     : AES.Key_128;
-      Source  : in out Nonces.Random.Random_Source;
-      Success : out Boolean)
+     (Ctx         : out Encrypt_Context;
+      Key         : AES.Key_128;
+      Random_Seed : AES.Key_256)
    is
-      N : Nonce;
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Ctx.IV    := [others => 0];
-      Ctx.Ready := False;
-      Nonces.Random.Next (Source, N, Success);
-      Accept_Nonce (Ctx, N, Success);
+      Nonces.Clear (Ctx.Counter);
+      Nonces.Seed (Ctx.Random, Random_Seed);
+      Ctx.Kind := Random;
    end Initialize;
 
    procedure Initialize
-     (Ctx     : out Encrypt_Context;
-      Key     : AES.Key_192;
-      Source  : in out Nonces.Random.Random_Source;
-      Success : out Boolean)
+     (Ctx         : out Encrypt_Context;
+      Key         : AES.Key_192;
+      Random_Seed : AES.Key_256)
    is
-      N : Nonce;
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Ctx.IV    := [others => 0];
-      Ctx.Ready := False;
-      Nonces.Random.Next (Source, N, Success);
-      Accept_Nonce (Ctx, N, Success);
+      Nonces.Clear (Ctx.Counter);
+      Nonces.Seed (Ctx.Random, Random_Seed);
+      Ctx.Kind := Random;
    end Initialize;
 
    procedure Initialize
-     (Ctx     : out Encrypt_Context;
-      Key     : AES.Key_256;
-      Source  : in out Nonces.Random.Random_Source;
-      Success : out Boolean)
+     (Ctx         : out Encrypt_Context;
+      Key         : AES.Key_256;
+      Random_Seed : AES.Key_256)
    is
-      N : Nonce;
    begin
       AES.Initialize (Ctx.Schedule, Key);
-      Ctx.IV    := [others => 0];
-      Ctx.Ready := False;
-      Nonces.Random.Next (Source, N, Success);
-      Accept_Nonce (Ctx, N, Success);
+      Nonces.Clear (Ctx.Counter);
+      Nonces.Seed (Ctx.Random, Random_Seed);
+      Ctx.Kind := Random;
    end Initialize;
+
+   ----------------
+   -- Next_Nonce --
+   ----------------
+
+   procedure Next_Nonce (Ctx : in out Encrypt_Context; N : out Nonce) is
+   begin
+      case Ctx.Kind is
+         when Counter   => Nonces.Next (Ctx.Counter, N);
+         when Random    => Nonces.Next (Ctx.Random, N);
+         when No_Source => N := [others => 0];  --  excluded by the precondition
+      end case;
+   end Next_Nonce;
 
    -------------
    -- Encrypt --
@@ -122,19 +107,18 @@ is
      (Ctx             : in out Encrypt_Context;
       Associated_Data : Byte_Array;
       Plaintext       : Byte_Array;
-      Ciphertext      : out Byte_Array;
-      Auth_Tag        : out Tag)
+      Ciphertext      : out Byte_Array)
    is
+      N : Nonce;
    begin
       --  Unreachable in proved callers (precondition); a guard against
       --  nonce reuse when assertions are disabled.
-      if not Ctx.Ready then
-         raise Program_Error with "AES_GCM.Encrypt: context not ready";
+      if not Can_Encrypt (Ctx) then
+         raise Program_Error with "AES_GCM.Encrypt: context cannot encrypt";
       end if;
 
-      Engine.Seal (Ctx.Schedule, Ctx.IV, Associated_Data, Plaintext, Ciphertext, Auth_Tag);
-      AES.Wipe (Ctx.Schedule);
-      Ctx.Ready := False;
+      Next_Nonce (Ctx, N);
+      Engine.Seal_Packed (Ctx.Schedule, N, Associated_Data, Plaintext, Ciphertext);
    end Encrypt;
 
    ----------
@@ -144,8 +128,9 @@ is
    procedure Wipe (Ctx : in out Encrypt_Context) is
    begin
       AES.Wipe (Ctx.Schedule);
-      Ctx.IV    := [others => 0];
-      Ctx.Ready := False;
+      Nonces.Clear (Ctx.Counter);
+      Nonces.Wipe (Ctx.Random);
+      Ctx.Kind := No_Source;
    end Wipe;
 
    ----------------
@@ -176,10 +161,8 @@ is
 
    procedure Decrypt
      (Ctx             : Decrypt_Context;
-      IV              : Nonce;
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
-      Auth_Tag        : Tag;
       Plaintext       : out Byte_Array;
       Success         : out Boolean)
    is
@@ -188,8 +171,7 @@ is
          raise Program_Error with "AES_GCM.Decrypt: context not initialized";
       end if;
 
-      Engine.Open
-        (Ctx.Schedule, IV, Associated_Data, Ciphertext, Auth_Tag, Plaintext, Success);
+      Engine.Open_Packed (Ctx.Schedule, Associated_Data, Ciphertext, Plaintext, Success);
    end Decrypt;
 
    ----------

@@ -16,7 +16,6 @@ with Adacrypt.AES;
 with Adacrypt.AES_GCM;                 use Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Files;           use Adacrypt.AES_GCM.Files;
-with Adacrypt.Nonces;
 with Test_Support;                     use Test_Support;
 
 procedure Test_GCM_Files is
@@ -33,7 +32,7 @@ procedure Test_GCM_Files is
    Opened_F  : constant String := Dir & "/opened.bin";
 
    Key   : constant AES.Key_256 := [for I in 0 .. 31 => Byte (3 * I + 1)];
-   Fixed : constant Nonces.Fixed_Field := [16#F1#, 16#1E#, 0, 7];
+   Fixed : constant Fixed_Field := [16#F1#, 16#1E#, 0, 7];
    S     : constant := 2**16;
 
    ---------------------
@@ -75,8 +74,9 @@ procedure Test_GCM_Files is
    function BE64 (X : Interfaces.Unsigned_64) return Byte_Array is
      [for I in 0 .. 7 => Byte (Interfaces.Shift_Right (X, 56 - 8 * I) and 16#FF#)];
 
-   --  The encrypted file, built from the format description. Nonces are
-   --  taken from a counter source initialized like the one of the test.
+   --  The encrypted file, built from the format description. The nonce of
+   --  segment I is the counter nonce Fixed || I, as the test's contexts
+   --  deliver them.
    function Reference
      (AD, Plain : Byte_Array; S : Positive; Log2 : Byte) return Byte_Array;
 
@@ -88,10 +88,9 @@ procedure Test_GCM_Files is
         32 + AD'Length + Plain'Length + 16 * Segments + 12 * (Segments - 1);
       Result   : Byte_Array (0 .. Total - 1) := [others => 0];
       Pos      : Natural := 0;
-      Src      : Nonces.Counter_Source;
-      Schedule : AES.Key_Schedule;
-      IV, IV_0 : Nonce;
-      Ok       : Boolean;
+      Ctx      : Explicit_Nonce.Context;
+      IV       : Nonce;
+      IV_0     : constant Nonce := Fixed & BE64 (0);
 
       procedure Put (Data : Byte_Array);
       procedure Put (Data : Byte_Array) is
@@ -100,9 +99,7 @@ procedure Test_GCM_Files is
          Pos := Pos + Data'Length;
       end Put;
    begin
-      AES.Initialize (Schedule, Key);
-      Nonces.Initialize (Src, Fixed);
-      Nonces.Next (Src, IV_0, Ok);
+      Explicit_Nonce.Initialize (Ctx, Key);
 
       declare
          Header : constant Byte_Array :=
@@ -123,20 +120,18 @@ procedure Test_GCM_Files is
                CT    : Byte_Array (First .. Last);
                T     : Tag;
             begin
-               if I = 0 then
-                  IV := IV_0;
-               else
-                  Nonces.Next (Src, IV, Ok);
+               IV := Fixed & BE64 (Interfaces.Unsigned_64 (I));
+               if I > 0 then
                   Put (IV);
                end if;
-               Explicit_Nonce.Encrypt (Schedule, IV, AAD, Plain (First .. Last), CT, T);
+               Explicit_Nonce.Encrypt (Ctx, IV, AAD, Plain (First .. Last), CT, T);
                Put (CT);
                Put (T);
             end;
          end loop;
       end;
 
-      AES.Wipe (Schedule);
+      Explicit_Nonce.Wipe (Ctx);
       return Result;
    end Reference;
 
@@ -155,14 +150,15 @@ procedure Test_GCM_Files is
       Result   : out File_Status;
       Exponent : Segment_Size_Exponent := Default_Segment_Exponent)
    is
-      Src : Nonces.Counter_Source;
-      Ctx : Encrypt_Context;
-      Ok  : Boolean;
+      Ctx  : Encrypt_Context;
+      Size : constant Natural := Natural (Ada.Directories.Size (Plain_F));
+      Segs : constant Natural :=
+        Natural'Max (1, (Size + Segment_Size (Exponent) - 1) / Segment_Size (Exponent));
    begin
-      Nonces.Initialize (Src, Fixed);
-      Initialize (Ctx, Key, Src, Ok);
-      File_Encrypt (Ctx, Src, AD, Plain_F, Sealed_F, Result, Exponent);
-      Check ("Files: context spent after File_Encrypt", not Is_Ready (Ctx));
+      Initialize (Ctx, Key, Fixed => Fixed);
+      File_Encrypt (Ctx, AD, Plain_F, Sealed_F, Result, Exponent);
+      Check ("Files: the context goes on after the file's segments",
+             Can_Encrypt (Ctx) and then Next_Counter (Ctx) = Interfaces.Unsigned_64 (Segs));
    end Seal;
 
    function Open (Name : String) return File_Status;
@@ -293,15 +289,12 @@ procedure Test_GCM_Files is
       --  Segment 1 of another file with the same key cannot be spliced in.
       declare
          F      : constant Byte_Array := Read_File (Sealed_F);
-         Src    : Nonces.Counter_Source;
          Ctx    : Encrypt_Context;
-         Ok     : Boolean;
          Seg_1  : constant Natural := 32 + 20 + S + 16;
          Seg_2  : constant Natural := Seg_1 + S + 28;
       begin
-         Nonces.Initialize (Src, [1, 2, 3, 4]);
-         Initialize (Ctx, Key, Src, Ok);
-         File_Encrypt (Ctx, Src, AD, Plain_F, Changed_F, Result);
+         Initialize (Ctx, Key, Fixed => [1, 2, 3, 4]);
+         File_Encrypt (Ctx, AD, Plain_F, Changed_F, Result);
          declare
             G : constant Byte_Array := Read_File (Changed_F);
          begin
@@ -315,34 +308,30 @@ procedure Test_GCM_Files is
    procedure Test_Errors;
 
    procedure Test_Errors is
-      Src     : Nonces.Counter_Source;
-      Unset   : Nonces.Counter_Source;
       Ctx     : Encrypt_Context;
-      Ok      : Boolean;
       Result  : File_Status;
       Raised  : Boolean := False;
    begin
-      --  The source for further segments delivers no nonce.
+      --  The context has one nonce left, the file needs two.
       Write_File (Plain_F, Pattern (S + 1, 1));
       if Exists (Sealed_F) then
          Ada.Directories.Delete_File (Sealed_F);
       end if;
-      Nonces.Initialize (Src, Fixed);
-      Initialize (Ctx, Key, Src, Ok);
-      File_Encrypt (Ctx, Unset, No_Bytes, Plain_F, Sealed_F, Result);
-      Check ("Files: nonce failure leaves no output",
-             Result = Nonce_Failure and then not Is_Ready (Ctx)
+      Initialize (Ctx, Key, Fixed => Fixed, First_Counter => Interfaces.Unsigned_64'Last);
+      File_Encrypt (Ctx, No_Bytes, Plain_F, Sealed_F, Result);
+      Check ("Files: running out of nonces leaves no output",
+             Result = Nonce_Failure and then not Can_Encrypt (Ctx)
                and then not Exists (Sealed_F) and then not Exists (Sealed_F & ".part"));
 
-      --  A missing source file.
-      Initialize (Ctx, Key, Src, Ok);
+      --  A missing input file: no nonce is used.
+      Initialize (Ctx, Key, Fixed => Fixed);
       begin
-         File_Encrypt (Ctx, Src, No_Bytes, Dir & "/missing.bin", Sealed_F, Result);
+         File_Encrypt (Ctx, No_Bytes, Dir & "/missing.bin", Sealed_F, Result);
       exception
          when Ada.IO_Exceptions.Name_Error => Raised := True;
       end;
-      Check ("Files: a missing source raises Name_Error and spends the context",
-             Raised and then not Is_Ready (Ctx) and then not Exists (Sealed_F & ".part"));
+      Check ("Files: a missing input raises Name_Error and uses no nonce",
+             Raised and then Next_Counter (Ctx) = 0 and then not Exists (Sealed_F & ".part"));
    end Test_Errors;
 
 begin
