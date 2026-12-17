@@ -32,9 +32,6 @@ is
    Version        : constant Byte := 1;
    Part           : constant String := ".part";
 
-   Min_Log2       : constant := 10;
-   Max_Log2       : constant := 26;
-
    subtype Header_Bytes is Byte_Array (0 .. Header_Length - 1);
    subtype Window_Bytes is Byte_Array (0 .. Window - 1);
    subtype Info_Bytes   is Byte_Array (0 .. 15);
@@ -45,9 +42,8 @@ is
      (if Index = 0 then Tag_Length else Nonce_Length + Tag_Length);
 
    function Make_Header
-     (IV : Nonce; AD_Length : Unsigned_64; Log2_Segment : Byte) return Header_Bytes;
-
-   function Log2 (Size : Segment_Sizes) return Byte;
+     (IV : Nonce; AD_Length : Unsigned_64; Exponent : Segment_Size_Exponent)
+      return Header_Bytes;
 
    --  Index (8 bytes), last flag, zeros: the part of the associated data
    --  of a segment that gives its position.
@@ -73,32 +69,20 @@ is
    -----------------
 
    function Make_Header
-     (IV : Nonce; AD_Length : Unsigned_64; Log2_Segment : Byte) return Header_Bytes
+     (IV : Nonce; AD_Length : Unsigned_64; Exponent : Segment_Size_Exponent)
+      return Header_Bytes
    is
       Header : Header_Bytes := [others => 0];
    begin
       Header (0 .. 3)  := Magic;
       Header (4)       := Version;
-      Header (5)       := Log2_Segment;
+      Header (5)       := Byte (Exponent);
       Header (8 .. 19) := IV;
       for I in 0 .. 7 loop
          Header (20 + I) := Byte (Shift_Right (AD_Length, 56 - 8 * I) and 16#FF#);
       end loop;
       return Header;
    end Make_Header;
-
-   ----------
-   -- Log2 --
-   ----------
-
-   function Log2 (Size : Segment_Sizes) return Byte is
-      Result : Byte := 0;
-   begin
-      while 2**Natural (Result) < Size loop
-         Result := Result + 1;
-      end loop;
-      return Result;
-   end Log2;
 
    ------------------
    -- Segment_Info --
@@ -197,8 +181,9 @@ is
       Source          : String;
       Destination     : String;
       Result          : out File_Status;
-      Segment_Size    : Segment_Sizes := Default_Segment_Size)
+      Segment_Exponent : Segment_Size_Exponent := Default_Segment_Exponent)
    is
+      Segment   : constant Unsigned_64 := Unsigned_64 (Segment_Size (Segment_Exponent));
       Temp      : String (1 .. Destination'Length + Part'Length);
       Input     : SIO.File_Type;
       Output    : SIO.File_Type;
@@ -230,12 +215,12 @@ is
       SIO.Create (Output, SIO.Out_File, Temp);
       Created := True;
 
-      Header := Make_Header (Ctx.IV, Associated_Data'Length, Log2 (Segment_Size));
+      Header := Make_Header (Ctx.IV, Associated_Data'Length, Segment_Exponent);
       Write_Bytes (Output, Header);
       Write_Bytes (Output, Associated_Data);
 
       loop
-         Last := Remaining <= Unsigned_64 (Segment_Size);
+         Last := Remaining <= Segment;
 
          if Index = 0 then
             IV := Ctx.IV;
@@ -260,7 +245,7 @@ is
 
          declare
             Segment_Remaining : Unsigned_64 :=
-              Unsigned_64'Min (Remaining, Unsigned_64 (Segment_Size));
+              Unsigned_64'Min (Remaining, Segment);
          begin
             Remaining := Remaining - Segment_Remaining;
 
@@ -372,7 +357,8 @@ is
 
       if Header (0 .. 3) /= Magic
         or else Header (4) /= Version
-        or else Header (5) not in Min_Log2 .. Max_Log2
+        or else Header (5) not in Byte (Segment_Size_Exponent'First)
+                                .. Byte (Segment_Size_Exponent'Last)
         or else Header (6 .. 7) /= [0, 0]
         or else Header (28 .. 31) /= [0, 0, 0, 0]
         or else AD_Length > Remaining - Overhead (0)

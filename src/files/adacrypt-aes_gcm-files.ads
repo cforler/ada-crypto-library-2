@@ -53,17 +53,17 @@ is
 
    Window : constant := 4096;
 
-   --  Segment sizes: powers of two from 1 KiB to 64 MiB. Larger segments
-   --  save a little space (28 bytes per segment); smaller ones suit
-   --  receivers that must hold a whole segment in memory to verify it
-   --  before using it, such as small microcontrollers. The decryptor reads
-   --  the size from the file.
-   subtype Segment_Sizes is Positive
-   with Static_Predicate =>
-     Segment_Sizes in 2**10 | 2**11 | 2**12 | 2**13 | 2**14 | 2**15 | 2**16 | 2**17
-                    | 2**18 | 2**19 | 2**20 | 2**21 | 2**22 | 2**23 | 2**24 | 2**25 | 2**26;
+   --  The segment size is 2**Segment_Exponent bytes, from 1 KiB (10) to
+   --  64 MiB (26). Larger segments save a little space (28 bytes per
+   --  segment); smaller ones suit receivers that must hold a whole
+   --  segment in memory to verify it before using it, such as small
+   --  microcontrollers. The decryptor reads the size from the file.
+   type Segment_Size_Exponent is range 10 .. 26;
 
-   Default_Segment_Size : constant Segment_Sizes := 2**16;
+   Default_Segment_Exponent : constant Segment_Size_Exponent := 16;  --  64 KiB
+
+   function Segment_Size (Exponent : Segment_Size_Exponent) return Positive is
+     (2**Natural (Exponent));
 
    type File_Status is
      (Success,
@@ -83,7 +83,7 @@ is
       Source          : String;
       Destination     : String;
       Result          : out File_Status;
-      Segment_Size    : Segment_Sizes := Default_Segment_Size)
+      Segment_Exponent : Segment_Size_Exponent := Default_Segment_Exponent)
    with
      Pre  => Is_Ready (Ctx) and then Associated_Data'Length <= Max_Length,
      Post => not Is_Ready (Ctx) and then Result in Success | Nonce_Failure;
