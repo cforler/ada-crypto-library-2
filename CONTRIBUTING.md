@@ -47,6 +47,29 @@ the result under the project's licence.
 - No branches, memory accesses or divisions that depend on secret data.
 - Code, comments and documentation are in English.
 
+## Design principles
+
+Every interface is checked against these principles. Where two of them
+conflict, the lower number wins.
+
+1. **Security before convenience.** When the two collide, the safe
+   interface wins.
+2. **Hard to misuse.** The safe way is the short way; dangerous things
+   need an explicit, visible path (as `AES_GCM.Explicit_Nonce` for
+   nonces chosen by the caller).
+3. **High integrity first.** The core (`src/`) needs no dispatching, no
+   heap and no exception handlers; conveniences such as file encryption
+   live in the profile `full`.
+4. **One pattern per task.** The same thing has the same name and the
+   same order of parameters in every package (see the conventions
+   below).
+5. **Terms of the standards** where a standard exists (NIST SP 800-38D,
+   SP 800-90A), otherwise common Ada names, unless that breaks
+   principle 4: every generator is set up with `Initialize`, although
+   SP 800-90A says Instantiate.
+6. **The common case in one line.** No detours for the usual use, such
+   as a helper key to seed a generator.
+
 ## API conventions
 
 Interfaces follow the same patterns everywhere, so that one package
@@ -77,11 +100,12 @@ Order of parameters:
 Names:
 
 - `Initialize` sets up every object: contexts, counters and all random
-  generators, CTR_DRBG included (SP 800-90A calls it Instantiate; one name
-  for one concept is easier on developers). Generators also have `Reseed`;
-  CTR_DRBG keeps the SP 800-90A name `Generate` next to `Get_Random`. `Wipe` always
-  erases secrets; its parameter has mode `out`, so it works on objects
-  in any state, initialized or not.
+  generators, CTR_DRBG included (SP 800-90A calls it Instantiate; one
+  name for one concept is easier on developers). Generators also have
+  `Reseed`; CTR_DRBG keeps the SP 800-90A name `Generate` next to
+  `Get_Random`.
+- `Wipe` always erases secrets; its parameter has mode `out`, so it
+  works on objects in any state, initialized or not.
 - "Message" and "Ciphertext" (C = E_K (M)), never "Plaintext".
 - "Nonce", never "IV"; parameters named after their role
   (`Chosen_Nonce`, `Received_Nonce`).
