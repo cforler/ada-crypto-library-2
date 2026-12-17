@@ -40,11 +40,18 @@ is
       Low       : Unsigned_64 := 0;  --  value of these bytes
       Max       : Unsigned_64;       --  largest value they can take
    begin
-      --  First_Count > Length cannot occur (Initialize and Decode never set
-      --  it), but nothing in the type says so.
-      if not Can_Next (N) or else N.First_Count > N.Length then
+      if not Can_Next (N) then
          return 0;
       end if;
+
+      --  First_Count > Length cannot occur (Initialize and Decode never set
+      --  it), but nothing in the type says so.
+      pragma Annotate
+        (Xcov, Exempt_On, "Initialize and Decode never set First_Count beyond Length");
+      if N.First_Count > N.Length then
+         return 0;
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
 
       --  Counters of more than 8 bytes: more than 2**64 left unless all
       --  bytes above the low 8 are already at their maximum.

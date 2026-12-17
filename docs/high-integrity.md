@@ -90,11 +90,38 @@ decision and MC/DC coverage of the library by the test suite with
 GNATcoverage and writes `coverage/report.txt` and annotated sources to
 `coverage/sources/`.
 
-The goal for the core is full statement, decision and MC/DC coverage, with
-every exception justified (as for the defensive checks above). The first
-measurement found 86 statement, 19 decision and 4 MC/DC violations, mostly
-untested overloads (keys of 192 and 256 bits, the raising `Get_Random`
-forms) and failure paths; closing them is the next step.
+The library has full statement, decision and MC/DC coverage, apart from
+exempted regions, and `make coverage` fails on any violation outside them.
+
+The tests run twice, in `make test` and in the coverage measurement:
+
+- **dev**: preconditions and assertions are checked;
+- **release**: they are not, as in a typical deployment. Misuse (an
+  uninitialized or exhausted context) is then stopped by the defensive
+  checks in the bodies, which this run exercises. Tests of misuse accept
+  `Program_Error` (release) or `Assertion_Error` (dev), nothing else.
+
+Limits that take billions of operations to reach (the reseed interval of
+CTR_DRBG, the 2**32 random nonces per context) are tested through test
+children (`tests/src/adacrypt-*-testing.ads`) that set the internal
+counter close to the limit.
+
+Exempted regions are marked in the source with
+`pragma Annotate (Xcov, Exempt_On, "<justification>")`; the report lists
+each with its justification. Every exemption is code that tests cannot
+reach:
+
+| Unit | Code | Why tests cannot reach it |
+|---|---|---|
+| `Random.Entropy.Platform` (Linux) | failure or interruption of `getrandom` | only without a kernel entropy pool, under a seccomp filter or with a signal during the call |
+| `Random.Entropy` | `Random_Error` when the platform source fails | follows from the line above |
+| `AES_GCM` | the `No_Source` case of `Next_Nonce` | excluded by the precondition and by the check in `Encrypt` |
+| `Nonce_Counters` | `First_Count > Length` in `Remaining` | never set by `Initialize` or `Decode`; kept because the type does not express it |
+| `AES_GCM.Files` | a short read | only if another process shortens the file while it is read |
+| `AES_GCM.Files` | associated data beyond the GCM limit | only in files of more than 64 GiB |
+
+A new exemption needs the same: a justification in the pragma and a row
+in this table.
 
 ## Not provided (yet)
 

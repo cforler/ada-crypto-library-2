@@ -123,9 +123,13 @@ is
    begin
       if Data'Length > 0 then
          SIO.Read (File, Elements, Last);
+         pragma Annotate
+           (Xcov, Exempt_On,
+            "Only reached if another process shortens the file while it is read");
          if Last /= Elements'Last then
             raise Ada.IO_Exceptions.End_Error with "file changed while being processed";
          end if;
+         pragma Annotate (Xcov, Exempt_Off);
       end if;
    end Read_Bytes;
 
@@ -354,11 +358,19 @@ is
         or else Header (6 .. 7) /= [0, 0]
         or else Header (28 .. 31) /= [0, 0, 0, 0]
         or else AD_Length > Remaining - Overhead (0)
-        or else AD_Length > Engine.Max_GCM_Length - Header_Length - 16
       then
          Fail (Invalid_Format);
          return;
       end if;
+
+      pragma Annotate
+        (Xcov, Exempt_On,
+         "Only a file of more than 64 GiB can hold associated data this long");
+      if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
+         Fail (Invalid_Format);
+         return;
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
 
       Remaining := Remaining - AD_Length;
       Segment   := 2**Natural (Header (5));

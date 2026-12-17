@@ -98,6 +98,20 @@ procedure Test_Fast_Key_Erasure is
          Check (Prefix & "Get_Random for keys continues the stream",
                 Ok and then Byte_Array (K128) & Byte_Array (K192) & Byte_Array (K256) & Rest
                               = Expected (Expected'First .. Expected'First + 81));
+
+         --  The remaining overloads: 128 bits raising, 192 and 256 bits
+         --  with Success.
+         declare
+            Ok_192, Ok_256 : Boolean;
+         begin
+            RNG.Get_Random (Gen, K128);
+            RNG.Get_Random (Gen, K192, Ok_192);
+            RNG.Get_Random (Gen, K256, Ok_256);
+            Check (Prefix & "the other key overloads continue the stream",
+                   Ok_192 and then Ok_256
+                     and then Byte_Array (K128) & Byte_Array (K192) & Byte_Array (K256)
+                                = Expected (Expected'First + 82 .. Expected'First + 153));
+         end;
          RNG.Wipe (Gen);
       end;
 
@@ -121,6 +135,12 @@ procedure Test_Fast_Key_Erasure is
          RNG.Get_Random (Fresh, Output, Ok);
          Check (Prefix & "Get_Random before Seed fails with zeros",
                 not Ok and then (for all X of Output => X = 0));
+
+         --  Reseed of a generator without a seed seeds it.
+         RNG.Reseed (Fresh, Seed_Key);
+         RNG.Get_Random (Fresh, Output, Ok);
+         Check (Prefix & "Reseed before Seed acts as Seed",
+                Ok and then Output = Expected (Expected'First .. Expected'First + 15));
 
          RNG.Seed (Fresh, Seed_Key);
          RNG.Wipe (Fresh);

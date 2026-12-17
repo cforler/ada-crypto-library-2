@@ -7,7 +7,8 @@
 --     additional input, lengths that are not multiples of 16); expected
 --     values from an independent Python implementation that passes the
 --     ACVP vectors.
---  3. Status handling: Not_Instantiated before Instantiate and after Wipe.
+--  3. Status handling: Not_Instantiated before Instantiate and after Wipe,
+--     Reseed_Required after Reseed_Interval requests.
 
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
@@ -16,6 +17,7 @@ with Adacrypt;          use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.Random;
 with Adacrypt.Random.CTR_DRBG;   use Adacrypt.Random;
+with Adacrypt.Random.CTR_DRBG.Testing;
 with Test_Support;      use Test_Support;
 
 procedure Test_CTR_DRBG is
@@ -167,6 +169,25 @@ procedure Test_CTR_DRBG is
       CTR_DRBG.Generate (Generator, Output, Result);
       Check ("CTR_DRBG: Generate after Wipe fails with zeros",
              Result = CTR_DRBG.Not_Instantiated and then (for all X of Output => X = 0));
+
+      CTR_DRBG.Reseed (Generator, [0 .. 31 => 7]);
+      CTR_DRBG.Generate (Generator, Output, Result);
+      Check ("CTR_DRBG: Reseed does not instantiate",
+             Result = CTR_DRBG.Not_Instantiated);
+
+      --  The last request of the reseed interval, then a reseed is required.
+      CTR_DRBG.Instantiate (Generator, [0 .. 31 => 7], [0 .. 15 => 9]);
+      CTR_DRBG.Testing.Set_Counter (Generator, CTR_DRBG.Reseed_Interval);
+      CTR_DRBG.Generate (Generator, Output, Result);
+      Check ("CTR_DRBG: request number Reseed_Interval succeeds", Result = CTR_DRBG.Success);
+      Output := [others => 16#FF#];
+      CTR_DRBG.Generate (Generator, Output, Result);
+      Check ("CTR_DRBG: then a reseed is required, output zeros",
+             Result = CTR_DRBG.Reseed_Required and then (for all X of Output => X = 0));
+      CTR_DRBG.Reseed (Generator, [0 .. 31 => 8]);
+      CTR_DRBG.Generate (Generator, Output, Result);
+      Check ("CTR_DRBG: Reseed restarts the interval", Result = CTR_DRBG.Success);
+      CTR_DRBG.Wipe (Generator);
    end Test_Status;
 
    --  Get_Random: requests longer than Max_Request_Length are split.
@@ -195,6 +216,50 @@ procedure Test_CTR_DRBG is
       CTR_DRBG.Get_Random (Seed_A, Key);
       CTR_DRBG.Generate (Seed_B, Ref_Key, Result);
       Check ("CTR_DRBG: Get_Random for a key", Byte_Array (Key) = Ref_Key);
+
+      --  Every key overload, with and without Success: one request each.
+      declare
+         K128   : AES.Key_128;
+         K192   : AES.Key_192;
+         K256   : AES.Key_256;
+         Ok_1, Ok_2, Ok_3 : Boolean;
+         Same   : Boolean := True;
+
+         procedure Expect (Got : Byte_Array);
+         procedure Expect (Got : Byte_Array) is
+            Ref : Byte_Array (Got'Range);
+         begin
+            CTR_DRBG.Generate (Seed_B, Ref, Result);
+            Same := Same and then Result = CTR_DRBG.Success and then Got = Ref;
+         end Expect;
+      begin
+         CTR_DRBG.Get_Random (Seed_A, K128, Ok_1);
+         Expect (Byte_Array (K128));
+         CTR_DRBG.Get_Random (Seed_A, K192, Ok_2);
+         Expect (Byte_Array (K192));
+         CTR_DRBG.Get_Random (Seed_A, K256, Ok_3);
+         Expect (Byte_Array (K256));
+         CTR_DRBG.Get_Random (Seed_A, K192);
+         Expect (Byte_Array (K192));
+         CTR_DRBG.Get_Random (Seed_A, K256);
+         Expect (Byte_Array (K256));
+         Check ("CTR_DRBG: Get_Random for all key lengths",
+                Ok_1 and then Ok_2 and then Ok_3 and then Same);
+      end;
+
+      --  An empty request still counts as a request.
+      declare
+         Empty : Byte_Array (1 .. 0);
+         Next  : Byte_Array (0 .. 15);
+         Ref   : Byte_Array (0 .. 15);
+      begin
+         CTR_DRBG.Get_Random (Seed_A, Empty, Ok);
+         CTR_DRBG.Generate (Seed_B, Empty, Result);
+         CTR_DRBG.Get_Random (Seed_A, Next);
+         CTR_DRBG.Generate (Seed_B, Ref, Result);
+         Check ("CTR_DRBG: Get_Random of zero bytes is a request like Generate",
+                Ok and then Next = Ref);
+      end;
 
       CTR_DRBG.Wipe (Seed_A);
       CTR_DRBG.Get_Random (Seed_A, Key, Ok);

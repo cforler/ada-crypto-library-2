@@ -61,6 +61,22 @@ procedure Test_Base is
       Random.Entropy.Get_Random (K2, Success);
       Check ("Entropy: Get_Random for keys, two keys differ",
              Success and then Byte_Array (K1) /= Byte_Array (K2));
+
+      --  The remaining overloads.
+      declare
+         A, B     : AES.Key_128;
+         C, D     : AES.Key_192;
+         Ok_A, Ok_C : Boolean;
+      begin
+         Random.Entropy.Get_Random (Buffer);
+         Random.Entropy.Get_Random (A, Ok_A);
+         Random.Entropy.Get_Random (B);
+         Random.Entropy.Get_Random (C, Ok_C);
+         Random.Entropy.Get_Random (D);
+         Check ("Entropy: Get_Random for 128- and 192-bit keys",
+                Ok_A and then Ok_C and then Byte_Array (A) /= Byte_Array (B)
+                  and then Byte_Array (C) /= Byte_Array (D));
+      end;
    end Test_Random;
 
 begin
