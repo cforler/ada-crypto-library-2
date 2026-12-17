@@ -4,7 +4,9 @@
 with Adacrypt;               use Adacrypt;
 with Adacrypt.Constant_Time;
 with Adacrypt.Memory;
+with Adacrypt.AES;
 with Adacrypt.Random;
+with Adacrypt.Random.Entropy;
 with Test_Support;           use Test_Support;
 
 procedure Test_Base is
@@ -43,16 +45,22 @@ procedure Test_Base is
       Check ("Wipe: all bytes zero", (for all X of Secret => X = 0));
    end Test_Wipe;
 
-   --  Adacrypt.Random.Fill
+   --  Adacrypt.Random.Entropy
    procedure Test_Random is
       Buffer  : Byte_Array (0 .. 63);
+      K1, K2  : AES.Key_256;
       Success : Boolean;
    begin
-      Random.Fill (Buffer, Success);
-      Check ("Random: Fill reports success", Success);
+      Random.Entropy.Get_Random (Buffer, Success);
+      Check ("Entropy: Get_Random reports success", Success);
 
       --  64 zero bytes from a working source have probability 2**(-512).
-      Check ("Random: output is not all zeros", (for some X of Buffer => X /= 0));
+      Check ("Entropy: output is not all zeros", (for some X of Buffer => X /= 0));
+
+      Random.Entropy.Get_Random (K1);
+      Random.Entropy.Get_Random (K2, Success);
+      Check ("Entropy: Get_Random for keys, two keys differ",
+             Success and then Byte_Array (K1) /= Byte_Array (K2));
    end Test_Random;
 
 begin

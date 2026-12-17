@@ -9,9 +9,10 @@ with Ada.Text_IO;
 
 with Adacrypt;                          use Adacrypt;
 with Adacrypt.AES;
-with Adacrypt.Fast_Key_Erasure.Generic_RNG;
-with Adacrypt.Fast_Key_Erasure.RNG_256;
-with Adacrypt.Fast_Key_Erasure.RNG_768;
+with Adacrypt.Random.Fast_Key_Erasure.Generic_RNG;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_768;
+use Adacrypt.Random;
 with Test_Support;                      use Test_Support;
 
 procedure Test_Fast_Key_Erasure is
@@ -48,7 +49,7 @@ procedure Test_Fast_Key_Erasure is
    end Vector;
 
    generic
-      with package RNG is new Adacrypt.Fast_Key_Erasure.Generic_RNG (<>);
+      with package RNG is new Adacrypt.Random.Fast_Key_Erasure.Generic_RNG (<>);
       Name : String;
    procedure Test_Instance;
 
@@ -66,7 +67,7 @@ procedure Test_Fast_Key_Erasure is
       RNG.Seed (Gen, Seed_Key);
 
       for Size of Sizes loop
-         RNG.Generate (Gen, Stream (Pos .. Pos + Size - 1), Ok);
+         RNG.Get_Random (Gen, Stream (Pos .. Pos + Size - 1), Ok);
          All_Ok := All_Ok and then Ok;
          Pos := Pos + Size;
       end loop;
@@ -77,25 +78,55 @@ procedure Test_Fast_Key_Erasure is
       declare
          Output : Byte_Array (After'Range);
       begin
-         RNG.Generate (Gen, Output, Ok);
+         RNG.Get_Random (Gen, Output, Ok);
          Check (Prefix & "output after Reseed matches reference", Ok and then Output = After);
       end;
       RNG.Wipe (Gen);
 
-      --  Generate fails with zeros before Seed and after Wipe.
+      --  The key overloads and the raising form give the same stream.
+      declare
+         K128   : AES.Key_128;
+         K192   : AES.Key_192;
+         K256   : AES.Key_256;
+         Rest   : Byte_Array (0 .. 9);
+      begin
+         RNG.Seed (Gen, Seed_Key);
+         RNG.Get_Random (Gen, K128, Ok);
+         RNG.Get_Random (Gen, K192);
+         RNG.Get_Random (Gen, K256);
+         RNG.Get_Random (Gen, Rest);
+         Check (Prefix & "Get_Random for keys continues the stream",
+                Ok and then Byte_Array (K128) & Byte_Array (K192) & Byte_Array (K256) & Rest
+                              = Expected (Expected'First .. Expected'First + 81));
+         RNG.Wipe (Gen);
+      end;
+
+      declare
+         Raised : Boolean := False;
+         Key    : AES.Key_256;
+      begin
+         begin
+            RNG.Get_Random (Gen, Key);
+         exception
+            when Adacrypt.Random.Random_Error => Raised := True;
+         end;
+         Check (Prefix & "Get_Random without Success raises Random_Error after Wipe", Raised);
+      end;
+
+      --  Get_Random fails with zeros before Seed and after Wipe.
       declare
          Fresh  : RNG.Generator;
          Output : Byte_Array (0 .. 15) := [others => 16#FF#];
       begin
-         RNG.Generate (Fresh, Output, Ok);
-         Check (Prefix & "Generate before Seed fails with zeros",
+         RNG.Get_Random (Fresh, Output, Ok);
+         Check (Prefix & "Get_Random before Seed fails with zeros",
                 not Ok and then (for all X of Output => X = 0));
 
          RNG.Seed (Fresh, Seed_Key);
          RNG.Wipe (Fresh);
          Output := [others => 16#FF#];
-         RNG.Generate (Fresh, Output, Ok);
-         Check (Prefix & "Generate after Wipe fails with zeros",
+         RNG.Get_Random (Fresh, Output, Ok);
+         Check (Prefix & "Get_Random after Wipe fails with zeros",
                 not Ok and then (for all X of Output => X = 0));
       end;
    end Test_Instance;

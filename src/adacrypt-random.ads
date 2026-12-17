@@ -1,30 +1,29 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 --
---  Entropy source for keys, nonces and other random values.
+--  Random numbers.
 --
---  The body is selected by the scenario variable ADACRYPT_RANDOM:
---    linux  getrandom(2) from the operating system
---    none   no entropy; Fill always fails
+--    Random.Entropy            the platform's entropy source
+--    Random.CTR_DRBG           NIST SP 800-90A CTR_DRBG (AES-256)
+--    Random.Fast_Key_Erasure   Bernstein's fast-key-erasure generator
 --
---  On embedded targets, build with ADACRYPT_RANDOM=none and replace the body
---  with one that reads the hardware random number generator.
+--  Every source offers the same two procedures, for byte arrays and for
+--  the AES key types:
+--
+--    Get_Random (X);            --  raises Random_Error on failure
+--    Get_Random (X, Success);   --  reports failure; X is then all zeros
+--
+--  The generators take their state as the first parameter:
+--  Get_Random (Generator, X). A source fails if it has no entropy (no
+--  platform source, or a generator that was never seeded) or needs fresh
+--  entropy (CTR_DRBG after Reseed_Interval requests). On light runtimes,
+--  Random_Error ends in the last-chance handler, which normally resets
+--  the device: better than continuing without randomness.
 
 package Adacrypt.Random
-  with SPARK_Mode,
-       Abstract_State => (Entropy with External => Async_Writers),
-       Initializes    => Entropy
+  with SPARK_Mode, Pure
 is
 
-   use type Byte;
-
-   --  Fills Buffer with random bytes from the platform's entropy source.
-   --  Success is False if the source failed or is not available; in that
-   --  case Buffer contains zeros and must not be used.
-   procedure Fill (Buffer : out Byte_Array; Success : out Boolean)
-   with
-     Global => (Input => Entropy),
-     Post   =>
-       (if not Success then (for all I in Buffer'Range => Buffer (I) = 0));
+   Random_Error : exception;
 
 end Adacrypt.Random;

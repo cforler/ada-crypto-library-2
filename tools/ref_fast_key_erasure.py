@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reference implementation of Adacrypt.Fast_Key_Erasure, used to create
+"""Reference implementation of Adacrypt.Random.Fast_Key_Erasure, used to create
 tests/vectors/fast_key_erasure.txt. Requires the Python package
 "cryptography" (OpenSSL's AES).
 
@@ -11,7 +11,7 @@ generators", 2017), with AES-256 and N blocks per refill:
            buffer := B_2 || ... || B_(N-1)   (served in order)
   Reseed:  K := (AES-256(K, 0) || AES-256(K, 1)) xor E; buffer emptied
 
-N = 16 is Adacrypt.Fast_Key_Erasure.RNG_256, N = 48 is RNG_768 (the
+N = 16 is Adacrypt.Random.Fast_Key_Erasure.RNG_256, N = 48 is RNG_768 (the
 parameters of crypto_rng_aes256 in SUPERCOP).
 
 Usage: ref_fast_key_erasure.py > tests/vectors/fast_key_erasure.txt

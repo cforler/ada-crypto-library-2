@@ -1,7 +1,7 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
-package body Adacrypt.CTR_DRBG
+package body Adacrypt.Random.CTR_DRBG
   with SPARK_Mode
 is
 
@@ -320,6 +320,76 @@ is
       pragma Inspection_Point (Add, Blk);
    end Generate;
 
+   ----------------
+   -- Get_Random --
+   ----------------
+
+   procedure Get_Random (Generator : in out State; X : out Byte_Array; Success : out Boolean) is
+      Pos    : Natural;  --  first byte of the current request
+      Last   : Natural;  --  last byte of the current request
+      Result : Status;
+   begin
+      X := [others => 0];
+
+      if X'Length = 0 then
+         Generate (Generator, X, Result);
+      else
+         Pos := X'First;
+         loop
+            pragma Loop_Invariant (Pos in X'Range);
+            Last := (if X'Last - Pos < Max_Request_Length then X'Last
+                     else Pos + Max_Request_Length - 1);
+            Generate (Generator, X (Pos .. Last), Result);
+            exit when Result /= Adacrypt.Random.CTR_DRBG.Success or else Last = X'Last;
+            Pos := Last + 1;
+         end loop;
+      end if;
+
+      Success := Result = Adacrypt.Random.CTR_DRBG.Success;
+      if not Success then
+         X := [others => 0];
+      end if;
+   end Get_Random;
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_128; Success : out Boolean) is
+   begin
+      Get_Random (Generator, Byte_Array (X), Success);
+   end Get_Random;
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_192; Success : out Boolean) is
+   begin
+      Get_Random (Generator, Byte_Array (X), Success);
+   end Get_Random;
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_256; Success : out Boolean) is
+   begin
+      Get_Random (Generator, Byte_Array (X), Success);
+   end Get_Random;
+
+   procedure Get_Random (Generator : in out State; X : out Byte_Array) is
+      Success : Boolean;
+   begin
+      Get_Random (Generator, X, Success);
+      if not Success then
+         raise Random_Error;
+      end if;
+   end Get_Random;
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_128) is
+   begin
+      Get_Random (Generator, Byte_Array (X));
+   end Get_Random;
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_192) is
+   begin
+      Get_Random (Generator, Byte_Array (X));
+   end Get_Random;
+
+   procedure Get_Random (Generator : in out State; X : out AES.Key_256) is
+   begin
+      Get_Random (Generator, Byte_Array (X));
+   end Get_Random;
+
    ----------
    -- Wipe --
    ----------
@@ -333,4 +403,4 @@ is
       pragma Inspection_Point (Generator);
    end Wipe;
 
-end Adacrypt.CTR_DRBG;
+end Adacrypt.Random.CTR_DRBG;

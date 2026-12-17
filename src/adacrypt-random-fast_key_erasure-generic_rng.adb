@@ -1,7 +1,7 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
-package body Adacrypt.Fast_Key_Erasure.Generic_RNG
+package body Adacrypt.Random.Fast_Key_Erasure.Generic_RNG
   with SPARK_Mode
 is
 
@@ -99,36 +99,71 @@ is
       pragma Inspection_Point (Next_Key, Blk);
    end Reseed;
 
-   --------------
-   -- Generate --
-   --------------
+   ----------------
+   -- Get_Random --
+   ----------------
 
-   procedure Generate
-     (Gen     : in out Generator;
-      Output  : out Byte_Array;
-      Success : out Boolean)
-   is
+   procedure Get_Random (Gen : in out Generator; X : out Byte_Array; Success : out Boolean) is
    begin
-      Output := [others => 0];
+      X := [others => 0];
 
       if not Gen.Seeded then
          Success := False;
          return;
       end if;
 
-      for I in Output'Range loop
+      for I in X'Range loop
          if Gen.Position = Buffer_Length then
             Refill (Gen);
          end if;
 
          --  Hand out the byte and erase it from the buffer.
-         Output (I) := Gen.Buffer (Gen.Position);
+         X (I) := Gen.Buffer (Gen.Position);
          Gen.Buffer (Gen.Position) := 0;
          Gen.Position := Gen.Position + 1;
       end loop;
 
       Success := True;
-   end Generate;
+   end Get_Random;
+
+   procedure Get_Random (Gen : in out Generator; X : out AES.Key_128; Success : out Boolean) is
+   begin
+      Get_Random (Gen, Byte_Array (X), Success);
+   end Get_Random;
+
+   procedure Get_Random (Gen : in out Generator; X : out AES.Key_192; Success : out Boolean) is
+   begin
+      Get_Random (Gen, Byte_Array (X), Success);
+   end Get_Random;
+
+   procedure Get_Random (Gen : in out Generator; X : out AES.Key_256; Success : out Boolean) is
+   begin
+      Get_Random (Gen, Byte_Array (X), Success);
+   end Get_Random;
+
+   procedure Get_Random (Gen : in out Generator; X : out Byte_Array) is
+      Success : Boolean;
+   begin
+      Get_Random (Gen, X, Success);
+      if not Success then
+         raise Random_Error;
+      end if;
+   end Get_Random;
+
+   procedure Get_Random (Gen : in out Generator; X : out AES.Key_128) is
+   begin
+      Get_Random (Gen, Byte_Array (X));
+   end Get_Random;
+
+   procedure Get_Random (Gen : in out Generator; X : out AES.Key_192) is
+   begin
+      Get_Random (Gen, Byte_Array (X));
+   end Get_Random;
+
+   procedure Get_Random (Gen : in out Generator; X : out AES.Key_256) is
+   begin
+      Get_Random (Gen, Byte_Array (X));
+   end Get_Random;
 
    ----------
    -- Wipe --
@@ -143,4 +178,4 @@ is
       pragma Inspection_Point (Gen);
    end Wipe;
 
-end Adacrypt.Fast_Key_Erasure.Generic_RNG;
+end Adacrypt.Random.Fast_Key_Erasure.Generic_RNG;

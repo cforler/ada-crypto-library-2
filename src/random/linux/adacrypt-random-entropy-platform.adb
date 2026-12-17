@@ -1,14 +1,14 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 --
---  Adacrypt.Random on Linux, using getrandom(2) without flags: it blocks until
+--  The platform entropy source on Linux, using getrandom(2) without flags: it blocks until
 --  the kernel's entropy pool is initialised and never returns weak bytes.
 
 with GNAT.OS_Lib;
 with Interfaces.C;
 with System;
 
-package body Adacrypt.Random
+package body Adacrypt.Random.Entropy.Platform
   with SPARK_Mode => Off
 is
 
@@ -46,4 +46,4 @@ is
       Success := True;
    end Fill;
 
-end Adacrypt.Random;
+end Adacrypt.Random.Entropy.Platform;

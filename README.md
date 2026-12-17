@@ -24,22 +24,22 @@ interoperate with other systems, and that are not covered by
 
 ## Status
 
-| Package                             | Purpose                                    | SPARK status                                      |
-|-------------------------------------|--------------------------------------------|---------------------------------------------------|
-| `Adacrypt`                          | Byte types                                 | in SPARK                                          |
-| `Adacrypt.Constant_Time`            | Constant-time comparison                   | no runtime errors, functional contract proved     |
-| `Adacrypt.Memory`                   | Zeroization                                | no runtime errors, postcondition proved           |
-| `Adacrypt.Random`                   | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
-| `Adacrypt.AES`                      | AES-128/192/256, encryption only           | no runtime errors proved                          |
-| `Adacrypt.AES_GCM`                  | AES-GCM encryption and decryption contexts | no runtime errors proved; zeros on failure proved |
-| `Adacrypt.Nonces`                   | Nonce sources: counter (and own sources)   | no runtime errors proved                          |
-| `Adacrypt.Nonces.Random`            | Nonce source: random, fast key erasure     | no runtime errors proved; zeros on failure proved |
-| `Adacrypt.AES_GCM.Files`           | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
-| `Adacrypt.AES_GCM.Explicit_Nonce`   | AES-GCM with a caller-chosen nonce         | no runtime errors proved                          |
-| `Adacrypt.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
-| `Adacrypt.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
-| `Adacrypt.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved |
-| `Adacrypt.AES_Core`                 | Internal: bitsliced AES rounds             | no runtime errors proved                          |
+| Package                                    | Purpose                                    | SPARK status                                      |
+|--------------------------------------------|--------------------------------------------|---------------------------------------------------|
+| `Adacrypt`                                 | Byte types                                 | in SPARK                                          |
+| `Adacrypt.Constant_Time`                   | Constant-time comparison                   | no runtime errors, functional contract proved     |
+| `Adacrypt.Memory`                          | Zeroization                                | no runtime errors, postcondition proved           |
+| `Adacrypt.AES`                             | AES-128/192/256, encryption only           | no runtime errors proved                          |
+| `Adacrypt.AES_GCM`                         | AES-GCM encryption and decryption contexts | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES_GCM.Files`                   | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
+| `Adacrypt.AES_GCM.Explicit_Nonce`          | AES-GCM with a caller-chosen nonce         | no runtime errors proved                          |
+| `Adacrypt.Nonces`                          | Nonce sources: counter (and own sources)   | no runtime errors proved                          |
+| `Adacrypt.Nonces.Random`                   | Nonce source: random, fast key erasure     | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
+| `Adacrypt.Random.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.Random.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.Random.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES_Core`                        | Internal: bitsliced AES rounds             | no runtime errors proved                          |
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
 FIPS 197 for all 256 inputs, 197 AES-GCM vectors from Project Wycheproof,
@@ -122,13 +122,22 @@ runtimes (`ADACRYPT_FILES=no`).
 
 ### Random numbers
 
-`Adacrypt.Random` reads the platform's entropy source. To stretch that
-entropy, two deterministic generators are available:
+All random sources live under `Adacrypt.Random` and offer the same
+procedures, for byte arrays and for the AES key types:
 
-- `Adacrypt.CTR_DRBG`: NIST SP 800-90A CTR_DRBG with AES-256 and
+```ada
+Random.Entropy.Get_Random (Key);               --  raises Random_Error on failure
+Random.Entropy.Get_Random (Key, Success);      --  reports failure; Key is then all zeros
+Random.CTR_DRBG.Get_Random (Drbg, Buffer);     --  generators take their state first
+```
+
+- `Adacrypt.Random.Entropy` reads the platform's entropy source.
+- `Adacrypt.Random.CTR_DRBG`: NIST SP 800-90A CTR_DRBG with AES-256 and
   derivation function. Standardized; conditions raw entropy of uneven
   quality. Each request costs three extra AES blocks and one key schedule.
-- `Adacrypt.Fast_Key_Erasure.RNG_256` and `RNG_768`: Bernstein's
+  `Generate` offers the full SP 800-90A interface (status, additional
+  input).
+- `Adacrypt.Random.Fast_Key_Erasure.RNG_256` and `RNG_768`: Bernstein's
   fast-key-erasure construction with AES-256, with 16 or 48 AES blocks
   per refill (`RNG_768` uses the parameters of `crypto_rng_aes256` in
   SUPERCOP; `Generic_RNG` allows other sizes). Not standardized, but very
@@ -140,6 +149,10 @@ random number generator at every start, and seed
 `Fast_Key_Erasure.RNG_256` from `CTR_DRBG`. Neither generator creates
 entropy. Never restore a saved state and never keep it in non-volatile
 memory: repeated output means repeated keys and nonces.
+
+On light runtimes, `Random_Error` ends in the last-chance handler, which
+normally resets the device. Use `Get_Random (X, Success)` to handle the
+failure yourself.
 
 ## Building
 
@@ -156,14 +169,14 @@ Scenario variables of `adacrypt.gpr`:
 
 | Variable              | Values             | Meaning                                                |
 |-----------------------|--------------------|--------------------------------------------------------|
-| `ADACRYPT_RANDOM`     | `linux` \| `none`  | body of `Adacrypt.Random`; `none` for embedded targets |
+| `ADACRYPT_RANDOM`     | `linux` \| `none`  | platform entropy source; `none` for embedded targets   |
 | `ADACRYPT_FILES`      | `yes` \| `no`      | build `AES_GCM.Files`; `no` for light runtimes         |
 | `ADACRYPT_BUILD_MODE` | `dev` \| `release` | `dev` treats warnings as errors                        |
 
 On embedded targets, build with `ADACRYPT_RANDOM=none` and
-`ADACRYPT_FILES=no`, and provide your
-own body of `Adacrypt.Random` that reads the hardware random number
-generator.
+`ADACRYPT_FILES=no`, and provide your own body of
+`Adacrypt.Random.Entropy.Platform` (one procedure, `Fill`) that reads the
+hardware random number generator; see `src/random/` for examples.
 
 ## Contributing
 

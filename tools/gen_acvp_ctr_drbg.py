@@ -6,7 +6,7 @@ into the plain-text vector format read by the Adacrypt test suite.
 Usage: gen_acvp_ctr_drbg.py <output.txt> <internalProjection.json>...
 
 Only AES-256 test groups with derivation function are kept, the variant
-implemented by Adacrypt.CTR_DRBG.
+implemented by Adacrypt.Random.CTR_DRBG.
 
 Output: one test per line, fields separated by single spaces:
   tcId entropy nonce personalization op... expected
