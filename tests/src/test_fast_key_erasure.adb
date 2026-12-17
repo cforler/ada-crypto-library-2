@@ -64,7 +64,7 @@ procedure Test_Fast_Key_Erasure is
       All_Ok   : Boolean := True;
       Prefix   : constant String := "RNG_" & Name & ": ";
    begin
-      RNG.Seed (Gen, Seed_Key);
+      RNG.Initialize (Gen, Seed_Key);
 
       for Size of Sizes loop
          RNG.Get_Random (Gen, Stream (Pos .. Pos + Size - 1), Ok);
@@ -90,7 +90,7 @@ procedure Test_Fast_Key_Erasure is
          K256   : AES.Key_256;
          Rest   : Byte_Array (0 .. 9);
       begin
-         RNG.Seed (Gen, Seed_Key);
+         RNG.Initialize (Gen, Seed_Key);
          RNG.Get_Random (Gen, K128, Ok);
          RNG.Get_Random (Gen, K192);
          RNG.Get_Random (Gen, K256);
@@ -142,7 +142,7 @@ procedure Test_Fast_Key_Erasure is
          Check (Prefix & "Reseed before Seed acts as Seed",
                 Ok and then Output = Expected (Expected'First .. Expected'First + 15));
 
-         RNG.Seed (Fresh, Seed_Key);
+         RNG.Initialize (Fresh, Seed_Key);
          RNG.Wipe (Fresh);
          Output := [others => 16#FF#];
          RNG.Get_Random (Fresh, Output, Ok);

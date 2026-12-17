@@ -7,15 +7,15 @@ is
 
    use Interfaces;
 
-   ----------
-   -- Seed --
-   ----------
+   ----------------
+   -- Initialize --
+   ----------------
 
-   procedure Seed (Src : out Random_Source; Key : AES.Key_256) is
+   procedure Initialize (Src : out Random_Source; Key : AES.Key_256) is
    begin
-      RNG.Seed (Src.Gen, Key);
+      RNG.Initialize (Src.Gen, Key);
       Src.Drawn := 0;
-   end Seed;
+   end Initialize;
 
    ----------
    -- Next --

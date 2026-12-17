@@ -143,7 +143,7 @@ procedure Test_GCM_Context is
       Encrypt (Ctx, AAD, Message, C1);
       Encrypt (Ctx, AAD, Message, C2);
 
-      RNG.Seed (Gen, Seed);
+      RNG.Initialize (Gen, Seed);
       RNG.Get_Random (Gen, Ref, Ok);
       Check ("Random: nonces are the generator's output",
              Ok and then Nonce_Part (C1) = Ref (0 .. 11) and then Nonce_Part (C2) = Ref (12 .. 23)

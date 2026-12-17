@@ -33,7 +33,7 @@ is
 
    function Remaining (Src : Random_Source) return Interfaces.Unsigned_64;
 
-   procedure Seed (Src : out Random_Source; Key : AES.Key_256)
+   procedure Initialize (Src : out Random_Source; Key : AES.Key_256)
    with Post => Can_Next (Src);
 
    procedure Next (Src : in out Random_Source; N : out Nonce_96)
@@ -52,7 +52,7 @@ private
    end record;
 
    function Can_Next (Src : Random_Source) return Boolean is
-     (RNG.Is_Seeded (Src.Gen) and then Src.Drawn < Max_Random_Nonces);
+     (RNG.Is_Initialized (Src.Gen) and then Src.Drawn < Max_Random_Nonces);
 
    function Remaining (Src : Random_Source) return Interfaces.Unsigned_64 is
      (if Can_Next (Src) then Max_Random_Nonces - Src.Drawn else 0);

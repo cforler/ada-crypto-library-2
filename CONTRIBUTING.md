@@ -76,9 +76,10 @@ Order of parameters:
 
 Names:
 
-- Terms of the standards where there is one: `Instantiate`, `Reseed`,
-  `Generate` for CTR_DRBG (SP 800-90A). Otherwise `Initialize` for
-  contexts and `Seed` for generators that take entropy. `Wipe` always
+- `Initialize` sets up every object: contexts, counters and all random
+  generators, CTR_DRBG included (SP 800-90A calls it Instantiate; one name
+  for one concept is easier on developers). Generators also have `Reseed`;
+  CTR_DRBG keeps the SP 800-90A name `Generate` next to `Get_Random`. `Wipe` always
   erases secrets; its parameter has mode `out`, so it works on objects
   in any state, initialized or not.
 - "Message" and "Ciphertext" (C = E_K (M)), never "Plaintext".

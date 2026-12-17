@@ -7,11 +7,21 @@
 --    linux  getrandom(2) from the operating system
 --    none   no entropy; Get_Random always fails
 --
---  On embedded targets, build with ADACRYPT_RANDOM=none and replace the
---  body of Get_Random (X, Success) with one that reads the hardware random
---  number generator; the other procedures are built on it.
+--  On embedded targets, build with ADACRYPT_RANDOM=none and supply the
+--  body of Adacrypt.Random.Entropy.Platform (one procedure, Fill) that
+--  reads the hardware random number generator; everything here is built
+--  on it.
+--
+--  Initialize sets up a generator with a seed from this source; the seed
+--  never leaves this package:
+--
+--     R : Random.Default.Generator;
+--     Random.Entropy.Initialize (R);
 
 with Adacrypt.AES;
+with Adacrypt.Random.CTR_DRBG;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_768;
 
 package Adacrypt.Random.Entropy
   with SPARK_Mode,
@@ -62,6 +72,55 @@ is
    procedure Get_Random (X : out AES.Key_256)
    with
      Global            => (Input => Source),
+     Exceptional_Cases => (Random_Error => True);
+
+   --  Initializes Gen with a seed from this source. Success is False if
+   --  the source failed; Gen is then not initialized.
+   procedure Initialize
+     (Gen     : out Fast_Key_Erasure.RNG_256.Generator;
+      Success : out Boolean)
+   with
+     Global => (Input => Source),
+     Post   => Success = Fast_Key_Erasure.RNG_256.Is_Initialized (Gen);
+
+   procedure Initialize
+     (Gen     : out Fast_Key_Erasure.RNG_768.Generator;
+      Success : out Boolean)
+   with
+     Global => (Input => Source),
+     Post   => Success = Fast_Key_Erasure.RNG_768.Is_Initialized (Gen);
+
+   --  CTR_DRBG: entropy input and nonce from this source (SP 800-90A,
+   --  8.6.7: both may come from the same source).
+   procedure Initialize
+     (Generator       : out CTR_DRBG.State;
+      Success         : out Boolean;
+      Personalization : Byte_Array := No_Bytes)
+   with
+     Global => (Input => Source),
+     Pre    => Personalization'Length <= CTR_DRBG.Max_Input_Length,
+     Post   => Success = CTR_DRBG.Is_Initialized (Generator);
+
+   --  The same; raise Random_Error if the source fails.
+   procedure Initialize (Gen : out Fast_Key_Erasure.RNG_256.Generator)
+   with
+     Global            => (Input => Source),
+     Post              => Fast_Key_Erasure.RNG_256.Is_Initialized (Gen),
+     Exceptional_Cases => (Random_Error => True);
+
+   procedure Initialize (Gen : out Fast_Key_Erasure.RNG_768.Generator)
+   with
+     Global            => (Input => Source),
+     Post              => Fast_Key_Erasure.RNG_768.Is_Initialized (Gen),
+     Exceptional_Cases => (Random_Error => True);
+
+   procedure Initialize
+     (Generator       : out CTR_DRBG.State;
+      Personalization : Byte_Array := No_Bytes)
+   with
+     Global            => (Input => Source),
+     Pre               => Personalization'Length <= CTR_DRBG.Max_Input_Length,
+     Post              => CTR_DRBG.Is_Initialized (Generator),
      Exceptional_Cases => (Random_Error => True);
 
 end Adacrypt.Random.Entropy;

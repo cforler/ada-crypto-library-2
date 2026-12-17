@@ -6,7 +6,7 @@
 --  seed from a true entropy source into any amount of random output.
 --
 --  The generator creates no entropy of its own. Its output is only as
---  unpredictable as the entropy given to Instantiate and Reseed:
+--  unpredictable as the entropy given to Initialize and Reseed:
 --    * use at least 32 bytes from a real entropy source (for example
 --      Adacrypt.Random.Entropy, or a hardware random number generator);
 --    * reseed after every restart of the device; never restore a saved
@@ -47,10 +47,13 @@ is
 
    type Status is
      (Success,
-      Not_Instantiated,  --  Instantiate has not been called, or Wipe was
-      Reseed_Required);  --  Reseed_Interval requests since the last seed
+      Not_Initialized,  --  Initialize has not been called, or Wipe was
+      Reseed_Required); --  Reseed_Interval requests since the last seed
 
-   procedure Instantiate
+   function Is_Initialized (Generator : State) return Boolean;
+
+   --  SP 800-90A: Instantiate.
+   procedure Initialize
      (Generator       : out State;
       Entropy         : Byte_Array;
       Nonce           : Byte_Array;
@@ -59,7 +62,8 @@ is
      Pre =>
        Entropy'Length in Min_Entropy_Length .. Max_Input_Length
          and then Nonce'Length in Min_Nonce_Length .. Max_Input_Length
-         and then Personalization'Length <= Max_Input_Length;
+         and then Personalization'Length <= Max_Input_Length,
+     Post => Is_Initialized (Generator);
 
    --  Mixes fresh entropy into the state and resets the request counter.
    procedure Reseed
@@ -88,7 +92,7 @@ is
    --  Get_Random: the interface common to all random sources (see
    --  Adacrypt.Random). Fills X with random bytes, split into requests of
    --  at most Max_Request_Length bytes, without additional input.
-   --  Fails if the generator is not instantiated or needs a reseed; X is
+   --  Fails if the generator is not initialized or needs a reseed; X is
    --  then all zeros.
 
    procedure Get_Random (Generator : in out State; X : out Byte_Array; Success : out Boolean)
@@ -117,8 +121,9 @@ is
    procedure Get_Random (Generator : in out State; X : out AES.Key_256)
    with Exceptional_Cases => (Random_Error => True);
 
-   --  Erases the state. Generate then reports Not_Instantiated.
-   procedure Wipe (Generator : out State);
+   --  Erases the state. Generate then reports Not_Initialized.
+   procedure Wipe (Generator : out State)
+   with Post => not Is_Initialized (Generator);
 
 private
 
@@ -126,7 +131,9 @@ private
       Cipher       : AES.Key_Schedule;
       V            : AES.Block := [others => 0];
       Counter      : Interfaces.Unsigned_64 := 0;
-      Instantiated : Boolean := False;
+      Initialized  : Boolean := False;
    end record;
+
+   function Is_Initialized (Generator : State) return Boolean is (Generator.Initialized);
 
 end Adacrypt.Random.CTR_DRBG;
