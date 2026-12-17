@@ -7,6 +7,7 @@
 --  against Explicit_Nonce with the nonce found in its output, plus the
 --  nonce sequences, the packed format, round trips, limits and misuse.
 
+with Ada.Assertions;
 with Interfaces;                       use Interfaces;
 
 with Adacrypt;                         use Adacrypt;
@@ -111,6 +112,10 @@ procedure Test_GCM_Context is
       Encrypt (Ctx, AAD, Message, C1);
       Check ("Counter: Initial", Nonce_Part (C1) = Fixed & BE64 (1_000));
       Check_192 ("Counter, AES-192", K192, C1);
+      Initialize (Ctx, K192, Fixed => Fixed);
+      Encrypt (Ctx, AAD, Message, C1);
+      Check ("Counter: fixed field, AES-192", Nonce_Part (C1) = Fixed & BE64 (0));
+      Check_192 ("Counter, AES-192, fixed field", K192, C1);
 
       Initialize (Ctx, K256, Fixed => Fixed);
       Encrypt (Ctx, AAD, Message, C1);
@@ -236,7 +241,7 @@ procedure Test_GCM_Context is
       begin
          Flash_GCM.Encrypt (Ctx, Cell, AAD, Message, C);
       exception
-         when others => Raised := True;
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("Own source: Encrypt refused when the source is exhausted", Raised);
 
@@ -269,7 +274,7 @@ procedure Test_GCM_Context is
       begin
          Encrypt (Ctx, AAD, Message, C);
       exception
-         when others => Raised := True;
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("Misuse: Encrypt before Initialize is refused", Raised);
 
@@ -279,7 +284,7 @@ procedure Test_GCM_Context is
       begin
          Encrypt (Ctx, AAD, Message, C);
       exception
-         when others => Raised := True;
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("Misuse: Encrypt after Wipe is refused", Raised);
 
@@ -287,7 +292,7 @@ procedure Test_GCM_Context is
       begin
          Decrypt (Dec, AAD, C, M, Ok);
       exception
-         when others => Raised := True;
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("Misuse: Decrypt before Initialize is refused", Raised);
 
@@ -295,7 +300,7 @@ procedure Test_GCM_Context is
       begin
          Explicit_Nonce.Encrypt (Ref, Fixed & BE64 (0), AAD, Message, M, T);
       exception
-         when others => Raised := True;
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("Misuse: Explicit_Nonce.Encrypt before Initialize is refused", Raised);
 
@@ -303,7 +308,7 @@ procedure Test_GCM_Context is
       begin
          Explicit_Nonce.Decrypt (Ref, Fixed & BE64 (0), AAD, Message, T, M, Ok);
       exception
-         when others => Raised := True;
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("Misuse: Explicit_Nonce.Decrypt before Initialize is refused", Raised);
    end Test_Misuse;

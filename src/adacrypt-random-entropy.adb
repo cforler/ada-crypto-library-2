@@ -46,42 +46,33 @@ is
       Success : Boolean;
    begin
       Platform.Fill (X, Success);
+      pragma Annotate
+        (Xcov, Exempt_On, "Only reached if the platform entropy source fails");
       if not Success then
          raise Random_Error;
       end if;
+      pragma Annotate (Xcov, Exempt_Off);
    end Get_Random;
 
    procedure Get_Random (X : out AES.Key_128)
      with Refined_Global => (Input => Platform.State)
    is
-      Success : Boolean;
    begin
-      Platform.Fill (Byte_Array (X), Success);
-      if not Success then
-         raise Random_Error;
-      end if;
+      Get_Random (Byte_Array (X));
    end Get_Random;
 
    procedure Get_Random (X : out AES.Key_192)
      with Refined_Global => (Input => Platform.State)
    is
-      Success : Boolean;
    begin
-      Platform.Fill (Byte_Array (X), Success);
-      if not Success then
-         raise Random_Error;
-      end if;
+      Get_Random (Byte_Array (X));
    end Get_Random;
 
    procedure Get_Random (X : out AES.Key_256)
      with Refined_Global => (Input => Platform.State)
    is
-      Success : Boolean;
    begin
-      Platform.Fill (Byte_Array (X), Success);
-      if not Success then
-         raise Random_Error;
-      end if;
+      Get_Random (Byte_Array (X));
    end Get_Random;
 
 end Adacrypt.Random.Entropy;

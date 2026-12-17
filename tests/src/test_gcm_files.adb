@@ -6,6 +6,7 @@
 --  around the window and segment boundaries. Then round trips, and every
 --  kind of modification the format must detect.
 
+with Ada.Assertions;
 with Ada.Directories;
 with Ada.IO_Exceptions;
 with Ada.Streams.Stream_IO;
@@ -257,6 +258,12 @@ procedure Test_GCM_Files is
          Reject ("a segment size above 64 MiB",
                  [for I in F'Range => (if I = 5 then 27 else F (I))], Invalid_Format);
          Reject ("a set reserved byte", Flip (30), Invalid_Format);
+         Reject ("a set reserved byte after the segment size", Flip (6), Invalid_Format);
+         Reject ("associated data longer than the file",
+                 [for I in F'Range => (if I = 20 then 1 else F (I))], Invalid_Format);
+         Reject ("a segment too short for its nonce and tag", F (0 .. Seg_1 + 4),
+                 Invalid_Format);
+         Reject ("an empty segment after a full one", F (0 .. Seg_1 + 27), Invalid_Format);
          Reject ("a modified file nonce", Flip (8), Authentication_Failed);
          Reject ("a modified AD length", Flip (27), Success);
          Reject ("modified associated data", Flip (32 + 3), Authentication_Failed);
@@ -336,6 +343,55 @@ procedure Test_GCM_Files is
       Check ("Files: a missing input raises Name_Error and uses no nonce",
              Raised and then Messages_Left (Ctx) = Interfaces.Unsigned_64'Last
                and then not Exists (Sealed_F & ".part"));
+
+      --  The output cannot be put in place (here: it is a directory): the
+      --  error is raised and the temporary file removed.
+      Ada.Directories.Create_Path (Dir & "/taken");
+      Raised := False;
+      begin
+         File_Encrypt (Ctx, No_Bytes, Plain_F, Dir & "/taken", Result);
+      exception
+         when Ada.IO_Exceptions.Use_Error => Raised := True;
+      end;
+      Check ("Files: File_Encrypt to an unusable output raises Use_Error, no leftovers",
+             Raised and then not Exists (Dir & "/taken.part"));
+
+      File_Encrypt (Ctx, No_Bytes, Plain_F, Sealed_F, Result);
+      declare
+         Dec : Decrypt_Context;
+      begin
+         Initialize (Dec, Key);
+         Raised := False;
+         begin
+            File_Decrypt (Dec, Sealed_F, Dir & "/taken", Result);
+         exception
+            when Ada.IO_Exceptions.Use_Error => Raised := True;
+         end;
+         Check ("Files: File_Decrypt to an unusable output raises Use_Error, no leftovers",
+                Raised and then not Exists (Dir & "/taken.part"));
+
+         --  Misuse: contexts that cannot be used.
+         Wipe (Dec);
+         Raised := False;
+         begin
+            File_Decrypt (Dec, Sealed_F, Opened_F, Result);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Check ("Files: File_Decrypt with a wiped context is refused",
+                Raised and then not Exists (Opened_F & ".part"));
+      end;
+      Ada.Directories.Delete_Directory (Dir & "/taken");
+
+      Wipe (Ctx);
+      Raised := False;
+      begin
+         File_Encrypt (Ctx, No_Bytes, Plain_F, Changed_F, Result);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("Files: File_Encrypt with a wiped context is refused",
+             Raised and then not Exists (Changed_F & ".part"));
    end Test_Errors;
 
 begin

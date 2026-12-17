@@ -122,7 +122,12 @@ is
       case Ctx.Kind is
          when Counter   => Nonce_Counters.Next (Ctx.Counter, N);
          when Random    => Nonces.Next (Ctx.Random, N);
-         when No_Source => N := [others => 0];  --  excluded by the precondition
+         when No_Source =>
+            pragma Annotate
+              (Xcov, Exempt_On,
+               "Excluded by the precondition of Next_Nonce and by the check in Encrypt");
+            N := [others => 0];
+            pragma Annotate (Xcov, Exempt_Off);
       end case;
    end Next_Nonce;
 

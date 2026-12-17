@@ -1,12 +1,13 @@
 --  Ada Crypto Library 2.0 -- test driver
 --  SPDX-License-Identifier: Apache-2.0
 --
---  Run from the tests/ directory (alr run), so that vectors/ is found.
+--  Run from the tests/ directory (make test), so that vectors/ is found.
 
 with Ada.Command_Line;
 with Ada.Text_IO;
 
 with Adacrypt.Test_AES;
+with Adacrypt.Test_Nonces;
 with Test_AES_GCM;
 with Test_Base;
 with Test_CTR_DRBG;
@@ -26,6 +27,7 @@ begin
    Test_GCM_Context;
    Test_GCM_Files;
    Test_Nonce_Counters;
+   Adacrypt.Test_Nonces;
 
    Ada.Text_IO.Put_Line
      ("Passed:" & Test_Support.Passed'Image & "   Failed:" & Test_Support.Failed'Image);

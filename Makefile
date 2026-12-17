@@ -2,15 +2,23 @@
 
 ALR ?= alr -n
 
-.PHONY: all build test prove embedded high-integrity coverage clean
+.PHONY: all build test test-dev test-release prove embedded high-integrity coverage clean
 
 all: build test prove
 
 build:
 	$(ALR) build
 
-test:
-	cd tests && $(ALR) run
+# The tests run twice: with preconditions and assertions checked (dev)
+# and without (release), so the defensive checks in the bodies are
+# tested as well.
+test: test-dev test-release
+
+test-dev:
+	cd tests && $(ALR) build -- -XADACRYPT_BUILD_MODE=dev && bin/dev/test_main
+
+test-release:
+	cd tests && $(ALR) build -- -XADACRYPT_BUILD_MODE=release && bin/release/test_main
 
 prove:
 	cd tests && $(ALR) exec -- gnatprove -P ../proof/adacrypt_proof.gpr -j0

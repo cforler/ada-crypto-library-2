@@ -8,6 +8,10 @@
 # coverage/sources/ (annotated sources: + covered, - not covered,
 # ! partially covered).
 #
+# The tests run twice, as in make test: with preconditions and
+# assertions checked (dev) and without (release), so that the defensive
+# checks in the bodies are covered too. Both runs are merged.
+#
 # Builds into obj/coverage, so the ordinary build directories stay as
 # they are.
 
@@ -29,9 +33,21 @@ alr exec -- sh -eu -c '
   tests=$(pwd)
   common="-P $tests/adacrypt_tests.gpr --relocate-build-tree --root-dir=$(dirname "$(pwd)")"
   cd "$build"
-  gnatcov instrument $common --level=$level --projects=adacrypt --dump-trigger=atexit > /dev/null
-  gprbuild -q $common --src-subdirs=gnatcov-instr --implicit-with=gnatcov_rts.gpr
-  (cd "$tests" && GNATCOV_TRACE_FILE="$out/traces/" "$build/tests/bin/test_main" | tail -n 1)
+  for mode in dev release; do
+    gnatcov instrument $common -XADACRYPT_BUILD_MODE=$mode --level=$level \
+      --projects=adacrypt --dump-trigger=atexit > /dev/null
+    gprbuild -q $common -XADACRYPT_BUILD_MODE=$mode --src-subdirs=gnatcov-instr \
+      --implicit-with=gnatcov_rts.gpr
+    printf "%-8s" "$mode:"
+    status=0
+    (cd "$tests" && GNATCOV_TRACE_FILE="$out/traces/" "$build/tests/bin/$mode/test_main") \
+      > "$out/tests-$mode.log" || status=$?
+    tail -n 1 "$out/tests-$mode.log"
+    if [ "$status" -ne 0 ]; then
+      grep FAIL "$out/tests-$mode.log" >&2 || true
+      exit 1
+    fi
+  done
   gnatcov coverage $common --projects=adacrypt --level=$level \
     --annotate=report -o "$out/report.txt" "$out"/traces/*.srctrace
   gnatcov coverage $common --projects=adacrypt --level=$level \
@@ -39,3 +55,9 @@ alr exec -- sh -eu -c '
 ' sh "$build" "$out" "$level"
 
 sed -n '/ANALYSIS SUMMARY/,$p' "$out/report.txt"
+
+# Fails on any violation that is not exempted with a justification.
+if grep -Eq '^[0-9]+ non-exempted' "$out/report.txt"; then
+  echo "coverage: violations found, see $out/report.txt" >&2
+  exit 1
+fi

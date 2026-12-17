@@ -41,6 +41,9 @@ the result under the project's licence.
   Project Wycheproof) and a note on what is proved.
 - The high-integrity core (`src/`) passes `make high-integrity` (see
   `high_integrity.adc` and `docs/high-integrity.md`).
+- `make coverage` passes: no statement, decision or MC/DC violation
+  outside exempted regions; a new exemption needs a justification (see
+  `docs/high-integrity.md`).
 - No branches, memory accesses or divisions that depend on secret data.
 - Code, comments and documentation are in English.
 

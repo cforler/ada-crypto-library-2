@@ -180,7 +180,7 @@ Requires [Alire](https://alire.ada.dev).
 
 ```
 make build            # build the library
-make test             # run the tests
+make test             # run the tests, with and without assertions
 make prove            # run gnatprove (proof/ instantiates the generics)
 make embedded         # build for ARM Cortex-M4F with a light runtime
 make high-integrity   # build the high-integrity core against high_integrity.adc

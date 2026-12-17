@@ -69,6 +69,25 @@ procedure Test_Nonce_Counters is
 
    Device : constant Byte_Array (1 .. 4) := [16#D0#, 16#0D#, 0, 1];
 
+   --  CRC-32 (IEEE 802.3), as in the stored state: an independent copy.
+   function CRC_32 (Data : Byte_Array) return Unsigned_32;
+
+   function CRC_32 (Data : Byte_Array) return Unsigned_32 is
+      CRC : Unsigned_32 := 16#FFFF_FFFF#;
+   begin
+      for X of Data loop
+         CRC := CRC xor Unsigned_32 (X);
+         for Bit in 1 .. 8 loop
+            if (CRC and 1) = 1 then
+               CRC := Shift_Right (CRC, 1) xor 16#EDB8_8320#;
+            else
+               CRC := Shift_Right (CRC, 1);
+            end if;
+         end loop;
+      end loop;
+      return not CRC;
+   end CRC_32;
+
    procedure Test_Counter;
    procedure Test_Persistent;
    procedure Test_With_GCM;
@@ -108,6 +127,9 @@ procedure Test_Nonce_Counters is
       --  stops instead of carrying into the fixed part.
       Initialize (N2, Initial => [16#AB#, 16#CD#, 16#FF#, 16#FE#], Counter_Bytes => 2);
       Check ("Counter: Remaining of a 2-byte counter", Remaining (N2) = 2);
+      Initialize (N2, Initial => [16#AB#, 16#CD#, 0, 0], Counter_Bytes => 2);
+      Check ("Counter: Remaining of a fresh 2-byte counter", Remaining (N2) = 2**16);
+      Initialize (N2, Initial => [16#AB#, 16#CD#, 16#FF#, 16#FE#], Counter_Bytes => 2);
       Next (N2, X4);
       Next (N2, X4);
       Check ("Counter: last value delivered", X4 = [16#AB#, 16#CD#, 16#FF#, 16#FF#]);
@@ -166,6 +188,39 @@ procedure Test_Nonce_Counters is
       Check ("Persistent: after a restart the counter continues after the block",
              Result = Stored.Success and then X = Device & BE64 (20)
                and then Flash (8 .. 19) = Device & BE64 (30));
+
+      --  States with a valid checksum but an impossible field are refused:
+      --  a foreign magic, another length, a first counting byte outside
+      --  the counter, an exhausted flag other than 0 or 1.
+      declare
+         Good : constant Byte_Array := Flash;
+
+         procedure Refuse (Name : String; At_Byte : Positive; Value : Byte);
+         procedure Refuse (Name : String; At_Byte : Positive; Value : Byte) is
+            CRC : Unsigned_32;
+         begin
+            Flash := Good;
+            Flash (At_Byte) := Value;
+            CRC := CRC_32 (Flash (1 .. 19));
+            for I in 0 .. 3 loop
+               Flash (20 + I) := Byte (Shift_Right (CRC, 24 - 8 * I) and 16#FF#);
+            end loop;
+            Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
+                          Result => Result);
+            Check ("Persistent: refuses " & Name,
+                   Result = Stored.Damaged_State and then not Stored.Can_Next (N));
+         end Refuse;
+      begin
+         Check ("Persistent: test CRC-32 gives the standard check value",
+                CRC_32 ([for C of String'("123456789") => Character'Pos (C)])
+                  = 16#CBF4_3926#);
+         Refuse ("a foreign magic", 1, Good (1) xor 1);
+         Refuse ("a state of another length", 5, 13);
+         Refuse ("a first counting byte of 0", 6, 0);
+         Refuse ("a first counting byte beyond the counter", 6, 13);
+         Refuse ("an invalid exhausted flag", 7, 2);
+         Flash := Good;
+      end;
 
       --  A damaged state is refused.
       Flash (10) := Flash (10) xor 1;
