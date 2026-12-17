@@ -55,6 +55,7 @@ procedure Test_AES_GCM is
       Valid  : constant Boolean    := Field (Line, 8) = "valid";
 
       Schedule : AES.Key_Schedule;
+      Ctx      : AES_GCM.Decrypt_Context;
       Nonce    : constant AES_GCM.Nonce := IV;
       Expected : constant AES_GCM.Tag   := Tag;
 
@@ -64,6 +65,7 @@ procedure Test_AES_GCM is
       Success  : Boolean;
    begin
       Initialize (Schedule, Key);
+      Initialize (Ctx, Key);
 
       if Valid then
          AES_GCM.Explicit_Nonce.Encrypt (Schedule, Nonce, AAD, Msg, Out_CT, Out_Tag);
@@ -71,7 +73,7 @@ procedure Test_AES_GCM is
          Check ("GCM tc" & Id & ": tag", Out_Tag = Expected);
       end if;
 
-      AES_GCM.Decrypt (Schedule, Nonce, AAD, CT, Expected, Out_Msg, Success);
+      AES_GCM.Decrypt (Ctx, Nonce, AAD, CT, Expected, Out_Msg, Success);
 
       if Valid then
          Check ("GCM tc" & Id & ": decryption succeeds", Success and then Out_Msg = Msg);
@@ -81,6 +83,7 @@ procedure Test_AES_GCM is
       end if;
 
       AES.Wipe (Schedule);
+      AES_GCM.Wipe (Ctx);
    end Run_Line;
 
    File  : Ada.Text_IO.File_Type;

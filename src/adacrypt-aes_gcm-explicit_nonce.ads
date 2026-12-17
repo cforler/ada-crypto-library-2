@@ -7,9 +7,9 @@
 --  example, derives a nonce per record) or for test vectors. The caller
 --  is responsible for never using a nonce twice with the same key; a
 --  single repetition breaks confidentiality and authenticity. In all
---  other cases use AES_GCM.Sealer or AES_GCM.Random_Sealer.
+--  other cases use AES_GCM.Encrypt_Context.
 --
---  Decryption: AES_GCM.Decrypt.
+--  Decryption: AES_GCM.Decrypt_Context.
 
 package Adacrypt.AES_GCM.Explicit_Nonce
   with SPARK_Mode, Pure

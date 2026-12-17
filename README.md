@@ -31,8 +31,9 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.Memory`                   | Zeroization                                | no runtime errors, postcondition proved           |
 | `Adacrypt.Random`                   | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.AES`                      | AES-128/192/256, encryption only           | no runtime errors proved                          |
-| `Adacrypt.AES_GCM`                  | AES-GCM: Sealer (counter nonces), Decrypt  | no runtime errors proved; zeros on failure proved |
-| `Adacrypt.AES_GCM.Random_Sealer`    | AES-GCM with random nonces (generic)       | no runtime errors proved (RNG_256 instance)       |
+| `Adacrypt.AES_GCM`                  | AES-GCM encryption and decryption contexts | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.Nonces`                   | Nonce sources: counter (and own sources)   | no runtime errors proved                          |
+| `Adacrypt.Nonces.Random`            | Nonce source: random, fast key erasure     | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES_GCM.Explicit_Nonce`   | AES-GCM with a caller-chosen nonce         | no runtime errors proved                          |
 | `Adacrypt.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
@@ -47,36 +48,53 @@ fast-key-erasure generator. Functional correctness is not yet proved.
 ### Using AES-GCM
 
 When encrypting, the library chooses the nonce, so a nonce cannot be
-reused by mistake. `AES_GCM.Sealer` uses deterministic nonces (a 4-byte
-fixed field plus a counter, SP 800-38D 8.2.1); `AES_GCM.Random_Sealer`
-uses random nonces from a generator (SP 800-38D 8.2.2). Only
-`AES_GCM.Explicit_Nonce` accepts a nonce from the caller, for protocols
-that define it themselves.
+reused by mistake. An `AES_GCM.Encrypt_Context` draws its nonce from a
+nonce source when it is initialized and encrypts exactly one message:
+
+- `Nonces.Counter_Source`: deterministic nonces, a 4-byte fixed field
+  plus a counter (SP 800-38D 8.2.1).
+- `Nonces.Random.Random_Source`: random nonces (SP 800-38D 8.2.2) from a
+  fast-key-erasure generator, at most 2**32 per source.
+- Own sources, such as a counter kept in flash memory, derive from
+  `Nonces.Source`.
+
+Only `AES_GCM.Explicit_Nonce` accepts a nonce from the caller, for
+protocols that define it themselves.
 
 ```ada
 with Adacrypt;          use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
+with Adacrypt.Nonces;
 
 procedure Example is
    Key     : constant AES.Key_256 := [others => 16#42#];  --  use a random key
-   Device  : constant AES_GCM.Fixed_Field := [0, 0, 0, 1];  --  unique per sealer
+   Device  : constant Nonces.Fixed_Field := [0, 0, 0, 1];   --  unique per source
    Message : constant Byte_Array (1 .. 5) := [72, 101, 108, 108, 111];
-   Sealer  : AES_GCM.Sealer;
+   Source  : Nonces.Counter_Source;
+   Ctx     : AES_GCM.Encrypt_Context;
    Sealed  : Byte_Array (Message'Range);
-   IV      : AES_GCM.Nonce;  --  chosen by the sealer; send it along
    Tag     : AES_GCM.Tag;
-   Result  : AES_GCM.Seal_Status;
+   Ok      : Boolean;
 begin
-   AES_GCM.Initialize (Sealer, Key, Device);
-   AES_GCM.Encrypt (Sealer, No_Bytes, Message, Sealed, IV, Tag, Result);
-   AES_GCM.Wipe (Sealer);
+   Nonces.Initialize (Source, Device);
+
+   AES_GCM.Initialize (Ctx, Key, Source, Ok);   --  draws the nonce
+   if Ok then
+      AES_GCM.Encrypt (Ctx, No_Bytes, Message, Sealed, Tag);
+      --  send AES_GCM.Nonce_Of (Ctx), Sealed and Tag
+   end if;
 end Example;
 ```
 
-A sealer cannot stop the same key and fixed field from being used again
-after a restart: use a fresh key per session, a distinct fixed field per
-sealer, or random nonces from a properly seeded generator.
+A second `Encrypt` with the same context is refused (precondition, and
+`Program_Error` when assertions are off); initialize the context again
+for the next message. A `Decrypt_Context` holds only the key and decrypts
+any number of messages; the nonce comes with each message.
+
+A counter source cannot stop the same key and fixed field from being used
+again after a restart: persist the counter, use a fresh key per session,
+a distinct fixed field per source, or random nonces.
 
 ### Random numbers
 

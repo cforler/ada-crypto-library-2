@@ -6,35 +6,34 @@
 --
 --  A nonce must never repeat under the same key: a single repetition
 --  reveals the XOR of two plaintexts and allows forgeries. Therefore the
---  caller does not choose nonces when encrypting:
+--  caller does not choose nonces when encrypting. An Encrypt_Context
+--  draws its nonce from a nonce source (Adacrypt.Nonces) and encrypts
+--  exactly one message with it:
 --
---    Sealer (this package, the default)
---      Deterministic nonces (SP 800-38D, Section 8.2.1): a 4-byte fixed
---      field chosen once (for example a device or sender ID) followed by
---      an 8-byte counter. Encrypt returns the nonce it used, to be sent
---      along with the ciphertext.
---    AES_GCM.Random_Sealer
---      Random nonces (Section 8.2.2) from a random generator, at most
---      2**32 messages per key.
---    AES_GCM.Explicit_Nonce
---      The caller supplies the nonce. Only for protocols that define the
---      nonce themselves, and for test vectors.
+--    Initialize (Ctx, Key, Source, Success);   -- draws the nonce
+--    Encrypt (Ctx, AD, Plaintext, Ciphertext, Auth_Tag);
+--    ... send Nonce_Of (Ctx), Ciphertext and Auth_Tag ...
 --
---  What no interface can prevent: using the same key and fixed field in
---  two sealers, or again after a restart, starts the counter at zero
---  again. Use a fresh key per session, a distinct fixed field per sealer
---  and key, or random nonces from a properly seeded generator.
+--  A second Encrypt on the same context violates the precondition; it
+--  also raises Program_Error when assertions are disabled, rather than
+--  reusing the nonce. For the next message, initialize the context again.
 --
---  Decrypt takes the received nonce; nonces cannot be misused there.
+--  A Decrypt_Context holds only the key; the nonce is part of the received
+--  message. Related packages:
+--
+--    AES_GCM.Files            encryption of files of any size up to
+--                             Max_Stream_Length, in windows
+--    AES_GCM.Explicit_Nonce   the caller supplies the nonce; only for
+--                             protocols that define it, and test vectors
 --
 --  All interfaces share one implementation (the private package
 --  AES_GCM.Engine).
 --
---  Proved with SPARK: absence of runtime errors; Decrypt and failed
---  Encrypt calls return only zeros.
+--  Proved with SPARK: absence of runtime errors; failed decryptions
+--  return only zeros.
 
-with Interfaces;
 with Adacrypt.AES;
+with Adacrypt.Nonces;
 
 package Adacrypt.AES_GCM
   with SPARK_Mode, Pure
@@ -42,66 +41,99 @@ is
 
    use type Byte;
 
-   subtype Nonce is Byte_Array (0 .. 11);
+   subtype Nonce is Nonces.Nonce_96;
    subtype Tag is Byte_Array (0 .. 15);
 
    --  Largest supported length, in bytes, of a message or of the
-   --  associated data (far below the limits of SP 800-38D).
+   --  associated data held in memory.
    Max_Length : constant := Natural'Last;
 
-   ------------
-   -- Sealer --
-   ------------
+   --  Largest length, in bytes, of a message processed in windows
+   --  (AES_GCM.Files): 2**32 - 2 blocks, the limit of SP 800-38D. Beyond
+   --  it, the 32-bit block counter would repeat.
+   Max_Stream_Length : constant := 2**36 - 32;
 
-   --  The fixed field of deterministic nonces. It must be different for
-   --  every sealer that uses the same key.
-   subtype Fixed_Field is Byte_Array (0 .. 3);
+   ---------------------
+   -- Encrypt_Context --
+   ---------------------
 
-   type Sealer is limited private;
+   type Encrypt_Context is limited private;
 
-   type Seal_Status is
-     (Success,
-      Not_Initialized,    --  Initialize has not been called, or Wipe was
-      Nonces_Exhausted);  --  all 2**64 counter values have been used
+   --  True after a successful Initialize and before Encrypt or Wipe.
+   function Is_Ready (Ctx : Encrypt_Context) return Boolean;
 
-   procedure Initialize (S : out Sealer; Key : AES.Key_128; Fixed : Fixed_Field);
-   procedure Initialize (S : out Sealer; Key : AES.Key_192; Fixed : Fixed_Field);
-   procedure Initialize (S : out Sealer; Key : AES.Key_256; Fixed : Fixed_Field);
+   --  Expands Key and draws the nonce for one message from Source.
+   --  Success is False if Source delivered no nonce; Ctx is then not
+   --  ready.
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_128;
+      Source  : in out Nonces.Source'Class;
+      Success : out Boolean)
+   with Post => Is_Ready (Ctx) = Success;
 
-   --  Encrypts Plaintext with the next nonce and authenticates it together
-   --  with Associated_Data. IV is the nonce that was used; send it along.
-   --  If Result is not Success, nothing was encrypted and all outputs are
-   --  zeros.
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_192;
+      Source  : in out Nonces.Source'Class;
+      Success : out Boolean)
+   with Post => Is_Ready (Ctx) = Success;
+
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_256;
+      Source  : in out Nonces.Source'Class;
+      Success : out Boolean)
+   with Post => Is_Ready (Ctx) = Success;
+
+   --  The nonce of this context's message, to be sent along with the
+   --  ciphertext. Remains available after Encrypt; zeros if Initialize
+   --  failed.
+   function Nonce_Of (Ctx : Encrypt_Context) return Nonce;
+
+   --  Encrypts Plaintext and authenticates it together with
+   --  Associated_Data. Afterwards the key schedule is erased and the
+   --  context is no longer ready.
    procedure Encrypt
-     (S               : in out Sealer;
+     (Ctx             : in out Encrypt_Context;
       Associated_Data : Byte_Array;
       Plaintext       : Byte_Array;
       Ciphertext      : out Byte_Array;
-      IV              : out Nonce;
-      Auth_Tag        : out Tag;
-      Result          : out Seal_Status)
+      Auth_Tag        : out Tag)
    with
      Pre  =>
-       Associated_Data'Length <= Max_Length
+       Is_Ready (Ctx)
+         and then Associated_Data'Length <= Max_Length
          and then Plaintext'Length <= Max_Length
          and then Ciphertext'Length = Plaintext'Length,
-     Post =>
-       (if Result /= Success then
-          (for all I in Ciphertext'Range => Ciphertext (I) = 0)
-            and then (for all I in IV'Range => IV (I) = 0)
-            and then (for all I in Auth_Tag'Range => Auth_Tag (I) = 0));
+     Post => not Is_Ready (Ctx) and Nonce_Of (Ctx) = Nonce_Of (Ctx)'Old;
 
-   --  Erases the key schedule. Encrypt then reports Not_Initialized.
-   procedure Wipe (S : in out Sealer);
+   --  Erases the key schedule and the nonce.
+   procedure Wipe (Ctx : in out Encrypt_Context)
+   with Post => not Is_Ready (Ctx);
 
-   -------------
-   -- Decrypt --
-   -------------
+   ---------------------
+   -- Decrypt_Context --
+   ---------------------
 
-   --  Checks Auth_Tag and, only if it is valid, decrypts Ciphertext.
-   --  If the tag is invalid, Success is False and Plaintext is all zeros.
+   type Decrypt_Context is limited private;
+
+   function Is_Initialized (Ctx : Decrypt_Context) return Boolean;
+
+   procedure Initialize (Ctx : out Decrypt_Context; Key : AES.Key_128)
+   with Post => Is_Initialized (Ctx);
+
+   procedure Initialize (Ctx : out Decrypt_Context; Key : AES.Key_192)
+   with Post => Is_Initialized (Ctx);
+
+   procedure Initialize (Ctx : out Decrypt_Context; Key : AES.Key_256)
+   with Post => Is_Initialized (Ctx);
+
+   --  Checks Auth_Tag and decrypts Ciphertext. If the tag is invalid,
+   --  Success is False and Plaintext is all zeros. A context can decrypt
+   --  any number of messages.
    procedure Decrypt
-     (Schedule        : AES.Key_Schedule;
+     (Ctx             : Decrypt_Context;
       IV              : Nonce;
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
@@ -110,20 +142,32 @@ is
       Success         : out Boolean)
    with
      Pre  =>
-       Associated_Data'Length <= Max_Length
+       Is_Initialized (Ctx)
+         and then Associated_Data'Length <= Max_Length
          and then Ciphertext'Length <= Max_Length
          and then Plaintext'Length = Ciphertext'Length,
      Post =>
        (if not Success then (for all I in Plaintext'Range => Plaintext (I) = 0));
 
+   procedure Wipe (Ctx : in out Decrypt_Context)
+   with Post => not Is_Initialized (Ctx);
+
 private
 
-   type Sealer is limited record
+   type Encrypt_Context is limited record
+      Schedule : AES.Key_Schedule;
+      IV       : Nonce := [others => 0];
+      Ready    : Boolean := False;
+   end record;
+
+   function Is_Ready (Ctx : Encrypt_Context) return Boolean is (Ctx.Ready);
+   function Nonce_Of (Ctx : Encrypt_Context) return Nonce is (Ctx.IV);
+
+   type Decrypt_Context is limited record
       Schedule    : AES.Key_Schedule;
-      Fixed       : Fixed_Field := [others => 0];
-      Counter     : Interfaces.Unsigned_64 := 0;  --  next counter value
-      Exhausted   : Boolean := False;             --  Counter wrapped around
       Initialized : Boolean := False;
    end record;
+
+   function Is_Initialized (Ctx : Decrypt_Context) return Boolean is (Ctx.Initialized);
 
 end Adacrypt.AES_GCM;
