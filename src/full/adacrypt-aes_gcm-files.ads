@@ -44,7 +44,7 @@
 --  the exceptions of Ada.IO_Exceptions; the temporary file is removed.
 --
 --  Needs Ada.Streams.Stream_IO, so it is not available on light runtimes
---  (scenario variable ADACRYPT_FILES=no) and is not part of the SPARK
+--  (it is part of ADACRYPT_PROFILE=full only) and is not part of the SPARK
 --  proof; the engine it uses is.
 
 package Adacrypt.AES_GCM.Files

@@ -10,6 +10,7 @@ with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;                 use Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.AES_GCM.Generic_Sources;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 with Adacrypt.Nonces;                  use Adacrypt.Nonces;
 with Adacrypt.Nonces.Random;
@@ -38,12 +39,13 @@ procedure Test_GCM_Context is
 
    --  Encrypts Message with a context drawing from Src and checks the
    --  result against Explicit_Nonce and a decryption. Returns the nonce.
-   procedure Encrypt_And_Check
-     (Name : String; Src : in out Nonces.Source'Class; IV : out Nonce);
+   generic
+      type Source_Type is limited private;
+      with procedure Init
+        (Ctx : out Encrypt_Context; K : AES.Key_128; Src : in out Source_Type; Ok : out Boolean);
+   procedure Encrypt_And_Check (Name : String; Src : in out Source_Type; IV : out Nonce);
 
-   procedure Encrypt_And_Check
-     (Name : String; Src : in out Nonces.Source'Class; IV : out Nonce)
-   is
+   procedure Encrypt_And_Check (Name : String; Src : in out Source_Type; IV : out Nonce) is
       Ctx        : Encrypt_Context;
       Dec        : Decrypt_Context;
       CT, Ref_CT : Byte_Array (Message'Range);
@@ -51,7 +53,7 @@ procedure Test_GCM_Context is
       Plain      : Byte_Array (Message'Range);
       Ok         : Boolean;
    begin
-      Initialize (Ctx, Key, Src, Ok);
+      Init (Ctx, Key, Src, Ok);
       Check (Name & ": Initialize succeeds", Ok and then Is_Ready (Ctx));
       IV := Nonce_Of (Ctx);
 
@@ -73,19 +75,63 @@ procedure Test_GCM_Context is
       Wipe (Dec);
    end Encrypt_And_Check;
 
+   procedure Check_Counter is new Encrypt_And_Check (Counter_Source, Initialize);
+   procedure Check_Random is
+     new Encrypt_And_Check (Nonces.Random.Random_Source, Initialize);
+
+   --  A nonce source of one's own, through AES_GCM.Generic_Sources:
+   --  12-byte big-endian counter starting at 2**64, failing after 3 nonces.
+   type Own_Source is record
+      Count : Natural := 0;
+   end record;
+
+   procedure Own_Next (Src : in out Own_Source; N : out Nonce; Success : out Boolean);
+
+   procedure Own_Next (Src : in out Own_Source; N : out Nonce; Success : out Boolean) is
+   begin
+      N := [others => 0];
+      Success := Src.Count < 3;
+      if Success then
+         N (3) := 1;
+         N (11) := Byte (Src.Count);
+         Src.Count := Src.Count + 1;
+      end if;
+   end Own_Next;
+
+   package Own_GCM is new AES_GCM.Generic_Sources (Own_Source, Own_Next);
+   procedure Check_Own is new Encrypt_And_Check (Own_Source, Own_GCM.Initialize);
+
    procedure Test_Counter_Source;
    procedure Test_Random_Source;
+   procedure Test_Own_Source;
    procedure Test_Misuse;
+
+   procedure Test_Own_Source is
+      Src : Own_Source;
+      IV  : Nonce;
+      Ctx : Encrypt_Context;
+      Ok  : Boolean;
+   begin
+      Check_Own ("Own source, message 1", Src, IV);
+      Check ("Own source: first nonce", IV = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
+      Check_Own ("Own source, message 2", Src, IV);
+      Check_Own ("Own source, message 3", Src, IV);
+      Check ("Own source: third nonce", IV = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2]);
+      Own_GCM.Initialize (Ctx, Key, Src, Ok);
+      Check ("Own source: Initialize fails when the source is exhausted",
+             not Ok and then not Is_Ready (Ctx)
+               and then Nonce_Of (Ctx) = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+   end Test_Own_Source;
 
    procedure Test_Counter_Source is
       Src        : Counter_Source;
       IV_1, IV_2 : Nonce;
    begin
       Initialize (Src, Fixed);
-      Encrypt_And_Check ("Counter source, message 1", Src, IV_1);
+      Check_Counter ("Counter source, message 1", Src, IV_1);
       Check ("Counter source: first nonce is fixed field || counter 0",
              IV_1 = Fixed & [0, 0, 0, 0, 0, 0, 0, 0]);
-      Encrypt_And_Check ("Counter source, message 2", Src, IV_2);
+      Check_Counter ("Counter source, message 2", Src, IV_2);
       Check ("Counter source: second nonce is fixed field || counter 1",
              IV_2 = Fixed & [0, 0, 0, 0, 0, 0, 0, 1]);
    end Test_Counter_Source;
@@ -99,8 +145,8 @@ procedure Test_GCM_Context is
       Ok         : Boolean;
    begin
       Nonces.Random.Seed (Src, Seed);
-      Encrypt_And_Check ("Random source, message 1", Src, IV_1);
-      Encrypt_And_Check ("Random source, message 2", Src, IV_2);
+      Check_Random ("Random source, message 1", Src, IV_1);
+      Check_Random ("Random source, message 2", Src, IV_2);
 
       RNG.Seed (Gen, Seed);
       RNG.Get_Random (Gen, Ref, Ok);
@@ -159,5 +205,6 @@ procedure Test_GCM_Context is
 begin
    Test_Counter_Source;
    Test_Random_Source;
+   Test_Own_Source;
    Test_Misuse;
 end Test_GCM_Context;

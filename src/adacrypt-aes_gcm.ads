@@ -21,8 +21,9 @@
 --  A Decrypt_Context holds only the key; the nonce is part of the received
 --  message. Related packages:
 --
---    AES_GCM.Files            encryption of files of any size up to
---                             Max_Stream_Length, in windows
+--    AES_GCM.Generic_Sources  Initialize with nonce sources of your own
+--    AES_GCM.Files            encryption of files of any size (profile
+--                             "full" only)
 --    AES_GCM.Explicit_Nonce   the caller supplies the nonce; only for
 --                             protocols that define it, and test vectors
 --
@@ -34,6 +35,7 @@
 
 with Adacrypt.AES;
 with Adacrypt.Nonces;
+with Adacrypt.Nonces.Random;
 
 package Adacrypt.AES_GCM
   with SPARK_Mode, Pure
@@ -64,25 +66,47 @@ is
 
    --  Expands Key and draws the nonce for one message from Source.
    --  Success is False if Source delivered no nonce; Ctx is then not
-   --  ready.
+   --  ready. For other nonce sources see AES_GCM.Generic_Sources.
+
    procedure Initialize
      (Ctx     : out Encrypt_Context;
       Key     : AES.Key_128;
-      Source  : in out Nonces.Source'Class;
+      Source  : in out Nonces.Counter_Source;
       Success : out Boolean)
    with Post => Is_Ready (Ctx) = Success;
 
    procedure Initialize
      (Ctx     : out Encrypt_Context;
       Key     : AES.Key_192;
-      Source  : in out Nonces.Source'Class;
+      Source  : in out Nonces.Counter_Source;
       Success : out Boolean)
    with Post => Is_Ready (Ctx) = Success;
 
    procedure Initialize
      (Ctx     : out Encrypt_Context;
       Key     : AES.Key_256;
-      Source  : in out Nonces.Source'Class;
+      Source  : in out Nonces.Counter_Source;
+      Success : out Boolean)
+   with Post => Is_Ready (Ctx) = Success;
+
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_128;
+      Source  : in out Nonces.Random.Random_Source;
+      Success : out Boolean)
+   with Post => Is_Ready (Ctx) = Success;
+
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_192;
+      Source  : in out Nonces.Random.Random_Source;
+      Success : out Boolean)
+   with Post => Is_Ready (Ctx) = Success;
+
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_256;
+      Source  : in out Nonces.Random.Random_Source;
       Success : out Boolean)
    with Post => Is_Ready (Ctx) = Success;
 
@@ -161,6 +185,12 @@ private
    end record;
 
    function Is_Ready (Ctx : Encrypt_Context) return Boolean is (Ctx.Ready);
+
+   --  Completes an Initialize once the key schedule is set: N is the
+   --  nonce from the source, Drawn whether the source delivered one.
+   --  For the Initialize procedures here and in child packages.
+   procedure Accept_Nonce (Ctx : in out Encrypt_Context; N : Nonce; Drawn : Boolean)
+   with Post => Ctx.Ready = Drawn;
    function Nonce_Of (Ctx : Encrypt_Context) return Nonce is (Ctx.IV);
 
    type Decrypt_Context is limited record

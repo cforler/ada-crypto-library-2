@@ -4,10 +4,11 @@
 --    ADACRYPT_RANDOM       linux | none
 --      Selects the body of Adacrypt.Random. "none" provides no entropy
 --      source; embedded users supply their own body of Adacrypt.Random.
---    ADACRYPT_FILES        yes | no
---      Whether to build Adacrypt.AES_GCM.Files, which needs
---      Ada.Streams.Stream_IO and is therefore not available on light
---      runtimes.
+--    ADACRYPT_PROFILE      full | high_integrity
+--      "high_integrity" builds only the high-integrity core (src/) and
+--      checks it against the stricter restrictions of high_integrity.adc:
+--      for certified projects and light runtimes. "full" adds the
+--      packages for ordinary applications (src/full/: file encryption).
 --    ADACRYPT_BUILD_MODE   dev | release
 --      "dev" treats warnings as errors and enables runtime checks.
 
@@ -16,21 +17,21 @@ library project Adacrypt is
    type Random_Kind is ("linux", "none");
    Random : Random_Kind := external ("ADACRYPT_RANDOM", "linux");
 
-   type Files_Kind is ("yes", "no");
-   Files : Files_Kind := external ("ADACRYPT_FILES", "yes");
+   type Profile_Kind is ("full", "high_integrity");
+   Profile : Profile_Kind := external ("ADACRYPT_PROFILE", "full");
 
    type Build_Mode_Kind is ("dev", "release");
    Build_Mode : Build_Mode_Kind := external ("ADACRYPT_BUILD_MODE", "dev");
 
    for Languages use ("Ada");
-   case Files is
-      when "yes" =>
-         for Source_Dirs use ("src", "src/random/" & Random, "src/files");
-      when "no" =>
+   case Profile is
+      when "full" =>
+         for Source_Dirs use ("src", "src/random/" & Random, "src/full");
+      when "high_integrity" =>
          for Source_Dirs use ("src", "src/random/" & Random);
    end case;
 
-   Variant := Adacrypt'Target & "/" & Random & "-" & Files & "-" & Build_Mode;
+   Variant := Adacrypt'Target & "/" & Random & "-" & Profile & "-" & Build_Mode;
 
    for Object_Dir use "obj/" & Variant;
    for Library_Dir use "lib/" & Variant;
@@ -49,7 +50,12 @@ library project Adacrypt is
       "-fdata-sections");
 
    package Compiler is
-      for Local_Configuration_Pragmas use "restrictions.adc";
+      case Profile is
+         when "full" =>
+            for Local_Configuration_Pragmas use "restrictions.adc";
+         when "high_integrity" =>
+            for Local_Configuration_Pragmas use "high_integrity.adc";
+      end case;
 
       case Build_Mode is
          when "dev" =>

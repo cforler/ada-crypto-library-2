@@ -40,3 +40,47 @@ jobs:
 
       - name: Build for arm-eabi with light-cortex-m4f
         run: make embedded
+
+  high-integrity:
+    name: High-integrity profile (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: alire-project/setup-alire@v6
+
+      - name: Build the core against high_integrity.adc
+        run: make high-integrity
+
+      - name: Build the core without entropy source
+        run: alr -n build -- -XADACRYPT_PROFILE=high_integrity -XADACRYPT_RANDOM=none
+
+  coverage:
+    name: Coverage (statement, decision, MC/DC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: alire-project/setup-alire@v6
+
+      - name: Install GNATcoverage
+        run: |
+          cd "$RUNNER_TEMP" && alr -n get gnatcov_bin
+          echo "$(ls -d "$RUNNER_TEMP"/gnatcov_bin_*)/bin" >> "$GITHUB_PATH"
+
+      - name: Measure coverage of the library by the tests
+        run: make coverage
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '## Coverage of the library by the tests'
+            echo '```'
+            sed -n '/ANALYSIS SUMMARY/,$p' coverage/report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/

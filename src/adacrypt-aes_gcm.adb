@@ -7,25 +7,18 @@ package body Adacrypt.AES_GCM
   with SPARK_Mode
 is
 
-   --  Draws the nonce; the key schedule has already been set.
-   procedure Draw_Nonce
-     (Ctx     : in out Encrypt_Context;
-      Source  : in out Nonces.Source'Class;
-      Success : out Boolean)
-   with Post => Ctx.Ready = Success;
+   ------------------
+   -- Accept_Nonce --
+   ------------------
 
-   procedure Draw_Nonce
-     (Ctx     : in out Encrypt_Context;
-      Source  : in out Nonces.Source'Class;
-      Success : out Boolean)
-   is
+   procedure Accept_Nonce (Ctx : in out Encrypt_Context; N : Nonce; Drawn : Boolean) is
    begin
-      Nonces.Next (Source, Ctx.IV, Success);
-      Ctx.Ready := Success;
-      if not Success then
+      Ctx.IV    := (if Drawn then N else [others => 0]);
+      Ctx.Ready := Drawn;
+      if not Drawn then
          AES.Wipe (Ctx.Schedule);
       end if;
-   end Draw_Nonce;
+   end Accept_Nonce;
 
    ----------------
    -- Initialize --
@@ -34,40 +27,91 @@ is
    procedure Initialize
      (Ctx     : out Encrypt_Context;
       Key     : AES.Key_128;
-      Source  : in out Nonces.Source'Class;
+      Source  : in out Nonces.Counter_Source;
       Success : out Boolean)
    is
+      N : Nonce;
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.IV    := [others => 0];
       Ctx.Ready := False;
-      Draw_Nonce (Ctx, Source, Success);
+      Nonces.Next (Source, N, Success);
+      Accept_Nonce (Ctx, N, Success);
    end Initialize;
 
    procedure Initialize
      (Ctx     : out Encrypt_Context;
       Key     : AES.Key_192;
-      Source  : in out Nonces.Source'Class;
+      Source  : in out Nonces.Counter_Source;
       Success : out Boolean)
    is
+      N : Nonce;
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.IV    := [others => 0];
       Ctx.Ready := False;
-      Draw_Nonce (Ctx, Source, Success);
+      Nonces.Next (Source, N, Success);
+      Accept_Nonce (Ctx, N, Success);
    end Initialize;
 
    procedure Initialize
      (Ctx     : out Encrypt_Context;
       Key     : AES.Key_256;
-      Source  : in out Nonces.Source'Class;
+      Source  : in out Nonces.Counter_Source;
       Success : out Boolean)
    is
+      N : Nonce;
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.IV    := [others => 0];
       Ctx.Ready := False;
-      Draw_Nonce (Ctx, Source, Success);
+      Nonces.Next (Source, N, Success);
+      Accept_Nonce (Ctx, N, Success);
+   end Initialize;
+
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_128;
+      Source  : in out Nonces.Random.Random_Source;
+      Success : out Boolean)
+   is
+      N : Nonce;
+   begin
+      AES.Initialize (Ctx.Schedule, Key);
+      Ctx.IV    := [others => 0];
+      Ctx.Ready := False;
+      Nonces.Random.Next (Source, N, Success);
+      Accept_Nonce (Ctx, N, Success);
+   end Initialize;
+
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_192;
+      Source  : in out Nonces.Random.Random_Source;
+      Success : out Boolean)
+   is
+      N : Nonce;
+   begin
+      AES.Initialize (Ctx.Schedule, Key);
+      Ctx.IV    := [others => 0];
+      Ctx.Ready := False;
+      Nonces.Random.Next (Source, N, Success);
+      Accept_Nonce (Ctx, N, Success);
+   end Initialize;
+
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_256;
+      Source  : in out Nonces.Random.Random_Source;
+      Success : out Boolean)
+   is
+      N : Nonce;
+   begin
+      AES.Initialize (Ctx.Schedule, Key);
+      Ctx.IV    := [others => 0];
+      Ctx.Ready := False;
+      Nonces.Random.Next (Source, N, Success);
+      Accept_Nonce (Ctx, N, Success);
    end Initialize;
 
    -------------
