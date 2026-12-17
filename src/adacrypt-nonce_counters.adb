@@ -1,0 +1,126 @@
+--  Ada Crypto Library 2.0
+--  SPDX-License-Identifier: Apache-2.0
+
+package body Adacrypt.Nonce_Counters
+  with SPARK_Mode
+is
+
+   use Interfaces;
+
+   ----------------
+   -- Initialize --
+   ----------------
+
+   procedure Initialize
+     (N             : out Nonce_Counter;
+      Initial       : Byte_Array;
+      Counter_Bytes : Natural := All_Bytes)
+   is
+   begin
+      N.Value       := Initial;
+      N.First_Count := (if Counter_Bytes = All_Bytes then 1 else N.Length - Counter_Bytes + 1);
+      N.Exhausted   := False;
+      N.Initialized := True;
+   end Initialize;
+
+   procedure Initialize (N : out Nonce_Counter) is
+   begin
+      N.Value       := [others => 0];
+      N.First_Count := 1;
+      N.Exhausted   := False;
+      N.Initialized := True;
+   end Initialize;
+
+   ---------------
+   -- Remaining --
+   ---------------
+
+   function Remaining (N : Nonce_Counter) return Unsigned_64 is
+      Low_First : Natural;           --  first byte of the low 64 bits of the counter
+      Low       : Unsigned_64 := 0;  --  value of these bytes
+      Max       : Unsigned_64;       --  largest value they can take
+   begin
+      --  First_Count > Length cannot occur (Initialize and Decode never set
+      --  it), but nothing in the type says so.
+      if not Can_Next (N) or else N.First_Count > N.Length then
+         return 0;
+      end if;
+
+      --  Counters of more than 8 bytes: more than 2**64 left unless all
+      --  bytes above the low 8 are already at their maximum.
+      if N.Length - N.First_Count + 1 > 8 then
+         for I in N.First_Count .. N.Length - 8 loop
+            if N.Value (I) /= 16#FF# then
+               return Unsigned_64'Last;
+            end if;
+         end loop;
+      end if;
+
+      Low_First := Natural'Max (N.First_Count, N.Length - 7);
+      for I in Low_First .. N.Length loop
+         pragma Loop_Invariant (Low < 2 ** (8 * (I - Low_First)));
+         Low := Low * 256 + Unsigned_64 (N.Value (I));
+      end loop;
+
+      Max := (if N.Length - Low_First + 1 = 8 then Unsigned_64'Last
+              else 2 ** (8 * (N.Length - Low_First + 1)) - 1);
+
+      --  Max - Low + 1 nonces are left, saturated.
+      return (if Low = 0 and then Max = Unsigned_64'Last then Unsigned_64'Last
+              else Max - Low + 1);
+   end Remaining;
+
+   ----------
+   -- Next --
+   ----------
+
+   procedure Next (N : in out Nonce_Counter; Nonce : out Byte_Array) is
+   begin
+      Nonce := N.Value;
+
+      --  Count up the bytes First_Count .. Length - 1; exhausted when all
+      --  of them were 16#FF#.
+      for I in reverse N.First_Count .. N.Length loop
+         if N.Value (I) /= 16#FF# then
+            N.Value (I) := N.Value (I) + 1;
+            return;
+         end if;
+         N.Value (I) := 0;
+      end loop;
+      N.Exhausted := True;
+   end Next;
+
+   -------------
+   -- Advance --
+   -------------
+
+   procedure Advance (N : in out Nonce_Counter; Count : Unsigned_64) is
+      Carry : Unsigned_64 := Count;
+      Sum   : Unsigned_64;
+   begin
+      for I in reverse N.First_Count .. N.Length loop
+         exit when Carry = 0;
+         Sum         := Unsigned_64 (N.Value (I)) + (Carry and 16#FF#);
+         N.Value (I) := Byte (Sum and 16#FF#);
+         Carry       := Shift_Right (Carry, 8) + Shift_Right (Sum, 8);
+      end loop;
+
+      if Carry /= 0 then
+         N.Exhausted := True;
+      end if;
+   end Advance;
+
+   ----------
+   -- Wipe --
+   ----------
+
+   procedure Wipe (N : out Nonce_Counter) is
+   begin
+      N.Value       := [others => 0];
+      N.First_Count := 1;
+      N.Exhausted   := False;
+      N.Initialized := False;
+      pragma Inspection_Point (N);
+   end Wipe;
+
+end Adacrypt.Nonce_Counters;

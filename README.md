@@ -33,13 +33,15 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_GCM`                         | AES-GCM encryption and decryption contexts | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES_GCM.Files`                   | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
 | `Adacrypt.AES_GCM.Explicit_Nonce`          | AES-GCM with a nonce set by the protocol   | no runtime errors proved                          |
+| `Adacrypt.Nonce_Counters`                  | Counter nonces of any length               | no runtime errors proved                          |
+| `Adacrypt.Nonce_Counters.Persistent`       | Counter nonces kept in non-volatile memory | no runtime errors proved                          |
 | `Adacrypt.AES_GCM.Generic_Context`         | AES-GCM with a nonce source of your own    | no runtime errors proved                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES_Core` (private)              | Internal: bitsliced AES rounds             | no runtime errors proved                          |
-| `Adacrypt.Nonces` (private)                | Internal: nonce sources of the contexts    | no runtime errors proved                          |
+| `Adacrypt.Nonces` (private)                | Internal: random nonces of the contexts    | no runtime errors proved                          |
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
 FIPS 197 for all 256 inputs, 197 AES-GCM vectors from Project Wycheproof,
@@ -77,15 +79,23 @@ end Example;
 ```
 
 - `Fixed => F`: deterministic nonces, the 4-byte fixed field `F` plus a
-  64-bit counter (SP 800-38D 8.2.1). A counter that starts at zero again
-  after a restart repeats nonces under the same key: save
-  `Next_Counter (Ctx)` and pass it as `First_Counter`, use a fresh key
-  per session, or use random nonces.
+  64-bit counter (SP 800-38D 8.2.1). `Initial => I, Counter_Bytes => C`
+  is the general form (see `Adacrypt.Nonce_Counters`).
 - `Random_Seed => S`: random nonces (SP 800-38D 8.2.2) from a
   fast-key-erasure generator seeded with 32 bytes `S` of real entropy;
   at most 2**32 messages per key (`Messages_Left`).
-- Sources of your own, such as a counter kept in flash memory: the
-  generic `AES_GCM.Generic_Context` (static binding, no dispatching).
+- Sources of your own: the generic `AES_GCM.Generic_Context` (static
+  binding, no dispatching).
+
+A counter in memory starts again after a restart and would repeat nonces
+under the same key. For keys that outlive a run of the program (control
+units, sensors), `Adacrypt.Nonce_Counters.Persistent` keeps the counter in
+non-volatile memory in the background: the application supplies two
+procedures that write and read its flash memory, and the counter reserves
+nonces in blocks, writing the state before each block is used. A crash
+can only skip nonces, never repeat one. Connected to
+`AES_GCM.Generic_Context`, encryption looks the same as above. The
+alternatives: a fresh key per run, or random nonces.
 
 `Encrypt` has the precondition `Can_Encrypt (Ctx)`; it is False only once
 the nonce source is exhausted. Violated with assertions disabled, it

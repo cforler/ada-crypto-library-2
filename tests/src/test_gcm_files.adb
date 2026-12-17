@@ -158,7 +158,9 @@ procedure Test_GCM_Files is
       Initialize (Ctx, Key, Fixed => Fixed);
       File_Encrypt (Ctx, AD, Plain_F, Sealed_F, Result, Exponent);
       Check ("Files: the context goes on after the file's segments",
-             Can_Encrypt (Ctx) and then Next_Counter (Ctx) = Interfaces.Unsigned_64 (Segs));
+             Can_Encrypt (Ctx)
+               and then Messages_Left (Ctx)
+                          = Interfaces.Unsigned_64'Last - Interfaces.Unsigned_64 (Segs) + 1);
    end Seal;
 
    function Open (Name : String) return File_Status;
@@ -317,7 +319,8 @@ procedure Test_GCM_Files is
       if Exists (Sealed_F) then
          Ada.Directories.Delete_File (Sealed_F);
       end if;
-      Initialize (Ctx, Key, Fixed => Fixed, First_Counter => Interfaces.Unsigned_64'Last);
+      Initialize
+        (Ctx, Key, Initial => Fixed & BE64 (Interfaces.Unsigned_64'Last), Counter_Bytes => 8);
       File_Encrypt (Ctx, No_Bytes, Plain_F, Sealed_F, Result);
       Check ("Files: running out of nonces leaves no output",
              Result = Nonce_Failure and then not Can_Encrypt (Ctx)
@@ -331,7 +334,8 @@ procedure Test_GCM_Files is
          when Ada.IO_Exceptions.Name_Error => Raised := True;
       end;
       Check ("Files: a missing input raises Name_Error and uses no nonce",
-             Raised and then Next_Counter (Ctx) = 0 and then not Exists (Sealed_F & ".part"));
+             Raised and then Messages_Left (Ctx) = Interfaces.Unsigned_64'Last
+               and then not Exists (Sealed_F & ".part"));
    end Test_Errors;
 
 begin

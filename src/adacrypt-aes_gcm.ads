@@ -27,13 +27,15 @@
 --    Fixed => F            deterministic nonces (SP 800-38D, 8.2.1): the
 --                          4-byte fixed field F (unique per key and
 --                          sender) followed by a 64-bit counter.
+--    Initial => I,         counter nonces starting at I, of which the last
+--    Counter_Bytes => C    C bytes count (Adacrypt.Nonce_Counters).
 --    Random_Seed => S      random nonces (8.2.2) from a fast-key-erasure
 --                          generator seeded with S; at most 2**32 per key.
 --
---  What no interface can prevent: a counter that starts at zero again
---  after a restart repeats nonces under the same key. Save Next_Counter
---  and pass it as First_Counter, use a fresh key per session, or use
---  random nonces.
+--  What no interface can prevent: a counter in memory starts again after
+--  a restart and repeats nonces under the same key. Use a fresh key per
+--  run, random nonces, or a counter that is stored in non-volatile memory
+--  (Nonce_Counters.Persistent with AES_GCM.Generic_Context).
 --
 --  Related packages:
 --    AES_GCM.Generic_Context  contexts with nonce sources of your own
@@ -49,6 +51,7 @@
 
 with Interfaces;
 with Adacrypt.AES;
+with Adacrypt.Nonce_Counters;
 private with Adacrypt.Nonces;
 
 package Adacrypt.AES_GCM
@@ -87,32 +90,54 @@ is
    --  Unsigned_64'Last; 0 if Can_Encrypt is False.
    function Messages_Left (Ctx : Encrypt_Context) return Interfaces.Unsigned_64;
 
-   --  For counter nonces: the counter value of the next message. Save it
-   --  to continue with First_Counter after a restart. 0 for random nonces.
-   function Next_Counter (Ctx : Encrypt_Context) return Interfaces.Unsigned_64;
+   --  Counter nonces: Fixed followed by a 64-bit counter starting at 0.
+   procedure Initialize
+     (Ctx   : out Encrypt_Context;
+      Key   : AES.Key_128;
+      Fixed : Fixed_Field)
+   with Post => Can_Encrypt (Ctx);
 
-   --  Counter nonces: Fixed followed by the counter, which starts at
-   --  First_Counter.
+   procedure Initialize
+     (Ctx   : out Encrypt_Context;
+      Key   : AES.Key_192;
+      Fixed : Fixed_Field)
+   with Post => Can_Encrypt (Ctx);
+
+   procedure Initialize
+     (Ctx   : out Encrypt_Context;
+      Key   : AES.Key_256;
+      Fixed : Fixed_Field)
+   with Post => Can_Encrypt (Ctx);
+
+   --  Counter nonces starting at Initial, of which the last Counter_Bytes
+   --  bytes count (see Adacrypt.Nonce_Counters; All_Bytes for all 12).
+
    procedure Initialize
      (Ctx           : out Encrypt_Context;
       Key           : AES.Key_128;
-      Fixed         : Fixed_Field;
-      First_Counter : Interfaces.Unsigned_64 := 0)
-   with Post => Can_Encrypt (Ctx);
+      Initial       : Nonce;
+      Counter_Bytes : Natural)
+   with
+     Pre  => Counter_Bytes <= Nonce_Length,
+     Post => Can_Encrypt (Ctx);
 
    procedure Initialize
      (Ctx           : out Encrypt_Context;
       Key           : AES.Key_192;
-      Fixed         : Fixed_Field;
-      First_Counter : Interfaces.Unsigned_64 := 0)
-   with Post => Can_Encrypt (Ctx);
+      Initial       : Nonce;
+      Counter_Bytes : Natural)
+   with
+     Pre  => Counter_Bytes <= Nonce_Length,
+     Post => Can_Encrypt (Ctx);
 
    procedure Initialize
      (Ctx           : out Encrypt_Context;
       Key           : AES.Key_256;
-      Fixed         : Fixed_Field;
-      First_Counter : Interfaces.Unsigned_64 := 0)
-   with Post => Can_Encrypt (Ctx);
+      Initial       : Nonce;
+      Counter_Bytes : Natural)
+   with
+     Pre  => Counter_Bytes <= Nonce_Length,
+     Post => Can_Encrypt (Ctx);
 
    --  Random nonces from a generator seeded with Random_Seed, 32 bytes of
    --  real entropy (for example from Adacrypt.Random.Entropy).
@@ -198,24 +223,21 @@ private
    type Encrypt_Context is limited record
       Schedule : AES.Key_Schedule;
       Kind     : Source_Kind := No_Source;
-      Counter  : Nonces.Counter_Source;
+      Counter  : Nonce_Counters.Nonce_Counter (Nonce_Length);
       Random   : Nonces.Random_Source;
    end record;
 
    function Can_Encrypt (Ctx : Encrypt_Context) return Boolean is
      (case Ctx.Kind is
         when No_Source => False,
-        when Counter   => Nonces.Can_Next (Ctx.Counter),
+        when Counter   => Nonce_Counters.Can_Next (Ctx.Counter),
         when Random    => Nonces.Can_Next (Ctx.Random));
 
    function Messages_Left (Ctx : Encrypt_Context) return Interfaces.Unsigned_64 is
      (case Ctx.Kind is
         when No_Source => 0,
-        when Counter   => Nonces.Remaining (Ctx.Counter),
+        when Counter   => Nonce_Counters.Remaining (Ctx.Counter),
         when Random    => Nonces.Remaining (Ctx.Random));
-
-   function Next_Counter (Ctx : Encrypt_Context) return Interfaces.Unsigned_64 is
-     (if Ctx.Kind = Counter then Nonces.Next_Counter (Ctx.Counter) else 0);
 
    --  Takes the next nonce from the context's source. For Encrypt and for
    --  the child packages (AES_GCM.Files).

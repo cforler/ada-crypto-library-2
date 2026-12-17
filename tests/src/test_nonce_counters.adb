@@ -1,0 +1,270 @@
+--  Ada Crypto Library 2.0 -- tests of the nonce counters
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  Nonce_Counter: sequences, carries, the fixed part, exhaustion and
+--  Remaining. Nonce_Counters.Persistent: a simulated flash memory checks
+--  that restarts never repeat a nonce, that damaged or unreadable states
+--  are refused, and that a failed write stops the counter; finally a
+--  persistent counter drives an AES-GCM context.
+
+with Interfaces;                       use Interfaces;
+
+with Adacrypt;                         use Adacrypt;
+with Adacrypt.AES;
+with Adacrypt.AES_GCM;
+with Adacrypt.AES_GCM.Generic_Context;
+with Adacrypt.Nonce_Counters;          use Adacrypt.Nonce_Counters;
+with Adacrypt.Nonce_Counters.Persistent;
+with Test_Support;                     use Test_Support;
+
+procedure Test_Nonce_Counters is
+
+   ------------------
+   -- Flash memory --
+   ------------------
+
+   --  A simulated non-volatile memory for one state of a 12-byte counter.
+   Flash        : Byte_Array (1 .. State_Length (12)) := [others => 16#FF#];
+   Flash_Used   : Boolean := False;
+   Flash_Broken : Boolean := False;  --  reads fail
+   Write_Fails  : Boolean := False;  --  writes fail
+   Writes       : Natural := 0;
+
+   procedure Flash_Write (State : Byte_Array; Success : out Boolean);
+   procedure Flash_Read (State : out Byte_Array; Status : out Read_Status);
+
+   procedure Flash_Write (State : Byte_Array; Success : out Boolean) is
+   begin
+      Success := not Write_Fails;
+      if Success then
+         Flash      := State;
+         Flash_Used := True;
+         Writes     := Writes + 1;
+      end if;
+   end Flash_Write;
+
+   procedure Flash_Read (State : out Byte_Array; Status : out Read_Status) is
+   begin
+      State := Flash;
+      Status := (if Flash_Broken then Read_Failure
+                 elsif Flash_Used then Found
+                 else Not_Found);
+   end Flash_Read;
+
+   package Stored is new Adacrypt.Nonce_Counters.Persistent (Flash_Write, Flash_Read);
+
+   procedure Reset_Flash;
+
+   procedure Reset_Flash is
+   begin
+      Flash        := [others => 16#FF#];
+      Flash_Used   := False;
+      Flash_Broken := False;
+      Write_Fails  := False;
+      Writes       := 0;
+   end Reset_Flash;
+
+   function BE64 (X : Unsigned_64) return Byte_Array is
+     [for I in 0 .. 7 => Byte (Shift_Right (X, 56 - 8 * I) and 16#FF#)];
+
+   Device : constant Byte_Array (1 .. 4) := [16#D0#, 16#0D#, 0, 1];
+
+   procedure Test_Counter;
+   procedure Test_Persistent;
+   procedure Test_With_GCM;
+
+   ------------------
+   -- Test_Counter --
+   ------------------
+
+   procedure Test_Counter is
+      N12   : Nonce_Counter (12);
+      N16   : Nonce_Counter (16);
+      N2    : Nonce_Counter (4);
+      Big   : Nonce_Counter (16);
+      X12   : Byte_Array (1 .. 12);
+      X16   : Byte_Array (1 .. 16);
+      X4    : Byte_Array (1 .. 4);
+   begin
+      Initialize (N16);
+      Next (N16, X16);
+      Check ("Counter: default start is all zeros", (for all B of X16 => B = 0));
+      Next (N16, X16);
+      Check ("Counter: second nonce is 1", X16 (16) = 1 and then X16 (15) = 0);
+
+      Initialize (N12, Initial => Device & BE64 (16#FF#), Counter_Bytes => 8);
+      Next (N12, X12);
+      Next (N12, X12);
+      Check ("Counter: carry across bytes", X12 = Device & BE64 (16#100#));
+      Check ("Counter: Remaining of an 8-byte counter",
+             Remaining (N12) = Unsigned_64'Last - 16#101# + 1);
+
+      --  Two counters side by side are independent.
+      Initialize (N16);
+      Next (N16, X16);
+      Check ("Counter: counters are independent", X16 (16) = 0 and then Can_Next (N12));
+
+      --  A 2-byte counter part: 16#FFFE# and 16#FFFF# are left, then it
+      --  stops instead of carrying into the fixed part.
+      Initialize (N2, Initial => [16#AB#, 16#CD#, 16#FF#, 16#FE#], Counter_Bytes => 2);
+      Check ("Counter: Remaining of a 2-byte counter", Remaining (N2) = 2);
+      Next (N2, X4);
+      Next (N2, X4);
+      Check ("Counter: last value delivered", X4 = [16#AB#, 16#CD#, 16#FF#, 16#FF#]);
+      Check ("Counter: exhausted instead of carrying into the fixed part",
+             not Can_Next (N2) and then Remaining (N2) = 0);
+
+      --  The whole 4 bytes count: no fixed part.
+      Initialize (N2, Initial => [16#FF#, 16#FF#, 16#FF#, 16#FF#]);
+      Next (N2, X4);
+      Check ("Counter: all bytes count, exhausted after the largest value",
+             X4 = [16#FF#, 16#FF#, 16#FF#, 16#FF#] and then not Can_Next (N2));
+
+      --  More than 8 counting bytes: saturated, except near the end.
+      Initialize (Big);
+      Check ("Counter: 16-byte counter is saturated", Remaining (Big) = Unsigned_64'Last);
+      Initialize (Big, Initial => [1 .. 8 => 16#FF#] & BE64 (Unsigned_64'Last - 4));
+      Check ("Counter: 16-byte counter near its end", Remaining (Big) = 5);
+
+      Wipe (N12);
+      Check ("Counter: no nonces after Wipe", not Can_Next (N12) and then Remaining (N12) = 0);
+   end Test_Counter;
+
+   ---------------------
+   -- Test_Persistent --
+   ---------------------
+
+   procedure Test_Persistent is
+      N      : Stored.Persistent_Counter (12);
+      X      : Byte_Array (1 .. 12);
+      Result : Stored.Start_Result;
+      Raised : Boolean;
+      use type Stored.Start_Result;
+   begin
+      --  First start: nothing stored yet.
+      Reset_Flash;
+      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
+                    Result => Result);
+      Check ("Persistent: first start", Result = Stored.Success and then Stored.Can_Next (N));
+      Check ("Persistent: the first block is stored before any nonce",
+             Writes = 1 and then Flash (8 .. 19) = Device & BE64 (10));
+
+      for I in 0 .. 9 loop
+         Stored.Next (N, X);
+      end loop;
+      Check ("Persistent: one write per block", Writes = 1 and then X = Device & BE64 (9));
+      Stored.Next (N, X);
+      Check ("Persistent: the next block is stored when it starts",
+             Writes = 2 and then X = Device & BE64 (10)
+               and then Flash (8 .. 19) = Device & BE64 (20));
+
+      --  Crash and restart in the middle of the second block: the counter
+      --  continues after the reserved block, never below.
+      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
+                    Result => Result);
+      Stored.Next (N, X);
+      Check ("Persistent: after a restart the counter continues after the block",
+             Result = Stored.Success and then X = Device & BE64 (20)
+               and then Flash (8 .. 19) = Device & BE64 (30));
+
+      --  A damaged state is refused.
+      Flash (10) := Flash (10) xor 1;
+      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
+                    Result => Result);
+      Check ("Persistent: a damaged state is refused",
+             Result = Stored.Damaged_State and then not Stored.Can_Next (N));
+
+      --  A failing read is refused.
+      Flash (10)   := Flash (10) xor 1;
+      Flash_Broken := True;
+      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
+                    Result => Result);
+      Check ("Persistent: a failing read is refused",
+             Result = Stored.Read_Failure and then not Stored.Can_Next (N));
+
+      --  A failing write at the start.
+      Reset_Flash;
+      Write_Fails := True;
+      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
+                    Result => Result);
+      Check ("Persistent: a failing write at the start is refused",
+             Result = Stored.Storage_Failure and then not Stored.Can_Next (N));
+
+      --  A failing write at a block boundary stops the counter.
+      Reset_Flash;
+      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 2,
+                    Result => Result);
+      Stored.Next (N, X);
+      Stored.Next (N, X);
+      Write_Fails := True;
+      Raised := False;
+      begin
+         Stored.Next (N, X);
+      exception
+         when Nonce_Storage_Error => Raised := True;
+      end;
+      Check ("Persistent: a failing write raises Nonce_Storage_Error", Raised);
+
+      --  A block that reaches past the end of the counter stores a used-up
+      --  counter; after a restart no nonce is delivered.
+      Reset_Flash;
+      Stored.Start (N, Initial => Device & BE64 (Unsigned_64'Last - 1), Counter_Bytes => 8,
+                    Block => 10, Result => Result);
+      Stored.Next (N, X);
+      Stored.Next (N, X);
+      Check ("Persistent: the last two nonces", X = Device & BE64 (Unsigned_64'Last)
+               and then not Stored.Can_Next (N));
+      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
+                    Result => Result);
+      Check ("Persistent: a stored used-up counter stays used up",
+             Result = Stored.Success and then not Stored.Can_Next (N));
+
+      Stored.Wipe (N);
+      Check ("Persistent: no nonces after Wipe", not Stored.Can_Next (N));
+   end Test_Persistent;
+
+   -------------------
+   -- Test_With_GCM --
+   -------------------
+
+   GCM_Counter : Stored.Persistent_Counter (12);
+
+   function GCM_Can_Next return Boolean is (Stored.Can_Next (GCM_Counter));
+
+   procedure GCM_Next (N : out AES_GCM.Nonce);
+
+   procedure GCM_Next (N : out AES_GCM.Nonce) is
+   begin
+      Stored.Next (GCM_Counter, N);
+   end GCM_Next;
+
+   package Stored_GCM is new AES_GCM.Generic_Context (GCM_Can_Next, GCM_Next);
+
+   procedure Test_With_GCM is
+      Key     : constant AES.Key_128 := [others => 7];
+      Message : constant Byte_Array (1 .. 3) := [1, 2, 3];
+      Ctx     : Stored_GCM.Context;
+      Dec     : AES_GCM.Decrypt_Context;
+      C       : Byte_Array (1 .. Message'Length + AES_GCM.Overhead);
+      M       : Byte_Array (Message'Range);
+      Ok      : Boolean;
+      Result  : Stored.Start_Result;
+      use type Stored.Start_Result;
+   begin
+      Reset_Flash;
+      Stored.Start (GCM_Counter, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 100,
+                    Result => Result);
+      Stored_GCM.Initialize (Ctx, Key);
+      Stored_GCM.Encrypt (Ctx, No_Bytes, Message, C);
+      AES_GCM.Initialize (Dec, Key);
+      AES_GCM.Decrypt (Dec, No_Bytes, C, M, Ok);
+      Check ("Persistent with AES-GCM: nonce from the stored counter, round trip",
+             Result = Stored.Success and then C (1 .. 12) = Device & BE64 (0)
+               and then Ok and then M = Message and then Writes = 1);
+   end Test_With_GCM;
+
+begin
+   Test_Counter;
+   Test_Persistent;
+   Test_With_GCM;
+end Test_Nonce_Counters;

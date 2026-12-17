@@ -1,16 +1,12 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 --
---  Nonce sources inside the encryption contexts (AES_GCM.Encrypt_Context).
---  A private package: callers never handle nonce sources themselves.
+--  The random nonce source inside the encryption contexts
+--  (AES_GCM.Encrypt_Context): random nonces (NIST SP 800-38D, Section
+--  8.2.2) from a fast-key-erasure generator, at most Max_Random_Nonces per
+--  source. Counter nonces come from the public Adacrypt.Nonce_Counters.
 --
---    Counter_Source   deterministic nonces (NIST SP 800-38D, Section
---                     8.2.1): a 4-byte fixed field followed by an 8-byte
---                     counter, most significant byte first.
---    Random_Source    random nonces (Section 8.2.2) from a fast-key-erasure
---                     generator, at most Max_Random_Nonces per source.
---
---  Next has the precondition Can_Next, so a source never fails while it
+--  Next has the precondition Can_Next, so the source never fails while it
 --  is in use; the contexts turn Can_Next into their Can_Encrypt.
 
 with Interfaces;
@@ -24,33 +20,6 @@ is
    use type Interfaces.Unsigned_64;
 
    subtype Nonce_96 is Byte_Array (0 .. 11);
-   subtype Fixed_Field is Byte_Array (0 .. 3);
-
-   --------------------
-   -- Counter_Source --
-   --------------------
-
-   type Counter_Source is limited private;
-
-   function Can_Next (Src : Counter_Source) return Boolean;
-
-   --  The counter value of the next nonce.
-   function Next_Counter (Src : Counter_Source) return Interfaces.Unsigned_64;
-
-   --  Nonces left, saturated at Unsigned_64'Last.
-   function Remaining (Src : Counter_Source) return Interfaces.Unsigned_64;
-
-   procedure Initialize
-     (Src           : out Counter_Source;
-      Fixed         : Fixed_Field;
-      First_Counter : Interfaces.Unsigned_64)
-   with Post => Can_Next (Src) and then Next_Counter (Src) = First_Counter;
-
-   procedure Next (Src : in out Counter_Source; N : out Nonce_96)
-   with Pre => Can_Next (Src);
-
-   procedure Wipe (Src : out Counter_Source)
-   with Post => not Can_Next (Src);
 
    -------------------
    -- Random_Source --
@@ -76,24 +45,6 @@ is
 private
 
    package RNG renames Adacrypt.Random.Fast_Key_Erasure.RNG_256;
-
-   type Counter_Source is limited record
-      Fixed       : Fixed_Field := [others => 0];
-      Counter     : Interfaces.Unsigned_64 := 0;  --  next counter value
-      Exhausted   : Boolean := False;             --  all values have been used
-      Initialized : Boolean := False;
-   end record;
-
-   function Can_Next (Src : Counter_Source) return Boolean is
-     (Src.Initialized and then not Src.Exhausted);
-
-   function Next_Counter (Src : Counter_Source) return Interfaces.Unsigned_64 is
-     (Src.Counter);
-
-   function Remaining (Src : Counter_Source) return Interfaces.Unsigned_64 is
-     (if not Can_Next (Src) then 0
-      elsif Src.Counter = 0 then Interfaces.Unsigned_64'Last
-      else Interfaces.Unsigned_64'Last - Src.Counter + 1);
 
    type Random_Source is limited record
       Gen   : RNG.Generator;
