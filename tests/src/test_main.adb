@@ -11,7 +11,7 @@ with Test_AES_GCM;
 with Test_Base;
 with Test_CTR_DRBG;
 with Test_Fast_Key_Erasure;
-with Test_GCM_Sealer;
+with Test_GCM_Context;
 with Test_Support;
 
 procedure Test_Main is
@@ -21,7 +21,7 @@ begin
    Test_AES_GCM;
    Test_CTR_DRBG;
    Test_Fast_Key_Erasure;
-   Test_GCM_Sealer;
+   Test_GCM_Context;
 
    Ada.Text_IO.Put_Line
      ("Passed:" & Test_Support.Passed'Image & "   Failed:" & Test_Support.Failed'Image);

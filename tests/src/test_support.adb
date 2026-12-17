@@ -62,4 +62,18 @@ package body Test_Support is
       end case;
    end Initialize;
 
+   procedure Initialize
+     (Ctx : out Adacrypt.AES_GCM.Decrypt_Context;
+      Key : Adacrypt.Byte_Array)
+   is
+      use Adacrypt.AES;
+      use Adacrypt.AES_GCM;
+   begin
+      case Key'Length is
+         when 16     => Initialize (Ctx, Key_128 (Key));
+         when 24     => Initialize (Ctx, Key_192 (Key));
+         when others => Initialize (Ctx, Key_256 (Key));
+      end case;
+   end Initialize;
+
 end Test_Support;

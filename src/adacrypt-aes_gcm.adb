@@ -7,116 +7,131 @@ package body Adacrypt.AES_GCM
   with SPARK_Mode
 is
 
-   use Interfaces;
+   --  Draws the nonce; the key schedule has already been set.
+   procedure Draw_Nonce
+     (Ctx     : in out Encrypt_Context;
+      Source  : in out Nonces.Source'Class;
+      Success : out Boolean)
+   with Post => Ctx.Ready = Success;
 
-   function Next_Nonce (S : Sealer) return Nonce;
-   --  Fixed field followed by the counter, most significant byte first.
+   procedure Draw_Nonce
+     (Ctx     : in out Encrypt_Context;
+      Source  : in out Nonces.Source'Class;
+      Success : out Boolean)
+   is
+   begin
+      Nonces.Next (Source, Ctx.IV, Success);
+      Ctx.Ready := Success;
+      if not Success then
+         AES.Wipe (Ctx.Schedule);
+      end if;
+   end Draw_Nonce;
 
    ----------------
    -- Initialize --
    ----------------
 
-   procedure Initialize (S : out Sealer; Key : AES.Key_128; Fixed : Fixed_Field) is
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_128;
+      Source  : in out Nonces.Source'Class;
+      Success : out Boolean)
+   is
    begin
-      AES.Initialize (S.Schedule, Key);
-      S.Fixed       := Fixed;
-      S.Counter     := 0;
-      S.Exhausted   := False;
-      S.Initialized := True;
+      AES.Initialize (Ctx.Schedule, Key);
+      Ctx.IV    := [others => 0];
+      Ctx.Ready := False;
+      Draw_Nonce (Ctx, Source, Success);
    end Initialize;
 
-   procedure Initialize (S : out Sealer; Key : AES.Key_192; Fixed : Fixed_Field) is
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_192;
+      Source  : in out Nonces.Source'Class;
+      Success : out Boolean)
+   is
    begin
-      AES.Initialize (S.Schedule, Key);
-      S.Fixed       := Fixed;
-      S.Counter     := 0;
-      S.Exhausted   := False;
-      S.Initialized := True;
+      AES.Initialize (Ctx.Schedule, Key);
+      Ctx.IV    := [others => 0];
+      Ctx.Ready := False;
+      Draw_Nonce (Ctx, Source, Success);
    end Initialize;
 
-   procedure Initialize (S : out Sealer; Key : AES.Key_256; Fixed : Fixed_Field) is
+   procedure Initialize
+     (Ctx     : out Encrypt_Context;
+      Key     : AES.Key_256;
+      Source  : in out Nonces.Source'Class;
+      Success : out Boolean)
+   is
    begin
-      AES.Initialize (S.Schedule, Key);
-      S.Fixed       := Fixed;
-      S.Counter     := 0;
-      S.Exhausted   := False;
-      S.Initialized := True;
+      AES.Initialize (Ctx.Schedule, Key);
+      Ctx.IV    := [others => 0];
+      Ctx.Ready := False;
+      Draw_Nonce (Ctx, Source, Success);
    end Initialize;
-
-   ----------------
-   -- Next_Nonce --
-   ----------------
-
-   function Next_Nonce (S : Sealer) return Nonce is
-      IV : Nonce := [others => 0];
-   begin
-      IV (0 .. 3) := S.Fixed;
-      for I in 0 .. 7 loop
-         IV (4 + I) := Byte (Shift_Right (S.Counter, 56 - 8 * I) and 16#FF#);
-      end loop;
-      return IV;
-   end Next_Nonce;
 
    -------------
    -- Encrypt --
    -------------
 
    procedure Encrypt
-     (S               : in out Sealer;
+     (Ctx             : in out Encrypt_Context;
       Associated_Data : Byte_Array;
       Plaintext       : Byte_Array;
       Ciphertext      : out Byte_Array;
-      IV              : out Nonce;
-      Auth_Tag        : out Tag;
-      Result          : out Seal_Status)
+      Auth_Tag        : out Tag)
    is
    begin
-      Ciphertext := [others => 0];
-      IV         := [others => 0];
-      Auth_Tag   := [others => 0];
-
-      if not S.Initialized then
-         Result := Not_Initialized;
-         return;
-      elsif S.Exhausted then
-         Result := Nonces_Exhausted;
-         return;
+      --  Unreachable in proved callers (precondition); a guard against
+      --  nonce reuse when assertions are disabled.
+      if not Ctx.Ready then
+         raise Program_Error with "AES_GCM.Encrypt: context not ready";
       end if;
 
-      IV := Next_Nonce (S);
-
-      --  Advance the counter before encrypting, so that this nonce is
-      --  never handed out again.
-      if S.Counter = Unsigned_64'Last then
-         S.Exhausted := True;
-      else
-         S.Counter := S.Counter + 1;
-      end if;
-
-      Engine.Seal (S.Schedule, IV, Associated_Data, Plaintext, Ciphertext, Auth_Tag);
-      Result := Success;
+      Engine.Seal (Ctx.Schedule, Ctx.IV, Associated_Data, Plaintext, Ciphertext, Auth_Tag);
+      AES.Wipe (Ctx.Schedule);
+      Ctx.Ready := False;
    end Encrypt;
 
    ----------
    -- Wipe --
    ----------
 
-   procedure Wipe (S : in out Sealer) is
+   procedure Wipe (Ctx : in out Encrypt_Context) is
    begin
-      AES.Wipe (S.Schedule);
-      S.Fixed       := [others => 0];
-      S.Counter     := 0;
-      S.Exhausted   := False;
-      S.Initialized := False;
-      pragma Inspection_Point (S);
+      AES.Wipe (Ctx.Schedule);
+      Ctx.IV    := [others => 0];
+      Ctx.Ready := False;
    end Wipe;
+
+   ----------------
+   -- Initialize --
+   ----------------
+
+   procedure Initialize (Ctx : out Decrypt_Context; Key : AES.Key_128) is
+   begin
+      AES.Initialize (Ctx.Schedule, Key);
+      Ctx.Initialized := True;
+   end Initialize;
+
+   procedure Initialize (Ctx : out Decrypt_Context; Key : AES.Key_192) is
+   begin
+      AES.Initialize (Ctx.Schedule, Key);
+      Ctx.Initialized := True;
+   end Initialize;
+
+   procedure Initialize (Ctx : out Decrypt_Context; Key : AES.Key_256) is
+   begin
+      AES.Initialize (Ctx.Schedule, Key);
+      Ctx.Initialized := True;
+   end Initialize;
 
    -------------
    -- Decrypt --
    -------------
 
    procedure Decrypt
-     (Schedule        : AES.Key_Schedule;
+     (Ctx             : Decrypt_Context;
       IV              : Nonce;
       Associated_Data : Byte_Array;
       Ciphertext      : Byte_Array;
@@ -125,8 +140,22 @@ is
       Success         : out Boolean)
    is
    begin
+      if not Ctx.Initialized then
+         raise Program_Error with "AES_GCM.Decrypt: context not initialized";
+      end if;
+
       Engine.Open
-        (Schedule, IV, Associated_Data, Ciphertext, Auth_Tag, Plaintext, Success);
+        (Ctx.Schedule, IV, Associated_Data, Ciphertext, Auth_Tag, Plaintext, Success);
    end Decrypt;
+
+   ----------
+   -- Wipe --
+   ----------
+
+   procedure Wipe (Ctx : in out Decrypt_Context) is
+   begin
+      AES.Wipe (Ctx.Schedule);
+      Ctx.Initialized := False;
+   end Wipe;
 
 end Adacrypt.AES_GCM;

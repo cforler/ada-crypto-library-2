@@ -1,7 +1,6 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
-with Interfaces;
 with Adacrypt.Constant_Time;
 
 package body Adacrypt.AES_GCM.Engine
@@ -12,14 +11,6 @@ is
 
    subtype Block is AES.Block;
 
-   --  An element of GF(2^128) in the bit order of SP 800-38D:
-   --  bit 0 of the field element is the most significant bit of Hi.
-   type Element is record
-      Hi, Lo : Unsigned_64;
-   end record;
-
-   Zero : constant Element := (Hi => 0, Lo => 0);
-
    function To_Element (B : Block) return Element;
    function To_Block (X : Element) return Block;
    function "xor" (Left, Right : Element) return Element;
@@ -29,24 +20,18 @@ is
    with Pre => Data'Length <= Max_Length;
    --  Absorbs Data, padded with zeros to a multiple of 16 bytes, into Y.
 
-   procedure Compute_Tag
-     (Schedule        : AES.Key_Schedule;
-      IV              : Nonce;
-      Associated_Data : Byte_Array;
-      Ciphertext      : Byte_Array;
-      Auth_Tag        : out Tag)
-   with Pre => Associated_Data'Length <= Max_Length
-                 and then Ciphertext'Length <= Max_Length;
+   function Counter_Block (IV : Nonce; Counter : Unsigned_32) return Block;
 
-   procedure Apply_Keystream
+   --  The keystream block for the 16-byte block of text that starts at
+   --  byte Offset: AES_K (IV || Offset / 16 + 2), SP 800-38D GCTR on
+   --  inc32 (J0). Offset < Max_Stream_Length keeps the counter from
+   --  wrapping.
+   procedure Keystream
      (Schedule : AES.Key_Schedule;
       IV       : Nonce;
-      Input    : Byte_Array;
-      Output   : out Byte_Array)
-   with Pre => Input'Length <= Max_Length and then Output'Length = Input'Length;
-   --  CTR mode with the counter starting at 2 (SP 800-38D, GCTR on inc32 (J0)).
-
-   function Counter_Block (IV : Nonce; Counter : Unsigned_32) return Block;
+      Offset   : Unsigned_64;
+      Stream   : out Block)
+   with Pre => Offset < Max_Stream_Length;
 
    ----------------
    -- To_Element --
@@ -148,72 +133,99 @@ is
       Byte (Shift_Right (Counter, 8) and 16#FF#),
       Byte (Counter and 16#FF#)];
 
-   -----------------
-   -- Compute_Tag --
-   -----------------
+   ---------------
+   -- Keystream --
+   ---------------
 
-   procedure Compute_Tag
-     (Schedule        : AES.Key_Schedule;
-      IV              : Nonce;
-      Associated_Data : Byte_Array;
-      Ciphertext      : Byte_Array;
-      Auth_Tag        : out Tag)
-   is
-      H_Block, Mask : Block;
-      H             : Element;
-      Y             : Element := Zero;
-      Lengths       : Element;
-   begin
-      AES.Encrypt_Block (Schedule, [others => 0], H_Block);
-      H := To_Element (H_Block);
-
-      GHASH_Update (Y, H, Associated_Data);
-      GHASH_Update (Y, H, Ciphertext);
-
-      --  Bit lengths of the associated data and the ciphertext.
-      Lengths := (Hi => Unsigned_64 (Associated_Data'Length) * 8,
-                  Lo => Unsigned_64 (Ciphertext'Length) * 8);
-      Y := Multiply (Y xor Lengths, H);
-
-      AES.Encrypt_Block (Schedule, Counter_Block (IV, 1), Mask);
-      Auth_Tag := To_Block (Y xor To_Element (Mask));
-
-      pragma Warnings (GNATprove, Off, "unused assignment",
-                       Reason => "zeroization of the hash key and state");
-      H_Block := [others => 0];
-      H       := Zero;
-      Y       := Zero;
-      pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (H_Block, H, Y);
-   end Compute_Tag;
-
-   ---------------------
-   -- Apply_Keystream --
-   ---------------------
-
-   procedure Apply_Keystream
+   procedure Keystream
      (Schedule : AES.Key_Schedule;
       IV       : Nonce;
-      Input    : Byte_Array;
-      Output   : out Byte_Array)
+      Offset   : Unsigned_64;
+      Stream   : out Block)
    is
-      Blocks  : constant Natural := Input'Length / 16;
-      Rest    : constant Natural := Input'Length mod 16;
-      Stream  : Block;
-      Base_In, Base_Out : Natural;
+   begin
+      AES.Encrypt_Block
+        (Schedule, Counter_Block (IV, Unsigned_32 (Offset / 16) + 2), Stream);
+   end Keystream;
+
+   -----------
+   -- Start --
+   -----------
+
+   procedure Start (St : out State; Schedule : AES.Key_Schedule; IV : Nonce) is
+      H_Block : Block;
+   begin
+      AES.Encrypt_Block (Schedule, [others => 0], H_Block);
+      St := (IV       => IV,
+             H        => To_Element (H_Block),
+             Y        => Zero,
+             AAD_Len  => 0,
+             Text_Len => 0,
+             AAD_Done => False);
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of the hash key");
+      H_Block := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (H_Block);
+   end Start;
+
+   ------------
+   -- Absorb --
+   ------------
+
+   procedure Absorb (St : in out State; Data : Byte_Array) is
+   begin
+      GHASH_Update (St.Y, St.H, Data);
+      St.AAD_Len := St.AAD_Len + Data'Length;
+   end Absorb;
+
+   -----------------
+   -- Absorb_Last --
+   -----------------
+
+   procedure Absorb_Last (St : in out State; Data : Byte_Array) is
+   begin
+      GHASH_Update (St.Y, St.H, Data);
+      St.AAD_Len  := St.AAD_Len + Data'Length;
+      St.AAD_Done := True;
+   end Absorb_Last;
+
+   ------------
+   -- Update --
+   ------------
+
+   procedure Update
+     (St       : in out State;
+      Schedule : AES.Key_Schedule;
+      Input    : Byte_Array;
+      Output   : out Byte_Array;
+      Mode     : Direction)
+   is
+      Blocks   : constant Natural := Input'Length / 16;
+      Text_Old : constant Unsigned_64 := St.Text_Len with Ghost;
+      Stream   : Block;
+      C        : Block;
    begin
       Output := [others => 0];
 
-      for N in 0 .. Blocks loop
-         exit when N = Blocks and then Rest = 0;
+      for N in 0 .. Blocks - 1 loop
+         pragma Loop_Invariant (St.AAD_Done);
+         pragma Loop_Invariant (St.Text_Len = Text_Old + 16 * Unsigned_64 (N));
 
-         AES.Encrypt_Block (Schedule, Counter_Block (IV, Unsigned_32 (N) + 2), Stream);
-         Base_In  := Input'First + 16 * N;
-         Base_Out := Output'First + 16 * N;
-
-         for I in 0 .. (if N < Blocks then 15 else Rest - 1) loop
-            Output (Base_Out + I) := Input (Base_In + I) xor Stream (I);
+         Keystream (Schedule, St.IV, St.Text_Len, Stream);
+         for I in 0 .. 15 loop
+            Output (Output'First + 16 * N + I) := Input (Input'First + 16 * N + I) xor Stream (I);
          end loop;
+
+         if Mode = Encrypting then
+            C := Output (Output'First + 16 * N .. Output'First + 16 * N + 15);
+         else
+            C := Input (Input'First + 16 * N .. Input'First + 16 * N + 15);
+         end if;
+
+         St.Y        := Multiply (St.Y xor To_Element (C), St.H);
+         St.Text_Len := St.Text_Len + 16;
       end loop;
 
       pragma Warnings (GNATprove, Off, "unused assignment",
@@ -221,7 +233,58 @@ is
       Stream := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (Stream);
-   end Apply_Keystream;
+   end Update;
+
+   ------------
+   -- Finish --
+   ------------
+
+   procedure Finish
+     (St       : in out State;
+      Schedule : AES.Key_Schedule;
+      Input    : Byte_Array;
+      Output   : out Byte_Array;
+      Mode     : Direction;
+      Auth_Tag : out Tag)
+   is
+      Full   : constant Natural := Input'Length - Input'Length mod 16;
+      Rest   : constant Natural := Input'Length mod 16;
+      Stream : Block;
+      C      : Block := [others => 0];
+      Mask   : Block;
+   begin
+      Output := [others => 0];
+
+      Update (St, Schedule,
+              Input (Input'First .. Input'First + (Full - 1)),
+              Output (Output'First .. Output'First + (Full - 1)),
+              Mode);
+
+      if Rest > 0 then
+         Keystream (Schedule, St.IV, St.Text_Len, Stream);
+         for I in 0 .. Rest - 1 loop
+            Output (Output'First + Full + I) := Input (Input'First + Full + I) xor Stream (I);
+            C (I) := (if Mode = Encrypting then Output (Output'First + Full + I)
+                      else Input (Input'First + Full + I));
+         end loop;
+         St.Y        := Multiply (St.Y xor To_Element (C), St.H);
+         St.Text_Len := St.Text_Len + Unsigned_64 (Rest);
+      end if;
+
+      --  Bit lengths of the associated data and the ciphertext.
+      St.Y := Multiply (St.Y xor (Hi => St.AAD_Len * 8, Lo => St.Text_Len * 8), St.H);
+
+      AES.Encrypt_Block (Schedule, Counter_Block (St.IV, 1), Mask);
+      Auth_Tag := To_Block (St.Y xor To_Element (Mask));
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of the keystream and hash state");
+      St     := (others => <>);
+      Stream := [others => 0];
+      C      := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (St, Stream, C);
+   end Finish;
 
    ----------
    -- Seal --
@@ -235,9 +298,14 @@ is
       Ciphertext      : out Byte_Array;
       Auth_Tag        : out Tag)
    is
+      St : State;
    begin
-      Apply_Keystream (Schedule, IV, Plaintext, Ciphertext);
-      Compute_Tag (Schedule, IV, Associated_Data, Ciphertext, Auth_Tag);
+      Start (St, Schedule, IV);
+      Absorb_Last (St, Associated_Data);
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "Finish clears the state");
+      Finish (St, Schedule, Plaintext, Ciphertext, Encrypting, Auth_Tag);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
    end Seal;
 
    ----------
@@ -253,15 +321,19 @@ is
       Plaintext       : out Byte_Array;
       Success         : out Boolean)
    is
+      St       : State;
       Expected : Tag;
    begin
-      --  Verify first; release no plaintext if the tag does not match.
-      Compute_Tag (Schedule, IV, Associated_Data, Ciphertext, Expected);
+      Start (St, Schedule, IV);
+      Absorb_Last (St, Associated_Data);
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "Finish clears the state");
+      Finish (St, Schedule, Ciphertext, Plaintext, Decrypting, Expected);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
       Success := Constant_Time.Equal (Expected, Auth_Tag);
 
-      if Success then
-         Apply_Keystream (Schedule, IV, Ciphertext, Plaintext);
-      else
+      --  Release no plaintext if the tag does not match.
+      if not Success then
          Plaintext := [others => 0];
       end if;
    end Open;
