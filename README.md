@@ -24,18 +24,20 @@ interoperate with other systems, and that are not covered by
 
 ## Status
 
-| Package                             | Purpose                                    | SPARK status                                             |
-|-------------------------------------|--------------------------------------------|----------------------------------------------------------|
-| `Adacrypt`                          | Byte types                                 | in SPARK                                                 |
-| `Adacrypt.Constant_Time`            | Constant-time comparison                   | no runtime errors, functional contract proved            |
-| `Adacrypt.Memory`                   | Zeroization                                | no runtime errors, postcondition proved                  |
-| `Adacrypt.Random`                   | Platform entropy source                    | spec in SPARK; Linux body not in SPARK                   |
-| `Adacrypt.AES`                      | AES-128/192/256, encryption only           | no runtime errors proved                                 |
-| `Adacrypt.AES_GCM`                  | AES-GCM, 96-bit nonce, 128-bit tag         | no runtime errors proved; zeros on failed Decrypt proved |
-| `Adacrypt.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved        |
-| `Adacrypt.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved        |
-| `Adacrypt.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved        |
-| `Adacrypt.AES_Core`                 | Internal: bitsliced AES rounds             | no runtime errors proved                                 |
+| Package                             | Purpose                                    | SPARK status                                      |
+|-------------------------------------|--------------------------------------------|---------------------------------------------------|
+| `Adacrypt`                          | Byte types                                 | in SPARK                                          |
+| `Adacrypt.Constant_Time`            | Constant-time comparison                   | no runtime errors, functional contract proved     |
+| `Adacrypt.Memory`                   | Zeroization                                | no runtime errors, postcondition proved           |
+| `Adacrypt.Random`                   | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
+| `Adacrypt.AES`                      | AES-128/192/256, encryption only           | no runtime errors proved                          |
+| `Adacrypt.AES_GCM`                  | AES-GCM: Sealer (counter nonces), Decrypt  | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES_GCM.Random_Sealer`    | AES-GCM with random nonces (generic)       | no runtime errors proved (RNG_256 instance)       |
+| `Adacrypt.AES_GCM.Explicit_Nonce`   | AES-GCM with a caller-chosen nonce         | no runtime errors proved                          |
+| `Adacrypt.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES_Core`                 | Internal: bitsliced AES rounds             | no runtime errors proved                          |
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
 FIPS 197 for all 256 inputs, 197 AES-GCM vectors from Project Wycheproof,
@@ -44,24 +46,37 @@ fast-key-erasure generator. Functional correctness is not yet proved.
 
 ### Using AES-GCM
 
+When encrypting, the library chooses the nonce, so a nonce cannot be
+reused by mistake. `AES_GCM.Sealer` uses deterministic nonces (a 4-byte
+fixed field plus a counter, SP 800-38D 8.2.1); `AES_GCM.Random_Sealer`
+uses random nonces from a generator (SP 800-38D 8.2.2). Only
+`AES_GCM.Explicit_Nonce` accepts a nonce from the caller, for protocols
+that define it themselves.
+
 ```ada
 with Adacrypt;          use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 
 procedure Example is
-   Key      : constant AES.Key_256 := [others => 16#42#];  --  use a random key
-   IV       : constant AES_GCM.Nonce := [others => 0];  --  never reuse with the same key
-   Message  : constant Byte_Array (1 .. 5) := [72, 101, 108, 108, 111];
-   Schedule : AES.Key_Schedule;
-   Sealed   : Byte_Array (Message'Range);
-   Tag      : AES_GCM.Tag;
+   Key     : constant AES.Key_256 := [others => 16#42#];  --  use a random key
+   Device  : constant AES_GCM.Fixed_Field := [0, 0, 0, 1];  --  unique per sealer
+   Message : constant Byte_Array (1 .. 5) := [72, 101, 108, 108, 111];
+   Sealer  : AES_GCM.Sealer;
+   Sealed  : Byte_Array (Message'Range);
+   IV      : AES_GCM.Nonce;  --  chosen by the sealer; send it along
+   Tag     : AES_GCM.Tag;
+   Result  : AES_GCM.Seal_Status;
 begin
-   AES.Initialize (Schedule, Key);
-   AES_GCM.Encrypt (Schedule, IV, [], Message, Sealed, Tag);
-   AES.Wipe (Schedule);
+   AES_GCM.Initialize (Sealer, Key, Device);
+   AES_GCM.Encrypt (Sealer, No_Bytes, Message, Sealed, IV, Tag, Result);
+   AES_GCM.Wipe (Sealer);
 end Example;
 ```
+
+A sealer cannot stop the same key and fixed field from being used again
+after a restart: use a fresh key per session, a distinct fixed field per
+sealer, or random nonces from a properly seeded generator.
 
 ### Random numbers
 
