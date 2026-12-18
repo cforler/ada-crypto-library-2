@@ -29,13 +29,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y valgrind
 
       - name: Test (variant 64)
-        run: make test
+        run: make ARCH=64 test
 
       - name: Constant time in the binary (variant 64)
-        run: make ct-check
+        run: make ARCH=64 ct-check
 
       - name: Prove (variant 64)
-        run: make prove
+        run: make ARCH=64 prove
 
       - name: Test (variant 32)
         run: make ARCH=32 test
@@ -94,7 +94,7 @@ jobs:
         run: make ARCH=32 coverage
 
       - name: Measure coverage (variant 64)
-        run: make coverage
+        run: make ARCH=64 coverage
 
       - name: Summary
         if: always()
