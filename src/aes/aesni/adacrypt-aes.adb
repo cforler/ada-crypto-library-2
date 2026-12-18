@@ -1,0 +1,199 @@
+--  Ada Crypto Library 2.0
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  AES on the AES instructions of x86-64 (variant "aesni"). The key
+--  schedule is the software one of AES_Core; the rounds are AESENC and
+--  AESENCLAST, whose time does not depend on their operands. Not in
+--  SPARK: the instructions are compiler intrinsics. Tested against the
+--  same vectors as the bitsliced body (FIPS 197, Wycheproof, CAVP, ACVP).
+
+with Ada.Unchecked_Conversion;
+with Interfaces;
+
+with Adacrypt.AES_Core;
+
+package body Adacrypt.AES
+  with SPARK_Mode => Off
+is
+
+   use Interfaces;
+
+   --  A 128-bit vector register as GCC's intrinsics take it.
+   type V2DI is array (1 .. 2) of Integer_64 with Alignment => 16;
+   pragma Machine_Attribute (V2DI, "vector_type");
+   pragma Machine_Attribute (V2DI, "may_alias");
+
+   function AESENC (State, Round_Key : V2DI) return V2DI;
+   pragma Import (Intrinsic, AESENC, "__builtin_ia32_aesenc128");
+
+   function AESENCLAST (State, Round_Key : V2DI) return V2DI;
+   pragma Import (Intrinsic, AESENCLAST, "__builtin_ia32_aesenclast128");
+
+   function To_V2DI is new Ada.Unchecked_Conversion (Block, V2DI);
+   function To_Block is new Ada.Unchecked_Conversion (V2DI, Block);
+   function Key_V2DI is new Ada.Unchecked_Conversion (Arch.Round_Key, V2DI);
+   function To_Round_Key is new Ada.Unchecked_Conversion (Block, Arch.Round_Key);
+
+   function To_Halves is new Ada.Unchecked_Conversion (V2DI, Arch.Round_Key);
+   function From_Halves is new Ada.Unchecked_Conversion (Arch.Round_Key, V2DI);
+
+   --  XOR of two vectors, through their unsigned halves (compiles to PXOR).
+   function "xor" (Left, Right : V2DI) return V2DI is
+     (From_Halves ([To_Halves (Left) (0) xor To_Halves (Right) (0),
+                    To_Halves (Left) (1) xor To_Halves (Right) (1)]));
+
+   procedure Expand_Key (Schedule : out Key_Schedule; Key : Byte_Array)
+   with Pre => Key'Length = 16 or else Key'Length = 24 or else Key'Length = 32;
+
+   function Cipher (Schedule : Key_Schedule; Input : V2DI) return V2DI
+     with Inline;
+
+   ----------------
+   -- Expand_Key --
+   ----------------
+
+   procedure Expand_Key (Schedule : out Key_Schedule; Key : Byte_Array) is
+      Nr    : constant Round_Count := Key'Length / 4 + 6;
+      W     : AES_Core.Key_Words;
+      Bytes : Block;
+   begin
+      AES_Core.Expand_Words (Key, W);
+
+      Schedule.Rounds := Nr;
+      Schedule.Round_Keys := [others => [others => 0]];
+
+      for R in 0 .. Nr loop
+         for C in 0 .. 3 loop
+            for J in 0 .. 3 loop
+               Bytes (4 * C + J) := Byte (Shift_Right (W (4 * R + C), 8 * J) and 16#FF#);
+            end loop;
+         end loop;
+         Schedule.Round_Keys (R) := To_Round_Key (Bytes);
+      end loop;
+
+      W     := [others => 0];
+      Bytes := [others => 0];
+      pragma Inspection_Point (W, Bytes);
+   end Expand_Key;
+
+   ----------------
+   -- Initialize --
+   ----------------
+
+   procedure Initialize (Schedule : out Key_Schedule; Key : Key_128) is
+   begin
+      Expand_Key (Schedule, Byte_Array (Key));
+   end Initialize;
+
+   procedure Initialize (Schedule : out Key_Schedule; Key : Key_192) is
+   begin
+      Expand_Key (Schedule, Byte_Array (Key));
+   end Initialize;
+
+   procedure Initialize (Schedule : out Key_Schedule; Key : Key_256) is
+   begin
+      Expand_Key (Schedule, Byte_Array (Key));
+   end Initialize;
+
+   ------------
+   -- Cipher --
+   ------------
+
+   function Cipher (Schedule : Key_Schedule; Input : V2DI) return V2DI is
+      X : V2DI := Input xor Key_V2DI (Schedule.Round_Keys (0));
+   begin
+      for R in 1 .. Schedule.Rounds - 1 loop
+         X := AESENC (X, Key_V2DI (Schedule.Round_Keys (R)));
+      end loop;
+      return AESENCLAST (X, Key_V2DI (Schedule.Round_Keys (Schedule.Rounds)));
+   end Cipher;
+
+   -------------------
+   -- Encrypt_Block --
+   -------------------
+
+   procedure Encrypt_Block
+     (Schedule : Key_Schedule;
+      Input    : Block;
+      Output   : out Block)
+   is
+   begin
+      Output := To_Block (Cipher (Schedule, To_V2DI (Input)));
+   end Encrypt_Block;
+
+   --------------------
+   -- Encrypt_Blocks --
+   --------------------
+
+   --  Four independent blocks per round, so that the CPU can overlap the
+   --  latency of AESENC (several cycles) across them.
+
+   procedure Encrypt_Blocks (Schedule : Key_Schedule; Data : in out Byte_Array) is
+      Count  : constant Natural := Data'Length / 16;
+      Groups : constant Natural := Count / 4;
+      P      : Index := Data'First;
+      X0, X1, X2, X3, K : V2DI;
+   begin
+      for G in 1 .. Groups loop
+         K  := Key_V2DI (Schedule.Round_Keys (0));
+         X0 := To_V2DI (Data (P .. P + 15)) xor K;
+         X1 := To_V2DI (Data (P + 16 .. P + 31)) xor K;
+         X2 := To_V2DI (Data (P + 32 .. P + 47)) xor K;
+         X3 := To_V2DI (Data (P + 48 .. P + 63)) xor K;
+         for R in 1 .. Schedule.Rounds - 1 loop
+            K  := Key_V2DI (Schedule.Round_Keys (R));
+            X0 := AESENC (X0, K);
+            X1 := AESENC (X1, K);
+            X2 := AESENC (X2, K);
+            X3 := AESENC (X3, K);
+         end loop;
+         K := Key_V2DI (Schedule.Round_Keys (Schedule.Rounds));
+         Data (P .. P + 15)      := To_Block (AESENCLAST (X0, K));
+         Data (P + 16 .. P + 31) := To_Block (AESENCLAST (X1, K));
+         Data (P + 32 .. P + 47) := To_Block (AESENCLAST (X2, K));
+         Data (P + 48 .. P + 63) := To_Block (AESENCLAST (X3, K));
+         P := P + 64;
+      end loop;
+
+      for B in 1 .. Count - 4 * Groups loop
+         Data (P .. P + 15) := To_Block (Cipher (Schedule, To_V2DI (Data (P .. P + 15))));
+         P := P + 16;
+      end loop;
+
+      X0 := [0, 0];
+      X1 := [0, 0];
+      X2 := [0, 0];
+      X3 := [0, 0];
+      pragma Inspection_Point (X0, X1, X2, X3);
+   end Encrypt_Blocks;
+
+   ----------
+   -- Wipe --
+   ----------
+
+   procedure Wipe (Schedule : out Key_Schedule) is
+   begin
+      Schedule.Rounds     := 10;
+      Schedule.Round_Keys := [others => [others => 0]];
+      pragma Inspection_Point (Schedule);
+   end Wipe;
+
+   procedure Wipe (Key : out Key_128) is
+   begin
+      Key := [others => 0];
+      pragma Inspection_Point (Key);
+   end Wipe;
+
+   procedure Wipe (Key : out Key_192) is
+   begin
+      Key := [others => 0];
+      pragma Inspection_Point (Key);
+   end Wipe;
+
+   procedure Wipe (Key : out Key_256) is
+   begin
+      Key := [others => 0];
+      pragma Inspection_Point (Key);
+   end Wipe;
+
+end Adacrypt.AES;

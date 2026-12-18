@@ -26,28 +26,19 @@ is
 
    Lanes : constant := Arch.Lanes;
 
-   type Planes is array (0 .. 7) of Word;
+   subtype Planes is Arch.Planes;
 
    subtype Block is Byte_Array (0 .. 15);
 
-   --  The same block in every lane (for round keys), given as two
-   --  little-endian halves: bytes 0 .. 7 in Low, byte J in bits
-   --  8 * J .. 8 * J + 7; bytes 8 .. 15 likewise in High.
-   function Broadcast (Low, High : Interfaces.Unsigned_64) return Planes;
-
-   --  Block L of Input to lane L; lanes without a block are zero.
-   function Load (Input : Byte_Array) return Planes
-   with Pre => Input'Length mod 16 = 0 and then Input'Length in 16 .. 16 * Lanes;
-
-   --  Lane L to block L of Output.
-   procedure Store (Q : Planes; Output : out Byte_Array)
-   with Pre => Output'Length mod 16 = 0 and then Output'Length in 16 .. 16 * Lanes;
-
-   --  AES round functions on the bitsliced state.
    procedure Sub_Bytes (Q : in out Planes);
-   procedure Shift_Rows (Q : in out Planes);
-   procedure Mix_Columns (Q : in out Planes);
-   procedure Add_Round_Key (Q : in out Planes; Round_Key : Planes);
+
+   --  The expanded key of FIPS 197, Section 5.2, as 32-bit words: byte J
+   --  of a word is bits 8 * J .. 8 * J + 7. Words 0 .. 4 * (Nr + 1) - 1
+   --  are used, Nr = 10, 12 or 14 rounds.
+   type Key_Words is array (0 .. 59) of Interfaces.Unsigned_32;
+
+   procedure Expand_Words (Key : Byte_Array; W : out Key_Words)
+   with Pre => Key'Length = 16 or else Key'Length = 24 or else Key'Length = 32;
 
    --  The AES S-box applied to a single byte, computed with the same
    --  circuit as Sub_Bytes (used in tests).
@@ -57,5 +48,11 @@ is
    --  applied to the four bytes of a word at once, in a single pass of
    --  the circuit. Byte J of the word is bits 8 * J .. 8 * J + 7.
    function Sub_Word (Input : Interfaces.Unsigned_32) return Interfaces.Unsigned_32;
+
+private
+
+   --  Transposes the 8x8 bit matrix held in X (bit K of byte J moves to
+   --  bit J of byte K); its own inverse. Shared with the child Rounds.
+   function Transpose_8x8 (X : Interfaces.Unsigned_64) return Interfaces.Unsigned_64;
 
 end Adacrypt.AES_Core;
