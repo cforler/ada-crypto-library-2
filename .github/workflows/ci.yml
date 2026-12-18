@@ -31,6 +31,12 @@ jobs:
       - name: Prove (variant 64)
         run: make prove
 
+      - name: Test (variant 32)
+        run: make ARCH=32 test
+
+      - name: Prove (variant 32)
+        run: make ARCH=32 prove
+
       - name: Test (variant portable)
         run: make ARCH=portable test
 
@@ -74,6 +80,9 @@ jobs:
 
       - name: Measure coverage (variant portable)
         run: make ARCH=portable coverage
+
+      - name: Measure coverage (variant 32)
+        run: make ARCH=32 coverage
 
       - name: Measure coverage (variant 64)
         run: make coverage
