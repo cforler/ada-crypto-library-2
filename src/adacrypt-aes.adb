@@ -7,10 +7,11 @@ is
 
    use AES_Core;
 
-   subtype Key_Word is AES_Core.Word_Bytes;
+   use Interfaces;
 
-   --  The expanded key as 4-byte words, before conversion to planes.
-   type Word_Array is array (0 .. 59) of Key_Word;
+   --  The expanded key as 32-bit words before conversion to planes; byte
+   --  J of a word (FIPS 197) is bits 8 * J .. 8 * J + 7.
+   type Word_Array is array (0 .. 59) of Unsigned_32;
 
    procedure Expand_Key (Schedule : out Key_Schedule; Key : Byte_Array)
    with Pre => Key'Length = 16 or else Key'Length = 24 or else Key'Length = 32;
@@ -27,13 +28,15 @@ is
       Nk : constant Positive := Key'Length / 4;   --  4, 6 or 8
       Nr : constant Round_Count := Nk + 6;
 
-      W     : Word_Array := [others => [others => 0]];
-      Temp  : Key_Word;
-      Rcon  : Byte := 1;
-      Bytes : AES_Core.Block := [others => 0];
+      W    : Word_Array := [others => 0];
+      Temp : Unsigned_32;
+      Rcon : Unsigned_32 := 1;
    begin
       for I in 0 .. Nk - 1 loop
-         W (I) := Key (Key'First + 4 * I .. Key'First + 4 * I + 3);
+         W (I) := Unsigned_32 (Key (Key'First + 4 * I))
+           or Shift_Left (Unsigned_32 (Key (Key'First + 4 * I + 1)), 8)
+           or Shift_Left (Unsigned_32 (Key (Key'First + 4 * I + 2)), 16)
+           or Shift_Left (Unsigned_32 (Key (Key'First + 4 * I + 3)), 24);
       end loop;
 
       for I in Nk .. 4 * (Nr + 1) - 1 loop
@@ -41,37 +44,35 @@ is
 
          --  The branches below depend only on the key length (public).
          if I mod Nk = 0 then
-            Temp := Sub_Word ([Temp (1), Temp (2), Temp (3), Temp (0)]);
-            Temp (0) := Temp (0) xor Rcon;
-            Rcon := Interfaces.Shift_Left (Rcon, 1)
-              xor (if Rcon >= 16#80# then 16#1B# else 0);
+            --  RotWord moves byte 1 to byte 0: a right rotation here.
+            Temp := Sub_Word (Rotate_Right (Temp, 8)) xor Rcon;
+            --  Doubling in GF(2^8); Rcon stays a byte.
+            Rcon := (Shift_Left (Rcon, 1) and 16#FF#) xor (if Rcon >= 16#80# then 16#1B# else 0);
          elsif Nk > 6 and then I mod Nk = 4 then
             Temp := Sub_Word (Temp);
          end if;
 
-         for J in Key_Word'Range loop
-            W (I) (J) := W (I - Nk) (J) xor Temp (J);
-         end loop;
+         W (I) := W (I - Nk) xor Temp;
       end loop;
 
       Schedule.Rounds := Nr;
       Schedule.Round_Keys := [others => [others => 0]];
 
       for R in 0 .. Nr loop
-         for C in 0 .. 3 loop
-            Bytes (4 * C .. 4 * C + 3) := W (4 * R + C);
-         end loop;
-         Schedule.Round_Keys (R) := Broadcast (Bytes);
+         Schedule.Round_Keys (R) :=
+           Broadcast (Low  => Unsigned_64 (W (4 * R))
+                              or Shift_Left (Unsigned_64 (W (4 * R + 1)), 32),
+                      High => Unsigned_64 (W (4 * R + 2))
+                              or Shift_Left (Unsigned_64 (W (4 * R + 3)), 32));
       end loop;
 
       --  Erase the temporary copies of the key.
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of key material");
-      W     := [others => [others => 0]];
-      Temp  := [others => 0];
-      Bytes := [others => 0];
+      W    := [others => 0];
+      Temp := 0;
       pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (W, Temp, Bytes);
+      pragma Inspection_Point (W, Temp);
    end Expand_Key;
 
    ----------------
