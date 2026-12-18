@@ -6,7 +6,7 @@ ALR ?= alr -n
 ARCH ?= 64
 X := -XADACRYPT_ARCH=$(ARCH)
 
-.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench clean
+.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench ct-check clean
 
 all: build test prove
 
@@ -37,6 +37,15 @@ high-integrity:
 coverage:
 	ARCH=$(ARCH) tools/coverage.sh
 
+# Constant time in the compiled code: runs the operations under Valgrind
+# with the secrets marked undefined (tests/ct/). First a canary that
+# branches on a secret on purpose, which Valgrind must report; then the
+# library, which must produce no report.
+ct-check:
+	cd tests && $(ALR) exec -- gprbuild -q -P ct/ct_check.gpr $(X) -XADACRYPT_BUILD_MODE=release
+	! valgrind -q --error-exitcode=1 tests/ct/bin/$(ARCH)/ct_main canary > /dev/null 2>&1
+	valgrind -q --error-exitcode=1 tests/ct/bin/$(ARCH)/ct_main
+
 # Throughput of the main operations, release build. Compare runs on the
 # same machine only.
 bench:
@@ -44,4 +53,4 @@ bench:
 	  -XADACRYPT_BUILD_MODE=release && ../bench/bin/$(ARCH)/bench_main
 
 clean:
-	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj bench/obj bench/bin
+	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj bench/obj bench/bin tests/ct/obj tests/ct/bin

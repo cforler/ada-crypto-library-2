@@ -1,0 +1,227 @@
+--  Ada Crypto Library 2.0 -- constant-time check (make ct-check)
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  Runs the operations on secret keys and data under Valgrind, with the
+--  secrets marked undefined (ct_valgrind.c). Valgrind then reports, in the
+--  compiled binary, every branch and every memory access whose address
+--  depends on a secret: what the compiler made of the source, not what the
+--  source says. Run with make ct-check; any report fails the check.
+--
+--  Public by design, and marked public before the test looks at them:
+--  lengths, nonces, ciphertexts as sent, and the result of a tag check.
+--
+--  Not found this way: instructions whose time depends on their operands
+--  (multiplication on some CPUs). That is what the architecture variants
+--  are for; see docs/constant-time.md.
+
+with Ada.Command_Line;
+with System;
+with Interfaces.C;
+
+with Adacrypt;               use Adacrypt;
+with Interfaces;             use Interfaces;
+with Adacrypt.AES;
+with Adacrypt.AES_GCM;
+with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.Constant_Time;
+with Adacrypt.Random.CTR_DRBG;
+with Adacrypt.Random.Default;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_768;
+
+procedure CT_Main is
+
+   procedure CT_Secret (Address : System.Address; Size : Interfaces.C.size_t)
+   with Import, Convention => C, External_Name => "ct_secret";
+   procedure CT_Public (Address : System.Address; Size : Interfaces.C.size_t)
+   with Import, Convention => C, External_Name => "ct_public";
+
+   procedure Secret (X : in out Byte_Array);
+   procedure Public (X : in out Byte_Array);
+
+   procedure Secret (X : in out Byte_Array) is
+   begin
+      if X'Length > 0 then
+         CT_Secret (X (X'First)'Address, Interfaces.C.size_t (X'Length));
+      end if;
+   end Secret;
+
+   procedure Public (X : in out Byte_Array) is
+   begin
+      if X'Length > 0 then
+         CT_Public (X (X'First)'Address, Interfaces.C.size_t (X'Length));
+      end if;
+   end Public;
+
+   procedure Public_Flag (B : in out Boolean);
+   procedure Public_Flag (B : in out Boolean) is
+   begin
+      CT_Public (B'Address, 1);
+   end Public_Flag;
+
+   K128 : AES.Key_128 := [for I in 0 .. 15 => Byte (I)];
+   K192 : AES.Key_192 := [for I in 0 .. 23 => Byte (I)];
+   K256 : AES.Key_256 := [for I in 0 .. 31 => Byte (I)];
+
+   ---------
+   -- AES --
+   ---------
+
+   procedure Check_AES is
+      S    : AES.Key_Schedule;
+      B    : AES.Block := [others => 16#33#];
+      B2   : AES.Block;
+      Data : Byte_Array (0 .. 16 * 9 - 1) := [others => 16#44#];
+   begin
+      Secret (Byte_Array (K128));
+      Secret (Byte_Array (K192));
+      Secret (Byte_Array (K256));
+      Secret (B);
+      Secret (Data);
+
+      AES.Initialize (S, K192);
+      AES.Encrypt_Block (S, B, B2);
+      AES.Initialize (S, K256);
+      AES.Encrypt_Block (S, B2, B);
+      AES.Initialize (S, K128);
+      AES.Encrypt_Block (S, B, B2);
+      for N in 1 .. 9 loop
+         AES.Encrypt_Blocks (S, Data (0 .. 16 * N - 1));
+      end loop;
+      AES.Wipe (S);
+   end Check_AES;
+
+   -------------
+   -- AES-GCM --
+   -------------
+
+   procedure Check_GCM is
+      use AES_GCM;
+      AD  : Byte_Array (0 .. 20) := [others => 16#55#];
+      M   : Byte_Array (0 .. 100) := [others => 16#66#];
+      M2  : Byte_Array (0 .. 100);
+      C   : Byte_Array (0 .. 100 + Overhead);
+      Ctx : Encrypt_Context;
+      Rnd : Encrypt_Context;
+      Dec : Decrypt_Context;
+      Ok  : Boolean;
+      Seed : AES.Key_256 := [others => 9];
+   begin
+      Secret (AD);
+      Secret (M);
+      Secret (Byte_Array (Seed));
+
+      Initialize (Ctx, K128, Fixed => [1, 2, 3, 4]);
+      Initialize (Dec, K128);
+      Encrypt (Ctx, AD, M, C);
+      Public (C);                       --  sent over the wire
+
+      Decrypt (Dec, AD, C, M2, Ok);     --  valid tag
+      Public_Flag (Ok);
+      C (C'Last) := C (C'Last) xor 1;
+      Decrypt (Dec, AD, C, M2, Ok);     --  invalid tag
+      Public_Flag (Ok);
+
+      Initialize (Rnd, K256, Random_Seed => Seed);
+      Encrypt (Rnd, AD, M, C);
+      Initialize (Ctx, K192, Fixed => [1, 2, 3, 4]);
+      Encrypt (Ctx, AD, M (0 .. 15), C (0 .. 15 + Overhead));
+
+      Wipe (Ctx);
+      Wipe (Rnd);
+      Wipe (Dec);
+   end Check_GCM;
+
+   procedure Check_Explicit is
+      use AES_GCM;
+      Ctx : Explicit_Nonce.Context;
+      M   : Byte_Array (0 .. 40) := [others => 16#77#];
+      M2  : Byte_Array (0 .. 40);
+      C   : Byte_Array (0 .. 40);
+      T   : AES_GCM.Tag;
+      Ok  : Boolean;
+   begin
+      Secret (M);
+      Explicit_Nonce.Initialize (Ctx, K256);
+      Explicit_Nonce.Encrypt (Ctx, [others => 1], No_Bytes, M, C, T);
+      Public (C);
+      Public (T);
+      Explicit_Nonce.Decrypt (Ctx, [others => 1], No_Bytes, C, T, M2, Ok);
+      Public_Flag (Ok);
+      Explicit_Nonce.Wipe (Ctx);
+   end Check_Explicit;
+
+   ----------------
+   -- Generators --
+   ----------------
+
+   procedure Check_Random is
+      Entropy : Byte_Array (0 .. 31) := [others => 1];
+      Nonce   : Byte_Array (0 .. 15) := [others => 2];
+      Seed    : AES.Key_256 := [others => 3];
+      Out_1   : Byte_Array (0 .. 1000);
+      Key     : AES.Key_128;
+      D       : Random.CTR_DRBG.State;
+      R       : Random.Default.Generator;
+      L       : Random.Fast_Key_Erasure.RNG_768.Generator;
+      Status  : Random.CTR_DRBG.Status;
+   begin
+      Secret (Entropy);
+      Secret (Nonce);
+      Secret (Byte_Array (Seed));
+
+      Random.CTR_DRBG.Initialize (D, Entropy, Nonce);
+      Random.CTR_DRBG.Generate (D, Out_1, Status, Additional => Entropy (0 .. 9));
+      Random.CTR_DRBG.Get_Random (D, Key);
+      Random.CTR_DRBG.Reseed (D, Entropy);
+      Random.CTR_DRBG.Get_Random (D, Out_1);
+      Random.CTR_DRBG.Wipe (D);
+
+      Random.Default.Initialize (R, Seed);
+      Random.Default.Get_Random (R, Out_1);
+      Random.Default.Get_Random (R, Key);
+      Random.Default.Reseed (R, Seed);
+      Random.Default.Get_Random (R, Out_1 (0 .. 500));
+      Random.Default.Wipe (R);
+
+      Random.Fast_Key_Erasure.RNG_768.Initialize (L, Seed);
+      Random.Fast_Key_Erasure.RNG_768.Get_Random (L, Out_1);
+      Random.Fast_Key_Erasure.RNG_768.Wipe (L);
+   end Check_Random;
+
+   procedure Check_Compare is
+      A, B  : Byte_Array (0 .. 15) := [others => 5];
+      Equal : Boolean;
+   begin
+      Secret (A);
+      Secret (B);
+      Equal := Constant_Time.Equal (A, B);
+      Public_Flag (Equal);
+      Constant_Time.Apply_Mask (A, Constant_Time.Equal_Mask (A, B));
+   end Check_Compare;
+
+   --  A deliberate branch on a secret: shows that the check works. Run
+   --  with the argument "canary"; Valgrind must report it.
+   procedure Canary is
+      S : Byte_Array (0 .. 0) := [0 => 1];
+      Sink : Natural := 0 with Volatile;
+   begin
+      Secret (S);
+      if S (0) = 1 then
+         Sink := 1;
+      end if;
+   end Canary;
+
+begin
+   if Ada.Command_Line.Argument_Count = 1
+     and then Ada.Command_Line.Argument (1) = "canary"
+   then
+      Canary;
+      return;
+   end if;
+
+   Check_AES;
+   Check_GCM;
+   Check_Explicit;
+   Check_Random;
+   Check_Compare;
+end CT_Main;

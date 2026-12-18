@@ -317,6 +317,7 @@ is
    is
       St       : State;
       Expected : Tag;
+      Mask     : Byte;
    begin
       Start (St, Schedule, IV);
       Absorb_Last (St, Associated_Data);
@@ -324,12 +325,12 @@ is
                        Reason => "Finish clears the state");
       Finish (St, Schedule, Ciphertext, Message, Decrypting, Expected);
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
-      Success := Constant_Time.Equal (Expected, Auth_Tag);
-
-      --  Release no message if the tag does not match.
-      if not Success then
-         Message := [others => 0];
-      end if;
+      --  Release no message if the tag does not match: masked rather than
+      --  branched, so that no branch depends on the tag's value before the
+      --  caller reads Success.
+      Mask := Constant_Time.Equal_Mask (Expected, Auth_Tag);
+      Constant_Time.Apply_Mask (Message, Mask);
+      Success := Mask = 16#FF#;
    end Open;
 
    -----------------

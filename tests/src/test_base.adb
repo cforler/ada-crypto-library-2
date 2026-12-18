@@ -38,6 +38,23 @@ procedure Test_Base is
       Check ("Equal: first byte differs",     not Constant_Time.Equal (A, First_Differs));
       Check ("Equal: last byte differs",      not Constant_Time.Equal (A, Last_Differs));
       Check ("Equal: empty arrays",           Constant_Time.Equal (Empty, Empty));
+
+      Check ("Equal_Mask: identical arrays",
+             Constant_Time.Equal_Mask (A, Shifted) = 16#FF#);
+      Check ("Equal_Mask: different arrays",
+             Constant_Time.Equal_Mask (A, First_Differs) = 0
+               and then Constant_Time.Equal_Mask (A, Last_Differs) = 0);
+      Check ("Equal_Mask: one bit differs",
+             Constant_Time.Equal_Mask ([0 => 16#80#], [0 => 0]) = 0);
+      declare
+         Kept    : Byte_Array := A;
+         Cleared : Byte_Array := A;
+      begin
+         Constant_Time.Apply_Mask (Kept, 16#FF#);
+         Constant_Time.Apply_Mask (Cleared, 0);
+         Check ("Apply_Mask: 16#FF# keeps, 0 clears",
+                Kept = A and then (for all X of Cleared => X = 0));
+      end;
    end Test_Equal;
 
    --  Adacrypt.Memory.Wipe
