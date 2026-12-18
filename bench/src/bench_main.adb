@@ -1,0 +1,164 @@
+--  Ada Crypto Library 2.0 -- benchmarks (make bench)
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  Throughput of the main operations in MB/s (10**6 bytes per second).
+--  Each measurement runs for about Target seconds, repeated Rounds times;
+--  the best round counts, which filters out interruptions by other work
+--  on the machine. Numbers depend on the CPU and the compiler: compare
+--  runs on the same machine only.
+
+with Ada.Real_Time;          use Ada.Real_Time;
+with Ada.Text_IO;            use Ada.Text_IO;
+with Ada.Unchecked_Deallocation;
+
+with Adacrypt;               use Adacrypt;
+with Adacrypt.AES;
+with Adacrypt.AES_GCM;
+with Adacrypt.Random.CTR_DRBG;
+with Adacrypt.Random.Default;
+
+procedure Bench_Main is
+
+   Target : constant Duration := 0.3;
+   Rounds : constant := 3;
+
+   type Buffer_Access is access Byte_Array;
+   procedure Free is new Ada.Unchecked_Deallocation (Byte_Array, Buffer_Access);
+
+   Key_128 : constant AES.Key_128 := [for I in 0 .. 15 => Byte (I)];
+   Key_256 : constant AES.Key_256 := [for I in 0 .. 31 => Byte (I)];
+
+   --  Runs Op repeatedly on Size bytes and prints the best throughput.
+   generic
+      with procedure Op;
+   procedure Measure (Name : String; Size : Positive);
+
+   procedure Measure (Name : String; Size : Positive) is
+      Best : Float := 0.0;
+   begin
+      for R in 1 .. Rounds loop
+         declare
+            Start : constant Time := Clock;
+            Count : Natural := 0;
+            Took  : Duration;
+         begin
+            loop
+               Op;
+               Count := Count + 1;
+               Took := To_Duration (Clock - Start);
+               exit when Took >= Target;
+            end loop;
+            Best := Float'Max (Best, Float (Count) * Float (Size) / Float (Took) / 1.0E6);
+         end;
+      end loop;
+      Put_Line (Name & [1 .. 34 - Name'Length => ' ']
+                & Integer'Image (Integer (Best)) & " MB/s");
+   end Measure;
+
+   procedure Bench_AES is
+      S : AES.Key_Schedule;
+      A : Byte_Array (0 .. 15) := [others => 0];
+      B : Byte_Array (0 .. 15);
+
+      --  Chained, so every block depends on the one before.
+      procedure Block is
+      begin
+         for I in 1 .. 32 loop
+            AES.Encrypt_Block (S, A, B);
+            AES.Encrypt_Block (S, B, A);
+         end loop;
+      end Block;
+
+      procedure Run is new Measure (Block);
+   begin
+      AES.Initialize (S, Key_128);
+      Run ("AES-128 Encrypt_Block", 64 * 16);
+      AES.Initialize (S, Key_256);
+      Run ("AES-256 Encrypt_Block", 64 * 16);
+      AES.Wipe (S);
+   end Bench_AES;
+
+   procedure Bench_GCM (Length : Positive; Label : String) is
+      use AES_GCM;
+      Ctx : Encrypt_Context;
+      Dec : Decrypt_Context;
+      M   : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
+      C   : Buffer_Access := new Byte_Array (0 .. Length + Overhead - 1);
+      Ok  : Boolean;
+
+      procedure Seal is
+      begin
+         Encrypt (Ctx, No_Bytes, M.all, C.all);
+      end Seal;
+
+      procedure Open is
+      begin
+         Decrypt (Dec, No_Bytes, C.all, M.all, Ok);
+      end Open;
+
+      procedure Run_Seal is new Measure (Seal);
+      procedure Run_Open is new Measure (Open);
+   begin
+      Initialize (Ctx, Key_128, Fixed => [1, 2, 3, 4]);
+      Initialize (Dec, Key_128);
+      Run_Seal ("AES-128-GCM Encrypt " & Label, Length);
+      Run_Open ("AES-128-GCM Decrypt " & Label, Length);
+      Wipe (Ctx);
+      Wipe (Dec);
+      Free (M);
+      Free (C);
+   end Bench_GCM;
+
+   procedure Bench_Random is
+      Out_64K : Buffer_Access := new Byte_Array (0 .. 65_535);
+      R       : Random.Default.Generator;
+      D       : Random.CTR_DRBG.State;
+      K       : AES.Key_128;
+
+      procedure Default_Bulk is
+      begin
+         Random.Default.Get_Random (R, Out_64K.all);
+      end Default_Bulk;
+
+      procedure Default_Keys is
+      begin
+         for I in 1 .. 64 loop
+            Random.Default.Get_Random (R, K);
+         end loop;
+      end Default_Keys;
+
+      procedure DRBG_Bulk is
+      begin
+         Random.CTR_DRBG.Get_Random (D, Out_64K.all);
+      end DRBG_Bulk;
+
+      procedure DRBG_Keys is
+      begin
+         for I in 1 .. 64 loop
+            Random.CTR_DRBG.Get_Random (D, K);
+         end loop;
+      end DRBG_Keys;
+
+      procedure Run_Default_Bulk is new Measure (Default_Bulk);
+      procedure Run_Default_Keys is new Measure (Default_Keys);
+      procedure Run_DRBG_Bulk is new Measure (DRBG_Bulk);
+      procedure Run_DRBG_Keys is new Measure (DRBG_Keys);
+   begin
+      Random.Default.Initialize (R, Key_256);
+      Random.CTR_DRBG.Initialize (D, [0 .. 31 => 1], [0 .. 15 => 2]);
+      Run_Default_Bulk ("Random.Default 64 KiB", 65_536);
+      Run_Default_Keys ("Random.Default Key_128", 64 * 16);
+      Run_DRBG_Bulk ("CTR_DRBG 64 KiB", 65_536);
+      Run_DRBG_Keys ("CTR_DRBG Key_128", 64 * 16);
+      Random.Default.Wipe (R);
+      Random.CTR_DRBG.Wipe (D);
+      Free (Out_64K);
+   end Bench_Random;
+
+begin
+   Bench_AES;
+   Bench_GCM (64, "64 B");
+   Bench_GCM (1_024, "1 KiB");
+   Bench_GCM (1_048_576, "1 MiB");
+   Bench_Random;
+end Bench_Main;

@@ -2,7 +2,7 @@
 
 ALR ?= alr -n
 
-.PHONY: all build test test-dev test-release prove embedded high-integrity coverage clean
+.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench clean
 
 all: build test prove
 
@@ -32,5 +32,11 @@ high-integrity:
 coverage:
 	tools/coverage.sh
 
+# Throughput of the main operations, release build. Compare runs on the
+# same machine only.
+bench:
+	cd tests && $(ALR) exec -- gprbuild -q -P ../bench/adacrypt_bench.gpr \
+	  -XADACRYPT_BUILD_MODE=release && ../bench/bin/bench_main
+
 clean:
-	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj
+	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj bench/obj bench/bin

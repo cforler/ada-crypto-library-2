@@ -208,6 +208,7 @@ make prove            # run gnatprove (proof/ instantiates the generics)
 make embedded         # build for ARM Cortex-M4F with a light runtime
 make high-integrity   # build the high-integrity core against high_integrity.adc
 make coverage         # statement, decision and MC/DC coverage (needs gnatcov)
+make bench            # throughput in MB/s (release build; compare on one machine)
 ```
 
 Scenario variables of `adacrypt.gpr`:
