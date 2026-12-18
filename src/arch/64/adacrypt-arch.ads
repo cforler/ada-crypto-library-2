@@ -18,4 +18,11 @@ is
    --  Number of AES blocks in one bitsliced state.
    Lanes : constant := 4;
 
+   --  A bitsliced AES state (see Adacrypt.AES_Core).
+   type Planes is array (0 .. 7) of Lane_Word;
+
+   --  A round key as the AES implementation keeps it: bitsliced, the same
+   --  key in every lane.
+   subtype Round_Key is Planes;
+
 end Adacrypt.Arch;

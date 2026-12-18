@@ -46,6 +46,15 @@ jobs:
       - name: Prove (variant 32)
         run: make ARCH=32 prove
 
+      - name: Test (variant aesni)
+        run: make ARCH=aesni test
+
+      - name: Constant time in the binary (variant aesni)
+        run: make ARCH=aesni ct-check
+
+      - name: Prove (variant aesni)
+        run: make ARCH=aesni prove
+
       - name: Test (variant portable)
         run: make ARCH=portable test
 
@@ -95,6 +104,9 @@ jobs:
 
       - name: Measure coverage (variant 32)
         run: make ARCH=32 coverage
+
+      - name: Measure coverage (variant aesni)
+        run: make ARCH=aesni coverage
 
       - name: Measure coverage (variant 64)
         run: make ARCH=64 coverage

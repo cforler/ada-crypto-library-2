@@ -2,7 +2,7 @@
 
 ALR ?= alr -n
 
-# Architecture variant (ADACRYPT_ARCH, see adacrypt.gpr): portable | 32 | 64
+# Architecture variant (ADACRYPT_ARCH, see adacrypt.gpr): portable | 32 | 64 | aesni
 ARCH ?= portable
 X := -XADACRYPT_ARCH=$(ARCH)
 

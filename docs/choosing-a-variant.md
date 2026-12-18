@@ -62,6 +62,7 @@ architecture.
 | `portable` (default) | shifts and logic only                                | any CPU                                        | none known           |
 | `32`                 | 32 x 32 -> 32 bit multiplication in constant time    | Cortex-M3, M4, M7, M33; RISC-V RV32IM; most 32-bit CPUs | ARM7, ARM9, PowerPC 603/7xx/74xx |
 | `64`                 | 64 x 64 -> 64 bit multiplication in constant time    | current x86-64 (Intel, AMD) and ARMv8 CPUs     | VIA Nano 2000; 32-bit CPUs, where it is emulated |
+| `aesni`              | the AES-NI and PCLMULQDQ instructions               | x86-64 CPUs that have them (in hardware)       | runs only on CPUs that have them |
 
 The lists of CPUs follow Thomas Pornin's measurements for BearSSL
 ([Constant-time multiplication](https://www.bearssl.org/ctmul.html)),
@@ -71,12 +72,12 @@ avoids it and uses only the short one, which is constant-time there.
 
 Speed on an Intel Xeon at 2.3 GHz (GNAT 13, `make ARCH=... bench`):
 
-| Operation               | `portable` | `32`    | `64`    |
-|-------------------------|------------|---------|---------|
-| AES-128-GCM, 1 MiB      | 38 MB/s    | 42 MB/s | 74 MB/s |
-| AES-128-GCM, 64 bytes   | 23 MB/s    | 26 MB/s | 36 MB/s |
-| CTR_DRBG, 64 KiB        | 51 MB/s    | 49 MB/s | 80 MB/s |
-| Random.Default, 64 KiB  | 35 MB/s    | 35 MB/s | 46 MB/s |
+| Operation               | `portable` | `32`    | `64`    | `aesni`  |
+|-------------------------|------------|---------|---------|----------|
+| AES-128-GCM, 1 MiB      | 38 MB/s    | 42 MB/s | 74 MB/s | 455 MB/s |
+| AES-128-GCM, 64 bytes   | 23 MB/s    | 26 MB/s | 36 MB/s | 271 MB/s |
+| CTR_DRBG, 64 KiB        | 51 MB/s    | 49 MB/s | 80 MB/s | 661 MB/s |
+| Random.Default, 64 KiB  | 35 MB/s    | 35 MB/s | 46 MB/s | 219 MB/s |
 
 On x86-64 most of the gain of `64` comes from AES working on four blocks
 at a time. On 32-bit microcontrollers GHASH is the larger share: there,
@@ -84,6 +85,26 @@ at a time. On 32-bit microcontrollers GHASH is the larger share: there,
 AES-GCM authentication (Cortex-M4, counted in the compiled code, not
 measured on hardware). Run `make bench` on your own hardware: numbers
 from other machines are a rough guide only.
+
+### The variant `aesni`: proved or fast
+
+`aesni` uses the AES instructions of x86-64 CPUs (AESENC, AESENCLAST)
+and carry-less multiplication (PCLMULQDQ). The CPU runs them in constant
+time, independent of their operands, so `aesni` is at least as resistant
+to timing attacks as the software variants, and six to ten times faster
+than `64`.
+
+The price is assurance of a different kind. The AES and GHASH bodies of
+`aesni` call the instructions through compiler intrinsics, which SPARK
+cannot analyse: these two bodies are tested (the same 781 tests,
+including Wycheproof, and `make ct-check`), not proved. Everything else,
+including the key schedule, the modes and the generators, is proved as
+in the other variants. And it runs only on CPUs that have the
+instructions; elsewhere it stops with an illegal instruction.
+
+For most applications on x86-64 servers and desktops, `aesni` is the
+best choice. For certification projects that require proof of absence
+of runtime errors for all code, stay with a proved variant.
 
 ## Deciding
 
@@ -96,7 +117,9 @@ from other machines are a rough guide only.
 3. **Does the speed matter?** If `portable` is fast enough for your
    load, the faster variant buys nothing but an assumption about the
    CPU. Keep `portable`.
-4. Otherwise choose `32` for 32-bit CPUs, `64` for 64-bit CPUs.
+4. Otherwise choose `aesni` for x86-64 CPUs with AES-NI (unless every
+   line must be proved; then `64`), `64` for other 64-bit CPUs, `32` for
+   32-bit CPUs.
 
 In certification projects (DO-178C, ISO 26262), record the choice and
 its reason: the target CPU, the variant, and the source that shows the
@@ -113,7 +136,7 @@ ADACRYPT_ARCH = "64"
 ```
 
 With GPRbuild directly: `gprbuild -XADACRYPT_ARCH=64 ...`. In this
-repository, every `make` target takes `ARCH=portable|32|64`.
+repository, every `make` target takes `ARCH=portable|32|64|aesni`.
 
 All variants pass the same tests, proofs and coverage requirements in
 CI, and `make ct-check` runs for each of them on x86-64. Targets that

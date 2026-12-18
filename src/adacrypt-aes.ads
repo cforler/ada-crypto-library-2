@@ -13,7 +13,7 @@
 --  Proved with SPARK: absence of runtime errors. Functional correctness
 --  is established by test vectors, not yet by proof.
 
-private with Adacrypt.AES_Core;
+private with Adacrypt.Arch;
 
 package Adacrypt.AES
   with SPARK_Mode, Pure
@@ -71,7 +71,7 @@ private
 
    subtype Round_Count is Natural range 10 .. 14;
 
-   type Round_Key_Array is array (0 .. 14) of AES_Core.Planes;
+   type Round_Key_Array is array (0 .. 14) of Arch.Round_Key;
 
    type Key_Schedule is limited record
       Rounds     : Round_Count     := 10;
