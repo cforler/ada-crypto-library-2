@@ -96,7 +96,7 @@ than `64`.
 
 The price is assurance of a different kind. The AES and GHASH bodies of
 `aesni` call the instructions through compiler intrinsics, which SPARK
-cannot analyse: these two bodies are tested (the same 781 tests,
+cannot analyse: these two bodies are tested (the same test suite,
 including Wycheproof, and `make ct-check`), not proved. Everything else,
 including the key schedule, the modes and the generators, is proved as
 in the other variants. And it runs only on CPUs that have the
