@@ -8,13 +8,48 @@ on:
 permissions:
   contents: read
 
+# The architecture variants run in parallel jobs. Jobs whose names the
+# branch ruleset requires ("Build, test and prove (Linux)", "Coverage
+# (statement, decision, MC/DC)") collect the results of their variants,
+# so the ruleset does not change when variants are added.
+#
+# A pull request that changes only documentation (*.md, docs/) skips the
+# builds; a skipped job counts as passed. Pushes to main always run all.
+
 jobs:
-  native:
-    name: Build, test and prove (Linux)
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!**/*.md'
+              - '!docs/**'
+
+  builds:
+    name: Builds (dev, release, no entropy source)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
 
       - name: Build (dev, warnings as errors)
         run: make build
@@ -25,61 +60,85 @@ jobs:
       - name: Build without entropy source
         run: alr -n build -- -XADACRYPT_RANDOM=none
 
+  variant:
+    name: Test, ct-check, prove (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [portable, '32', '64', aesni]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: alire-project/setup-alire@v6
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
+
       - name: Install Valgrind
         run: sudo apt-get update && sudo apt-get install -y valgrind
 
-      - name: Test (variant 64)
-        run: make ARCH=64 test
+      - name: Test
+        run: make ARCH=${{ matrix.arch }} test
 
-      - name: Constant time in the binary (variant 64)
-        run: make ARCH=64 ct-check
+      - name: Constant time in the binary
+        run: make ARCH=${{ matrix.arch }} ct-check
 
-      - name: Prove (variant 64)
-        run: make ARCH=64 prove
+      - name: Prove
+        run: make ARCH=${{ matrix.arch }} prove
 
-      - name: Test (variant 32)
-        run: make ARCH=32 test
-
-      - name: Constant time in the binary (variant 32)
-        run: make ARCH=32 ct-check
-
-      - name: Prove (variant 32)
-        run: make ARCH=32 prove
-
-      - name: Test (variant aesni)
-        run: make ARCH=aesni test
-
-      - name: Constant time in the binary (variant aesni)
-        run: make ARCH=aesni ct-check
-
-      - name: Prove (variant aesni)
-        run: make ARCH=aesni prove
-
-      - name: Test (variant portable)
-        run: make ARCH=portable test
-
-      - name: Constant time in the binary (variant portable)
-        run: make ARCH=portable ct-check
-
-      - name: Prove (variant portable)
-        run: make ARCH=portable prove
+  native:
+    name: Build, test and prove (Linux)
+    needs: [changes, builds, variant]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: All builds and variants passed (or were skipped)
+        run: |
+          for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
+                        "${{ needs.variant.result }}"; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "a job ended with: $result"; exit 1 ;;
+            esac
+          done
 
   embedded:
     name: Light runtime (ARM Cortex-M4F)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-embedded-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
 
       - name: Build for arm-eabi with light-cortex-m4f
         run: make embedded
 
   high-integrity:
     name: High-integrity profile (Linux)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
 
       - name: Build the core against high_integrity.adc
         run: make high-integrity
@@ -87,35 +146,38 @@ jobs:
       - name: Build the core without entropy source
         run: alr -n build -- -XADACRYPT_PROFILE=high_integrity -XADACRYPT_RANDOM=none
 
-  coverage:
-    name: Coverage (statement, decision, MC/DC)
+  coverage-variant:
+    name: Coverage (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [portable, '32', '64', aesni]
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
 
       - name: Install GNATcoverage
         run: |
           cd "$RUNNER_TEMP" && alr -n get gnatcov_bin
           echo "$(ls -d "$RUNNER_TEMP"/gnatcov_bin_*)/bin" >> "$GITHUB_PATH"
 
-      - name: Measure coverage (variant portable)
-        run: make ARCH=portable coverage
-
-      - name: Measure coverage (variant 32)
-        run: make ARCH=32 coverage
-
-      - name: Measure coverage (variant aesni)
-        run: make ARCH=aesni coverage
-
-      - name: Measure coverage (variant 64)
-        run: make ARCH=64 coverage
+      - name: Measure coverage
+        run: make ARCH=${{ matrix.arch }} coverage
 
       - name: Summary
         if: always()
         run: |
           {
-            echo '## Coverage of the library by the tests'
+            echo '## Coverage of the library by the tests (variant ${{ matrix.arch }})'
             echo '```'
             sed -n '/ANALYSIS SUMMARY/,$p' coverage/report.txt
             echo '```'
@@ -124,5 +186,20 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: coverage
+          name: coverage-${{ matrix.arch }}
           path: coverage/
+
+  coverage:
+    name: Coverage (statement, decision, MC/DC)
+    needs: [changes, coverage-variant]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: All variants passed (or were skipped)
+        run: |
+          for result in "${{ needs.changes.result }}" "${{ needs.coverage-variant.result }}"; do
+            case "$result" in
+              success|skipped) ;;
+              *) echo "a job ended with: $result"; exit 1 ;;
+            esac
+          done
