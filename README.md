@@ -6,9 +6,10 @@ dependencies, and usable on full as well as light/embedded runtimes.
 > **Pre-release.** Nothing here is ready for production use. The API will
 > change. Use at your own risk; see [No warranty](#no-warranty).
 
-This is a rewrite of the
+ACL 2.0 is the spiritual successor of the
 [Ada Crypto Library](https://github.com/cforler/Ada-Crypto-Library)
-(0.8.x), which is no longer maintained.
+(0.8.x), which is no longer maintained: a new library with a new design,
+not a port of the old code.
 
 ## Scope
 
