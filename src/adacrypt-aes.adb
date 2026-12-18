@@ -16,6 +16,9 @@ is
    with Pre => Key'Length = 16 or else Key'Length = 24 or else Key'Length = 32;
    --  The key schedule of FIPS 197, Section 5.2, for all three key sizes.
 
+   procedure Cipher (Schedule : Key_Schedule; Q : in out Planes);
+   --  The rounds of FIPS 197, Section 5.1, on all lanes of Q.
+
    ----------------
    -- Expand_Key --
    ----------------
@@ -58,7 +61,7 @@ is
          for C in 0 .. 3 loop
             Bytes (4 * C .. 4 * C + 3) := W (4 * R + C);
          end loop;
-         Schedule.Round_Keys (R) := To_Planes (Bytes);
+         Schedule.Round_Keys (R) := Broadcast (Bytes);
       end loop;
 
       --  Erase the temporary copies of the key.
@@ -90,16 +93,11 @@ is
       Expand_Key (Schedule, Byte_Array (Key));
    end Initialize;
 
-   -------------------
-   -- Encrypt_Block --
-   -------------------
+   ------------
+   -- Cipher --
+   ------------
 
-   procedure Encrypt_Block
-     (Schedule : Key_Schedule;
-      Input    : Block;
-      Output   : out Block)
-   is
-      Q : Planes := To_Planes (Input);
+   procedure Cipher (Schedule : Key_Schedule; Q : in out Planes) is
    begin
       Add_Round_Key (Q, Schedule.Round_Keys (0));
 
@@ -113,8 +111,21 @@ is
       Sub_Bytes (Q);
       Shift_Rows (Q);
       Add_Round_Key (Q, Schedule.Round_Keys (Schedule.Rounds));
+   end Cipher;
 
-      Output := From_Planes (Q);
+   -------------------
+   -- Encrypt_Block --
+   -------------------
+
+   procedure Encrypt_Block
+     (Schedule : Key_Schedule;
+      Input    : Block;
+      Output   : out Block)
+   is
+      Q : Planes := Load (Input);
+   begin
+      Cipher (Schedule, Q);
+      Store (Q, Output);
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the cipher state");
@@ -122,6 +133,32 @@ is
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (Q);
    end Encrypt_Block;
+
+   --------------------
+   -- Encrypt_Blocks --
+   --------------------
+
+   procedure Encrypt_Blocks (Schedule : Key_Schedule; Data : in out Byte_Array) is
+      Count : constant Natural := Data'Length / 16;
+      Q     : Planes;
+      First : Index;
+      Last  : Index;
+   begin
+      --  Chunks of Lanes blocks; the last one may be shorter.
+      for C in 0 .. (Count + Lanes - 1) / Lanes - 1 loop
+         First := Data'First + 16 * Lanes * C;
+         Last  := First + 16 * Natural'Min (Lanes, Count - Lanes * C) - 1;
+         Q := Load (Data (First .. Last));
+         Cipher (Schedule, Q);
+         Store (Q, Data (First .. Last));
+      end loop;
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of the cipher state");
+      Q := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (Q);
+   end Encrypt_Blocks;
 
    ----------
    -- Wipe --

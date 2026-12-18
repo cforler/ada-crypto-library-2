@@ -21,17 +21,19 @@ root=$(pwd)
 build="$root/obj/coverage"
 out="$root/coverage"
 level=stmt+mcdc
+arch=${ARCH:-64}   # architecture variant, see adacrypt.gpr
 
 mkdir -p "$build" "$out/traces" "$out/sources"
 find "$out/traces" -name '*.srctrace' -type f -delete
 
 cd tests
 alr exec -- sh -eu -c '
-  build=$1; out=$2; level=$3
+  build=$1; out=$2; level=$3; arch=$4
   gnatcov setup --prefix="$build/rts" > /dev/null
   export GPR_PROJECT_PATH="$build/rts/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
   tests=$(pwd)
   common="-P $tests/adacrypt_tests.gpr --relocate-build-tree --root-dir=$(dirname "$(pwd)")"
+  common="$common -XADACRYPT_ARCH=$arch"
   cd "$build"
   for mode in dev release; do
     gnatcov instrument $common -XADACRYPT_BUILD_MODE=$mode --level=$level \
@@ -40,7 +42,7 @@ alr exec -- sh -eu -c '
       --implicit-with=gnatcov_rts.gpr
     printf "%-8s" "$mode:"
     status=0
-    (cd "$tests" && GNATCOV_TRACE_FILE="$out/traces/" "$build/tests/bin/$mode/test_main") \
+    (cd "$tests" && GNATCOV_TRACE_FILE="$out/traces/" "$build/tests/bin/$arch/$mode/test_main") \
       > "$out/tests-$mode.log" || status=$?
     tail -n 1 "$out/tests-$mode.log"
     if [ "$status" -ne 0 ]; then
@@ -52,7 +54,7 @@ alr exec -- sh -eu -c '
     --annotate=report -o "$out/report.txt" "$out"/traces/*.srctrace
   gnatcov coverage $common --projects=adacrypt --level=$level \
     --annotate=xcov --output-dir="$out/sources" "$out"/traces/*.srctrace
-' sh "$build" "$out" "$level"
+' sh "$build" "$out" "$level" "$arch"
 
 sed -n '/ANALYSIS SUMMARY/,$p' "$out/report.txt"
 

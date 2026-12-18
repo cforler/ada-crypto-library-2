@@ -186,13 +186,12 @@ is
 
    procedure Update (Generator : in out State; Provided : Seed_Material) is
       Temp : Seed_Material := [others => 0];
-      Blk  : AES.Block;
    begin
       for I in 0 .. 2 loop
          Increment (Generator.V);
-         AES.Encrypt_Block (Generator.Cipher, Generator.V, Blk);
-         Temp (16 * I .. 16 * I + 15) := Blk;
+         Temp (16 * I .. 16 * I + 15) := Generator.V;
       end loop;
+      AES.Encrypt_Blocks (Generator.Cipher, Temp);
 
       for I in Seed_Material'Range loop
          Temp (I) := Temp (I) xor Provided (I);
@@ -204,9 +203,8 @@ is
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the next key");
       Temp := [others => 0];
-      Blk  := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (Temp, Blk);
+      pragma Inspection_Point (Temp);
    end Update;
 
    -----------------
@@ -275,10 +273,12 @@ is
       Result     : out Status;
       Additional : Byte_Array := No_Bytes)
    is
-      Blocks : constant Natural := Output'Length / 16;
-      Rest   : constant Natural := Output'Length mod 16;
+      Chunk  : constant := 4;
+      Total  : constant Natural := (Output'Length + 15) / 16;   --  blocks needed
       Add    : Seed_Material := [others => 0];
-      Blk    : AES.Block;
+      Stream : Byte_Array (0 .. 16 * Chunk - 1) := [others => 0];
+      Done   : Natural := 0;    --  blocks generated
+      Count  : Natural;         --  blocks in this chunk
       Base   : Natural;
    begin
       Output := [others => 0];
@@ -296,16 +296,24 @@ is
          Update (Generator, Add);
       end if;
 
-      for N in 0 .. Blocks loop
-         exit when N = Blocks and then Rest = 0;
+      --  Chunk blocks at a time: the counter values V + 1, V + 2, ...
+      --  in place, encrypted together (AES.Encrypt_Blocks).
+      while Done < Total loop
+         pragma Loop_Invariant (Done < Total);
+         pragma Loop_Variant (Increases => Done);
 
-         Increment (Generator.V);
-         AES.Encrypt_Block (Generator.Cipher, Generator.V, Blk);
-         Base := Output'First + 16 * N;
-
-         for I in 0 .. (if N < Blocks then 15 else Rest - 1) loop
-            Output (Base + I) := Blk (I);
+         Count := Natural'Min (Chunk, Total - Done);
+         for B in 0 .. Count - 1 loop
+            Increment (Generator.V);
+            Stream (16 * B .. 16 * B + 15) := Generator.V;
          end loop;
+         AES.Encrypt_Blocks (Generator.Cipher, Stream (0 .. 16 * Count - 1));
+
+         Base := 16 * Done;
+         for I in 0 .. Natural'Min (16 * Count, Output'Length - Base) - 1 loop
+            Output (Output'First + Base + I) := Stream (I);
+         end loop;
+         Done := Done + Count;
       end loop;
 
       Update (Generator, Add);
@@ -314,10 +322,10 @@ is
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of intermediate values");
-      Add := [others => 0];
-      Blk := [others => 0];
+      Add    := [others => 0];
+      Stream := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (Add, Blk);
+      pragma Inspection_Point (Add, Stream);
    end Generate;
 
    ----------------

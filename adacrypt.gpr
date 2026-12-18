@@ -9,6 +9,11 @@
 --      checks it against the stricter restrictions of high_integrity.adc:
 --      for certified projects and light runtimes. "full" adds the
 --      packages for ordinary applications (src/full/: file encryption).
+--    ADACRYPT_ARCH         64 | portable
+--      Selects the bodies tuned for a kind of CPU (src/arch/): "64" for
+--      CPUs with 64-bit registers and a constant-time multiplier (x86-64,
+--      ARMv8); "portable" for any CPU, also those whose multiplier is not
+--      constant-time. See docs/high-integrity.md.
 --    ADACRYPT_BUILD_MODE   dev | release
 --      "dev" treats warnings as errors and enables runtime checks.
 
@@ -20,18 +25,23 @@ library project Adacrypt is
    type Profile_Kind is ("full", "high_integrity");
    Profile : Profile_Kind := external ("ADACRYPT_PROFILE", "full");
 
+   type Arch_Kind is ("64", "portable");
+   Arch : Arch_Kind := external ("ADACRYPT_ARCH", "64");
+
    type Build_Mode_Kind is ("dev", "release");
    Build_Mode : Build_Mode_Kind := external ("ADACRYPT_BUILD_MODE", "dev");
 
    for Languages use ("Ada");
    case Profile is
       when "full" =>
-         for Source_Dirs use ("src", "src/random/" & Random, "src/full");
+         for Source_Dirs use
+           ("src", "src/arch/" & Arch, "src/random/" & Random, "src/full");
       when "high_integrity" =>
-         for Source_Dirs use ("src", "src/random/" & Random);
+         for Source_Dirs use ("src", "src/arch/" & Arch, "src/random/" & Random);
    end case;
 
-   Variant := Adacrypt'Target & "/" & Random & "-" & Profile & "-" & Build_Mode;
+   Variant :=
+     Adacrypt'Target & "/" & Arch & "-" & Random & "-" & Profile & "-" & Build_Mode;
 
    for Object_Dir use "obj/" & Variant;
    for Library_Dir use "lib/" & Variant;

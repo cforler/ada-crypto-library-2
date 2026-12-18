@@ -45,6 +45,14 @@ is
       Input    : Block;
       Output   : out Block);
 
+   --  Encrypts every 16-byte block of Data in place, each on its own
+   --  (ECB). Faster than one Encrypt_Block per block: several blocks go
+   --  through the cipher at once (four on 64-bit variants). Meant for
+   --  the modes of this library, such as the counter blocks of GCM;
+   --  never use ECB to encrypt data.
+   procedure Encrypt_Blocks (Schedule : Key_Schedule; Data : in out Byte_Array)
+   with Pre => Data'Length mod 16 = 0;
+
    --  Overwrites the expanded key with zeros. Mode out: works on any
    --  schedule, also one that was never initialized.
    procedure Wipe (Schedule : out Key_Schedule);

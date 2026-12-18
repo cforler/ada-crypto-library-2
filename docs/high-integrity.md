@@ -78,10 +78,18 @@ which puts the system into its safe state.
 
 ## Platform code
 
-`Adacrypt.Random.Entropy.Platform` is the only platform-specific unit. On
-embedded targets the application supplies its body (one procedure, `Fill`,
-reading the hardware random number generator); its quality is the
+`Adacrypt.Random.Entropy.Platform` is the only unit whose body the
+application may supply. On embedded targets it reads the hardware random
+number generator (one procedure, `Fill`); its quality is the
 responsibility of the application. The Linux body is not in SPARK.
+
+`Adacrypt.Arch` and the body of `Adacrypt.GF128` come in architecture
+variants (`src/arch/`, `ADACRYPT_ARCH`), all in SPARK and all proved and
+tested in CI. Constant time depends on the CPU: the variant `64`
+multiplies integers in GHASH and is constant-time only where the CPU's
+64-bit multiplier is (x86-64, ARMv8). Choosing the variant for the
+target CPU is part of the integration; when in doubt, `portable` needs
+nothing from the CPU beyond shifts and logic operations.
 
 ## Coverage
 
