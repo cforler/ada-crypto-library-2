@@ -36,6 +36,7 @@ is
    --  The planes of one block, 16 bits each.
    type Planes_16 is array (0 .. 7) of Unsigned_16;
 
+   function To_Planes_16 (Low, High : Unsigned_64) return Planes_16;
    function To_Planes_16 (Input : Block) return Planes_16;
    function From_Planes_16 (Q : Planes_16) return Block;
 
@@ -47,9 +48,21 @@ is
    -- To_Planes_16 --
    ------------------
 
+   function To_Planes_16 (Low, High : Unsigned_64) return Planes_16 is
+      L : constant Unsigned_64 := Transpose_8x8 (Low);
+      H : constant Unsigned_64 := Transpose_8x8 (High);
+      Q : Planes_16;
+   begin
+      --  Byte K of the transposed matrices is plane K.
+      for K in Q'Range loop
+         Q (K) := Unsigned_16 (Shift_Right (L, 8 * K) and 16#FF#)
+           or Shift_Left (Unsigned_16 (Shift_Right (H, 8 * K) and 16#FF#), 8);
+      end loop;
+      return Q;
+   end To_Planes_16;
+
    function To_Planes_16 (Input : Block) return Planes_16 is
       Low, High : Unsigned_64 := 0;
-      Q         : Planes_16;
    begin
       --  Bytes 0 .. 7 and 8 .. 15 as two 8x8 bit matrices, byte J in
       --  bits 8 * J .. 8 * J + 7.
@@ -57,16 +70,7 @@ is
          Low  := Low or Shift_Left (Unsigned_64 (Input (J)), 8 * J);
          High := High or Shift_Left (Unsigned_64 (Input (J + 8)), 8 * J);
       end loop;
-
-      Low  := Transpose_8x8 (Low);
-      High := Transpose_8x8 (High);
-
-      --  Byte K of the transposed matrices is plane K.
-      for K in Q'Range loop
-         Q (K) := Unsigned_16 (Shift_Right (Low, 8 * K) and 16#FF#)
-           or Shift_Left (Unsigned_16 (Shift_Right (High, 8 * K) and 16#FF#), 8);
-      end loop;
-      return Q;
+      return To_Planes_16 (Low, High);
    end To_Planes_16;
 
    --------------------
@@ -96,8 +100,8 @@ is
    -- Broadcast --
    ---------------
 
-   function Broadcast (Input : Block) return Planes is
-      P : constant Planes_16 := To_Planes_16 (Input);
+   function Broadcast (Low, High : Unsigned_64) return Planes is
+      P : constant Planes_16 := To_Planes_16 (Low, High);
       Q : Planes;
    begin
       for K in Q'Range loop
@@ -375,25 +379,27 @@ is
    -- Sub_Word --
    --------------
 
-   function Sub_Word (Input : Word_Bytes) return Word_Bytes is
-      Q      : Planes := [others => 0];
-      Output : Word_Bytes := [others => 0];
+   function Sub_Word (Input : Unsigned_32) return Unsigned_32 is
+      X : Unsigned_64;
+      Q : Planes;
    begin
-      --  Byte J of the word goes to bit J of every plane.
-      for J in Word_Bytes'Range loop
-         for K in Planes'Range loop
-            Q (K) := Q (K) or Shift_Left (Word (Shift_Right (Input (J), K) and 1), J);
-         end loop;
+      --  Byte J of the word goes to bit J of every plane: after the
+      --  transposition, byte K of X holds bit K of the four bytes.
+      X := Transpose_8x8 (Unsigned_64 (Input));
+      for K in Planes'Range loop
+         Q (K) := Word (Shift_Right (X, 8 * K) and 16#0F#);
       end loop;
 
       Sub_Bytes (Q);
 
-      for J in Word_Bytes'Range loop
-         for K in Planes'Range loop
-            Output (J) := Output (J) or Shift_Left (Byte (Shift_Right (Q (K), J) and 1), K);
-         end loop;
+      X := 0;
+      for K in Planes'Range loop
+         --  Word is Unsigned_64 in some architecture variants.
+         pragma Warnings (Off, "redundant conversion");
+         X := X or Shift_Left (Unsigned_64 (Q (K) and 16#0F#), 8 * K);
+         pragma Warnings (On, "redundant conversion");
       end loop;
-      return Output;
+      return Unsigned_32 (Transpose_8x8 (X) and 16#FFFF_FFFF#);
    end Sub_Word;
 
 end Adacrypt.AES_Core;

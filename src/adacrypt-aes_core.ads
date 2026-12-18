@@ -15,6 +15,7 @@
 --  All operations use only XOR, AND, NOT, shifts and rotations by
 --  constant amounts: no table lookups and no branches on data.
 
+with Interfaces;
 with Adacrypt.Arch;
 
 private package Adacrypt.AES_Core
@@ -29,8 +30,10 @@ is
 
    subtype Block is Byte_Array (0 .. 15);
 
-   --  The same block in every lane (for round keys).
-   function Broadcast (Input : Block) return Planes;
+   --  The same block in every lane (for round keys), given as two
+   --  little-endian halves: bytes 0 .. 7 in Low, byte J in bits
+   --  8 * J .. 8 * J + 7; bytes 8 .. 15 likewise in High.
+   function Broadcast (Low, High : Interfaces.Unsigned_64) return Planes;
 
    --  Block L of Input to lane L; lanes without a block are zero.
    function Load (Input : Byte_Array) return Planes
@@ -46,14 +49,13 @@ is
    procedure Mix_Columns (Q : in out Planes);
    procedure Add_Round_Key (Q : in out Planes; Round_Key : Planes);
 
-   subtype Word_Bytes is Byte_Array (0 .. 3);
-
    --  The AES S-box applied to a single byte, computed with the same
    --  circuit as Sub_Bytes (used in tests).
    function S_Box (X : Byte) return Byte;
 
    --  SubWord of the key schedule (FIPS 197, Section 5.2): the S-box
-   --  applied to four bytes at once, in a single pass of the circuit.
-   function Sub_Word (Input : Word_Bytes) return Word_Bytes;
+   --  applied to the four bytes of a word at once, in a single pass of
+   --  the circuit. Byte J of the word is bits 8 * J .. 8 * J + 7.
+   function Sub_Word (Input : Interfaces.Unsigned_32) return Interfaces.Unsigned_32;
 
 end Adacrypt.AES_Core;
