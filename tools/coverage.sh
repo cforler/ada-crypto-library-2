@@ -21,7 +21,7 @@ root=$(pwd)
 build="$root/obj/coverage"
 out="$root/coverage"
 level=stmt+mcdc
-arch=${ARCH:-64}   # architecture variant, see adacrypt.gpr
+arch=${ARCH:-portable}   # architecture variant, see adacrypt.gpr
 
 mkdir -p "$build" "$out/traces" "$out/sources"
 find "$out/traces" -name '*.srctrace' -type f -delete

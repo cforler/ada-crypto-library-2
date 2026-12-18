@@ -2,8 +2,8 @@
 
 ALR ?= alr -n
 
-# Architecture variant (ADACRYPT_ARCH, see adacrypt.gpr): 64 | 32 | portable
-ARCH ?= 64
+# Architecture variant (ADACRYPT_ARCH, see adacrypt.gpr): portable | 32 | 64
+ARCH ?= portable
 X := -XADACRYPT_ARCH=$(ARCH)
 
 .PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench ct-check clean

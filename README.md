@@ -214,6 +214,9 @@ make bench            # throughput in MB/s (release build; compare on one machin
 make ct-check         # constant time in the compiled code (needs Valgrind)
 ```
 
+Every target takes `ARCH=portable|32|64` for another variant (default
+`portable`), e.g. `make ARCH=64 bench`.
+
 Scenario variables of `adacrypt.gpr`:
 
 | Variable              | Values                     | Meaning                                              |
@@ -227,19 +230,16 @@ Scenario variables of `adacrypt.gpr`:
 the same results and pass the same tests and proofs; they differ in speed
 and in what they need from the CPU to run in constant time:
 
-| Variant    | AES                    | GHASH                         | For                                       |
-|------------|------------------------|-------------------------------|-------------------------------------------|
-| `64`       | four blocks at a time  | 64 x 64 -> 64 bit multiplication | x86-64, ARMv8                          |
-| `32`       | two blocks at a time   | 32 x 32 -> 32 bit multiplication | Cortex-M3/M4/M7/M33, RV32IM            |
-| `portable` | two blocks at a time   | bit by bit, no multiplication    | any CPU                                |
+| Variant              | AES                   | GHASH                            | Constant-time on                      |
+|----------------------|-----------------------|----------------------------------|---------------------------------------|
+| `portable` (default) | two blocks at a time  | bit by bit, no multiplication    | any CPU                               |
+| `32`                 | two blocks at a time  | 32 x 32 -> 32 bit multiplication | Cortex-M3/M4/M7/M33, RV32IM           |
+| `64`                 | four blocks at a time | 64 x 64 -> 64 bit multiplication | x86-64, ARMv8                         |
 
-`64` and `32` need a multiplication whose time does not depend on its
-operands; otherwise the time GHASH takes can reveal its key H, and with
-it the ability to forge tags. `32` uses only the multiplication that
-keeps the low 32 bits, which is constant-time even on the Cortex-M3,
-whose long multiplication is not. On CPUs where even that one varies
-(ARM7/ARM9, older PowerPC; see
-[BearSSL's list](https://www.bearssl.org/ctmul.html)), use `portable`.
+The default is safe everywhere; `32` and `64` are faster on the CPUs
+they name (AES-GCM on x86-64: about 38 MB/s with `portable`, 74 MB/s
+with `64`). [Choosing a variant](docs/choosing-a-variant.md) explains the
+trade-off and helps decide.
 
 On embedded targets, build with `ADACRYPT_RANDOM=none` and
 `ADACRYPT_PROFILE=high_integrity`, and provide your own body of
