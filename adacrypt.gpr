@@ -9,11 +9,12 @@
 --      checks it against the stricter restrictions of high_integrity.adc:
 --      for certified projects and light runtimes. "full" adds the
 --      packages for ordinary applications (src/full/: file encryption).
---    ADACRYPT_ARCH         64 | portable
+--    ADACRYPT_ARCH         64 | 32 | portable
 --      Selects the bodies tuned for a kind of CPU (src/arch/): "64" for
 --      CPUs with 64-bit registers and a constant-time multiplier (x86-64,
---      ARMv8); "portable" for any CPU, also those whose multiplier is not
---      constant-time. See docs/high-integrity.md.
+--      ARMv8); "32" for 32-bit CPUs whose 32 x 32 -> 32 bit multiplication
+--      is constant-time (Cortex-M3/M4/M7); "portable" for any CPU, also
+--      those whose multiplier is not constant-time. See README.md.
 --    ADACRYPT_BUILD_MODE   dev | release
 --      "dev" treats warnings as errors and enables runtime checks.
 
@@ -25,7 +26,7 @@ library project Adacrypt is
    type Profile_Kind is ("full", "high_integrity");
    Profile : Profile_Kind := external ("ADACRYPT_PROFILE", "full");
 
-   type Arch_Kind is ("64", "portable");
+   type Arch_Kind is ("64", "32", "portable");
    Arch : Arch_Kind := external ("ADACRYPT_ARCH", "64");
 
    type Build_Mode_Kind is ("dev", "release");

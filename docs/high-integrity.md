@@ -85,11 +85,12 @@ responsibility of the application. The Linux body is not in SPARK.
 
 `Adacrypt.Arch` and the body of `Adacrypt.GF128` come in architecture
 variants (`src/arch/`, `ADACRYPT_ARCH`), all in SPARK and all proved and
-tested in CI. Constant time depends on the CPU: the variant `64`
-multiplies integers in GHASH and is constant-time only where the CPU's
-64-bit multiplier is (x86-64, ARMv8). Choosing the variant for the
-target CPU is part of the integration; when in doubt, `portable` needs
-nothing from the CPU beyond shifts and logic operations.
+tested in CI. Constant time depends on the CPU: the variants `64` and
+`32` multiply integers in GHASH and are constant-time only where the
+CPU's 64 x 64 -> 64 or 32 x 32 -> 32 bit multiplication is (see the
+table in the README). Choosing the variant for the target CPU is part of
+the integration; when in doubt, `portable` needs nothing from the CPU
+beyond shifts and logic operations.
 
 ## Coverage
 

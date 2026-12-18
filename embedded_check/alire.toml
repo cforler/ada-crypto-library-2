@@ -16,4 +16,4 @@ adacrypt = { path = ".." }
 [gpr-set-externals]
 ADACRYPT_RANDOM = "none"
 ADACRYPT_PROFILE = "high_integrity"
-ADACRYPT_ARCH = "portable"
+ADACRYPT_ARCH = "32"

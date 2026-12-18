@@ -219,23 +219,26 @@ Scenario variables of `adacrypt.gpr`:
 |-----------------------|----------------------------|------------------------------------------------------|
 | `ADACRYPT_RANDOM`     | `linux` \| `none`          | platform entropy source; `none` for embedded targets |
 | `ADACRYPT_PROFILE`    | `full` \| `high_integrity` | `high_integrity`: the core only (see below)          |
-| `ADACRYPT_ARCH`       | `64` \| `portable`         | bodies tuned for a kind of CPU (see below)           |
+| `ADACRYPT_ARCH`       | `64` \| `32` \| `portable` | bodies tuned for a kind of CPU (see below)          |
 | `ADACRYPT_BUILD_MODE` | `dev` \| `release`         | `dev` treats warnings as errors                      |
 
-`ADACRYPT_ARCH` picks the bodies of AES and GHASH. Both variants compute
+`ADACRYPT_ARCH` picks the bodies of AES and GHASH. All variants compute
 the same results and pass the same tests and proofs; they differ in speed
 and in what they need from the CPU to run in constant time:
 
 | Variant    | AES                    | GHASH                         | For                                       |
 |------------|------------------------|-------------------------------|-------------------------------------------|
-| `64`       | four blocks at a time  | 64-bit integer multiplication | x86-64, ARMv8 (constant-time multiplier)  |
-| `portable` | two blocks at a time   | bit by bit, no multiplication | any CPU, also with a variable-time multiplier |
+| `64`       | four blocks at a time  | 64 x 64 -> 64 bit multiplication | x86-64, ARMv8                          |
+| `32`       | two blocks at a time   | 32 x 32 -> 32 bit multiplication | Cortex-M3/M4/M7/M33, RV32IM            |
+| `portable` | two blocks at a time   | bit by bit, no multiplication    | any CPU                                |
 
-On a CPU whose multiplier takes more or less time depending on the
-operands (Cortex-M3, ARM7/ARM9, older PowerPC; see
-[BearSSL's list](https://www.bearssl.org/ctmul.html)), use `portable`:
-otherwise the time GHASH takes can reveal its key H, and with it the
-ability to forge tags.
+`64` and `32` need a multiplication whose time does not depend on its
+operands; otherwise the time GHASH takes can reveal its key H, and with
+it the ability to forge tags. `32` uses only the multiplication that
+keeps the low 32 bits, which is constant-time even on the Cortex-M3,
+whose long multiplication is not. On CPUs where even that one varies
+(ARM7/ARM9, older PowerPC; see
+[BearSSL's list](https://www.bearssl.org/ctmul.html)), use `portable`.
 
 On embedded targets, build with `ADACRYPT_RANDOM=none` and
 `ADACRYPT_PROFILE=high_integrity`, and provide your own body of
