@@ -42,6 +42,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES_Core` (private)              | Internal: bitsliced AES rounds             | no runtime errors proved                          |
+| `Adacrypt.GF128` (private)                 | Internal: GHASH multiplication             | no runtime errors proved                          |
 | `Adacrypt.Nonces` (private)                | Internal: random nonces of the contexts    | no runtime errors proved                          |
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
@@ -217,7 +218,23 @@ Scenario variables of `adacrypt.gpr`:
 |-----------------------|----------------------------|------------------------------------------------------|
 | `ADACRYPT_RANDOM`     | `linux` \| `none`          | platform entropy source; `none` for embedded targets |
 | `ADACRYPT_PROFILE`    | `full` \| `high_integrity` | `high_integrity`: the core only (see below)          |
+| `ADACRYPT_ARCH`       | `64` \| `portable`         | bodies tuned for a kind of CPU (see below)           |
 | `ADACRYPT_BUILD_MODE` | `dev` \| `release`         | `dev` treats warnings as errors                      |
+
+`ADACRYPT_ARCH` picks the bodies of AES and GHASH. Both variants compute
+the same results and pass the same tests and proofs; they differ in speed
+and in what they need from the CPU to run in constant time:
+
+| Variant    | AES                    | GHASH                         | For                                       |
+|------------|------------------------|-------------------------------|-------------------------------------------|
+| `64`       | four blocks at a time  | 64-bit integer multiplication | x86-64, ARMv8 (constant-time multiplier)  |
+| `portable` | two blocks at a time   | bit by bit, no multiplication | any CPU, also with a variable-time multiplier |
+
+On a CPU whose multiplier takes more or less time depending on the
+operands (Cortex-M3, ARM7/ARM9, older PowerPC; see
+[BearSSL's list](https://www.bearssl.org/ctmul.html)), use `portable`:
+otherwise the time GHASH takes can reveal its key H, and with it the
+ability to forge tags.
 
 On embedded targets, build with `ADACRYPT_RANDOM=none` and
 `ADACRYPT_PROFILE=high_integrity`, and provide your own body of

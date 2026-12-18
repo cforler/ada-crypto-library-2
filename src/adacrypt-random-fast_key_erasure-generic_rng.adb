@@ -28,30 +28,25 @@ is
    ------------
 
    procedure Refill (Gen : in out Generator) is
-      Next_Key : AES.Key_256 := [others => 0];
-      Blk      : Block;
+      Next_Key : Byte_Array (0 .. 31);
    begin
-      for I in 0 .. Blocks - 1 loop
-         AES.Encrypt_Block (Gen.Cipher, Counter_Block (I), Blk);
-         if I < 2 then
-            for J in Block'Range loop
-               Next_Key (16 * I + J) := Blk (J);
-            end loop;
-         else
-            Gen.Buffer (16 * (I - 2) .. 16 * (I - 2) + 15) := Blk;
-         end if;
+      --  Counter blocks in place, then encrypted several at a time.
+      Next_Key := Counter_Block (0) & Counter_Block (1);
+      for I in 2 .. Blocks - 1 loop
+         Gen.Buffer (16 * (I - 2) .. 16 * (I - 2) + 15) := Counter_Block (I);
       end loop;
+      AES.Encrypt_Blocks (Gen.Cipher, Next_Key);
+      AES.Encrypt_Blocks (Gen.Cipher, Gen.Buffer);
 
       --  The old key schedule is overwritten here.
-      AES.Initialize (Gen.Cipher, Next_Key);
+      AES.Initialize (Gen.Cipher, AES.Key_256 (Next_Key));
       Gen.Position := 0;
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the next key");
       Next_Key := [others => 0];
-      Blk      := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (Next_Key, Blk);
+      pragma Inspection_Point (Next_Key);
    end Refill;
 
    ----------------

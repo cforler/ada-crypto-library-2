@@ -33,13 +33,23 @@ is
       return Y;
    end Transpose_8x8;
 
-   ---------------
-   -- To_Planes --
-   ---------------
+   --  The planes of one block, 16 bits each.
+   type Planes_16 is array (0 .. 7) of Unsigned_16;
 
-   function To_Planes (Input : Block) return Planes is
+   function To_Planes_16 (Input : Block) return Planes_16;
+   function From_Planes_16 (Q : Planes_16) return Block;
+
+   --  A 16-bit pattern repeated in every lane.
+   Unit : constant Word := Word'Last / 16#FFFF#;
+   function Rep (Pattern : Unsigned_16) return Word is (Unit * Word (Pattern));
+
+   ------------------
+   -- To_Planes_16 --
+   ------------------
+
+   function To_Planes_16 (Input : Block) return Planes_16 is
       Low, High : Unsigned_64 := 0;
-      Q         : Planes;
+      Q         : Planes_16;
    begin
       --  Bytes 0 .. 7 and 8 .. 15 as two 8x8 bit matrices, byte J in
       --  bits 8 * J .. 8 * J + 7.
@@ -52,22 +62,22 @@ is
       High := Transpose_8x8 (High);
 
       --  Byte K of the transposed matrices is plane K.
-      for K in Planes'Range loop
-         Q (K) := Word (Shift_Right (Low, 8 * K) and 16#FF#)
-           or Shift_Left (Word (Shift_Right (High, 8 * K) and 16#FF#), 8);
+      for K in Q'Range loop
+         Q (K) := Unsigned_16 (Shift_Right (Low, 8 * K) and 16#FF#)
+           or Shift_Left (Unsigned_16 (Shift_Right (High, 8 * K) and 16#FF#), 8);
       end loop;
       return Q;
-   end To_Planes;
+   end To_Planes_16;
 
-   -----------------
-   -- From_Planes --
-   -----------------
+   --------------------
+   -- From_Planes_16 --
+   --------------------
 
-   function From_Planes (Q : Planes) return Block is
+   function From_Planes_16 (Q : Planes_16) return Block is
       Low, High : Unsigned_64 := 0;
       Output    : Block := [others => 0];
    begin
-      for K in Planes'Range loop
+      for K in Q'Range loop
          Low  := Low or Shift_Left (Unsigned_64 (Q (K) and 16#FF#), 8 * K);
          High := High or Shift_Left (Unsigned_64 (Shift_Right (Q (K), 8)), 8 * K);
       end loop;
@@ -80,7 +90,54 @@ is
          Output (J + 8) := Byte (Shift_Right (High, 8 * J) and 16#FF#);
       end loop;
       return Output;
-   end From_Planes;
+   end From_Planes_16;
+
+   ---------------
+   -- Broadcast --
+   ---------------
+
+   function Broadcast (Input : Block) return Planes is
+      P : constant Planes_16 := To_Planes_16 (Input);
+      Q : Planes;
+   begin
+      for K in Q'Range loop
+         Q (K) := Rep (P (K));
+      end loop;
+      return Q;
+   end Broadcast;
+
+   ----------
+   -- Load --
+   ----------
+
+   function Load (Input : Byte_Array) return Planes is
+      Q : Planes := [others => 0];
+      P : Planes_16;
+   begin
+      for L in 0 .. Input'Length / 16 - 1 loop
+         P := To_Planes_16 (Input (Input'First + 16 * L .. Input'First + 16 * L + 15));
+         for K in Q'Range loop
+            Q (K) := Q (K) or Shift_Left (Word (P (K)), 16 * L);
+         end loop;
+      end loop;
+      return Q;
+   end Load;
+
+   -----------
+   -- Store --
+   -----------
+
+   procedure Store (Q : Planes; Output : out Byte_Array) is
+      P : Planes_16;
+   begin
+      Output := [others => 0];
+      for L in 0 .. Output'Length / 16 - 1 loop
+         for K in P'Range loop
+            P (K) := Unsigned_16 (Shift_Right (Q (K), 16 * L) and 16#FFFF#);
+         end loop;
+         Output (Output'First + 16 * L .. Output'First + 16 * L + 15) := From_Planes_16 (P);
+      end loop;
+   end Store;
 
    ---------------
    -- Sub_Bytes --
@@ -235,11 +292,16 @@ is
    begin
       --  Row R moves R columns to the left, which in this layout is a
       --  right rotation of that row's bits by 4 * R positions.
+      --  Rotations within each 16-bit lane: the part that moves down
+      --  and the part that wraps around to the top of the lane.
       for K in Planes'Range loop
-         Q (K) := (Q (K) and 16#1111#)
-           or Rotate_Right (Q (K) and 16#2222#, 4)
-           or Rotate_Right (Q (K) and 16#4444#, 8)
-           or Rotate_Right (Q (K) and 16#8888#, 12);
+         Q (K) := (Q (K) and Rep (16#1111#))
+           or (Shift_Right (Q (K) and Rep (16#2220#), 4))
+           or (Shift_Left (Q (K) and Rep (16#0002#), 12))
+           or (Shift_Right (Q (K) and Rep (16#4400#), 8))
+           or (Shift_Left (Q (K) and Rep (16#0044#), 8))
+           or (Shift_Right (Q (K) and Rep (16#8000#), 12))
+           or (Shift_Left (Q (K) and Rep (16#0888#), 4));
       end loop;
    end Shift_Rows;
 
@@ -248,7 +310,7 @@ is
    -------------------
 
    function Rotate_Column (W : Word) return Word is
-     ((Shift_Right (W, 1) and 16#7777#) or (Shift_Left (W, 3) and 16#8888#));
+     ((Shift_Right (W, 1) and Rep (16#7777#)) or (Shift_Left (W, 3) and Rep (16#8888#)));
 
    -----------------
    -- Mix_Columns --

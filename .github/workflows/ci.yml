@@ -25,11 +25,17 @@ jobs:
       - name: Build without entropy source
         run: alr -n build -- -XADACRYPT_RANDOM=none
 
-      - name: Test
+      - name: Test (variant 64)
         run: make test
 
-      - name: Prove
+      - name: Prove (variant 64)
         run: make prove
+
+      - name: Test (variant portable)
+        run: make ARCH=portable test
+
+      - name: Prove (variant portable)
+        run: make ARCH=portable prove
 
   embedded:
     name: Light runtime (ARM Cortex-M4F)
@@ -66,7 +72,10 @@ jobs:
           cd "$RUNNER_TEMP" && alr -n get gnatcov_bin
           echo "$(ls -d "$RUNNER_TEMP"/gnatcov_bin_*)/bin" >> "$GITHUB_PATH"
 
-      - name: Measure coverage of the library by the tests
+      - name: Measure coverage (variant portable)
+        run: make ARCH=portable coverage
+
+      - name: Measure coverage (variant 64)
         run: make coverage
 
       - name: Summary

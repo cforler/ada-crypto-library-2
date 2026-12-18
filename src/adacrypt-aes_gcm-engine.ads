@@ -17,11 +17,12 @@
 --
 --  Seal and Open are this sequence for messages held in memory.
 --
---  Constant-time: GHASH is computed bit-serially with masks, without
---  tables and without branches on secret data; tags are compared with
---  Adacrypt.Constant_Time.Equal.
+--  Constant-time: GHASH multiplies without tables and without branches
+--  on secret data (Adacrypt.GF128, per architecture variant); tags are
+--  compared with Adacrypt.Constant_Time.Equal.
 
 with Interfaces;
+with Adacrypt.GF128;
 
 private package Adacrypt.AES_GCM.Engine
   with SPARK_Mode, Pure
@@ -35,9 +36,7 @@ is
    --  bounds the processing in windows (AES_GCM.Files).
    Max_GCM_Length : constant := 2**36 - 32;
 
-   type Element is record
-      Hi, Lo : Interfaces.Unsigned_64;
-   end record;
+   subtype Element is GF128.Element;
 
    Zero : constant Element := (Hi => 0, Lo => 0);
 

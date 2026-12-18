@@ -14,7 +14,7 @@ is
    function To_Element (B : Block) return Element;
    function To_Block (X : Element) return Block;
    function "xor" (Left, Right : Element) return Element;
-   function Multiply (X, Y : Element) return Element;
+   function Multiply (X, Y : Element) return Element renames GF128.Multiply;
 
    procedure GHASH_Update (Y : in out Element; H : Element; Data : Byte_Array);
    --  Absorbs Data, padded with zeros to a multiple of 16 bytes, into Y.
@@ -66,38 +66,6 @@ is
 
    function "xor" (Left, Right : Element) return Element is
      ((Hi => Left.Hi xor Right.Hi, Lo => Left.Lo xor Right.Lo));
-
-   --------------
-   -- Multiply --
-   --------------
-
-   --  SP 800-38D, Algorithm 1, with the two conditional steps replaced by
-   --  masks so that the running time does not depend on X or Y.
-
-   function Multiply (X, Y : Element) return Element is
-      R    : constant Unsigned_64 := 16#E100_0000_0000_0000#;
-      Z    : Element := Zero;
-      V    : Element := Y;
-      Bit  : Unsigned_64;
-      Mask : Unsigned_64;
-   begin
-      for I in 0 .. 127 loop
-         --  Bit I of X, counted from the most significant bit of Hi.
-         if I < 64 then
-            Bit := Shift_Right (X.Hi, 63 - I) and 1;
-         else
-            Bit := Shift_Right (X.Lo, 127 - I) and 1;
-         end if;
-
-         Mask := 0 - Bit;
-         Z := (Hi => Z.Hi xor (V.Hi and Mask), Lo => Z.Lo xor (V.Lo and Mask));
-
-         Mask := 0 - (V.Lo and 1);
-         V := (Hi => Shift_Right (V.Hi, 1) xor (R and Mask),
-               Lo => Shift_Right (V.Lo, 1) or Shift_Left (V.Hi, 63));
-      end loop;
-      return Z;
-   end Multiply;
 
    ------------------
    -- GHASH_Update --
@@ -201,31 +169,58 @@ is
       Output   : out Byte_Array;
       Mode     : Direction)
    is
-      Blocks   : constant Natural := Input'Length / 16;
+      --  Keystream for up to Chunk bytes (four blocks) at a time, so that
+      --  AES can work on several blocks at once (AES.Encrypt_Blocks).
+      Chunk    : constant := 64;
       Text_Old : constant Unsigned_64 := St.Text_Len with Ghost;
-      Stream   : Block;
+      Stream   : Byte_Array (0 .. Chunk - 1) := [others => 0];
+      Done     : Natural := 0;   --  bytes processed
+      Count    : Natural;        --  bytes in this chunk, a multiple of 16
+      Base     : Natural;
       C        : Block;
    begin
       Output := [others => 0];
 
-      for N in 0 .. Blocks - 1 loop
+      while Done < Input'Length loop
          pragma Loop_Invariant (St.AAD_Done);
-         pragma Loop_Invariant (St.Text_Len = Text_Old + 16 * Unsigned_64 (N));
+         pragma Loop_Invariant (Done < Input'Length and then Done mod 16 = 0);
+         pragma Loop_Invariant (St.Text_Len = Text_Old + Unsigned_64 (Done));
+         pragma Loop_Variant (Increases => Done);
 
-         Keystream (Schedule, St.IV, St.Text_Len, Stream);
-         for I in 0 .. 15 loop
-            Output (Output'First + 16 * N + I) := Input (Input'First + 16 * N + I) xor Stream (I);
+         Count := Natural'Min (Chunk, Input'Length - Done);
+         for B in 0 .. Count / 16 - 1 loop
+            Stream (16 * B .. 16 * B + 15) :=
+              Counter_Block (St.IV, Unsigned_32 (St.Text_Len / 16) + Unsigned_32 (B) + 2);
+         end loop;
+         AES.Encrypt_Blocks (Schedule, Stream (0 .. Count - 1));
+
+         for B in 0 .. Count / 16 - 1 loop
+            pragma Loop_Invariant (St.AAD_Done);
+            pragma Loop_Invariant (St.Text_Len = Text_Old + Unsigned_64 (Done));
+
+            Base := Done + 16 * B;
+            for I in 0 .. 15 loop
+               Output (Output'First + Base + I) :=
+                 Input (Input'First + Base + I) xor Stream (16 * B + I);
+            end loop;
+
+            if Mode = Encrypting then
+               C := Output (Output'First + Base .. Output'First + Base + 15);
+            else
+               C := Input (Input'First + Base .. Input'First + Base + 15);
+            end if;
+
+            St.Y := Multiply (St.Y xor To_Element (C), St.H);
          end loop;
 
-         if Mode = Encrypting then
-            C := Output (Output'First + 16 * N .. Output'First + 16 * N + 15);
-         else
-            C := Input (Input'First + 16 * N .. Input'First + 16 * N + 15);
-         end if;
-
-         St.Y        := Multiply (St.Y xor To_Element (C), St.H);
-         St.Text_Len := St.Text_Len + 16;
+         pragma Assert (St.Text_Len = Text_Old + Unsigned_64 (Done));
+         St.Text_Len := St.Text_Len + Unsigned_64 (Count);
+         pragma Assert (St.Text_Len = Text_Old + Unsigned_64 (Done) + Unsigned_64 (Count));
+         Done := Done + Count;
+         pragma Assert (Done <= Input'Length);
+         pragma Assert (St.Text_Len = Text_Old + Unsigned_64 (Done));
       end loop;
+      pragma Assert (Done = Input'Length);
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the keystream");
