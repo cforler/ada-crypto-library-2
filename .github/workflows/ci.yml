@@ -40,6 +40,9 @@ jobs:
       - name: Test (variant 32)
         run: make ARCH=32 test
 
+      - name: Constant time in the binary (variant 32)
+        run: make ARCH=32 ct-check
+
       - name: Prove (variant 32)
         run: make ARCH=32 prove
 
