@@ -25,8 +25,14 @@ jobs:
       - name: Build without entropy source
         run: alr -n build -- -XADACRYPT_RANDOM=none
 
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+
       - name: Test (variant 64)
         run: make test
+
+      - name: Constant time in the binary (variant 64)
+        run: make ct-check
 
       - name: Prove (variant 64)
         run: make prove
@@ -39,6 +45,9 @@ jobs:
 
       - name: Test (variant portable)
         run: make ARCH=portable test
+
+      - name: Constant time in the binary (variant portable)
+        run: make ARCH=portable ct-check
 
       - name: Prove (variant portable)
         run: make ARCH=portable prove

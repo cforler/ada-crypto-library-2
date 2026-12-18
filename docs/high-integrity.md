@@ -92,6 +92,28 @@ table in the README). Choosing the variant for the target CPU is part of
 the integration; when in doubt, `portable` needs nothing from the CPU
 beyond shifts and logic operations.
 
+## Constant time in the compiled code
+
+The source avoids branches, table lookups and memory addresses that
+depend on secrets. Whether the compiler keeps it that way is checked by
+`make ct-check` (in CI for every variant on x86-64): the operations run
+under Valgrind with keys, messages and generator states marked secret,
+and Valgrind reports every branch and every memory access in the binary
+whose condition or address depends on them (the method of ctgrind and
+SUPERCOP's TIMECOP). A canary that branches on a secret on purpose must
+be reported first, so the check cannot pass by not working.
+
+Public by design: lengths, nonces, ciphertexts and the result of a tag
+check (it is the answer the caller gets). The check found that GNAT's
+validity checks (`-gnatVa`) compare a `Boolean` parameter with a branch;
+the tag check therefore works with a byte mask (`Constant_Time.Equal_Mask`,
+`Apply_Mask`) until the very end.
+
+Not covered: instructions whose time depends on their operands, such as
+multiplication on some CPUs (see the architecture variants), and targets
+Valgrind does not run on (Cortex-M); there the same source and compiler
+back end apply, but the binary is not checked.
+
 ## Coverage
 
 `make coverage` (or the CI job of the same name) measures statement,
