@@ -13,6 +13,7 @@ with Ada.Unchecked_Deallocation;
 
 with Adacrypt;               use Adacrypt;
 with Adacrypt.AES;
+with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
@@ -109,6 +110,25 @@ procedure Bench_Main is
       Free (C);
    end Bench_GCM;
 
+   procedure Bench_CMAC (Length : Positive; Label : String) is
+      use AES_CMAC;
+      Ctx : Context;
+      M   : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
+      T   : Tag;
+
+      procedure Mac is
+      begin
+         Generate (Ctx, M.all, T);
+      end Mac;
+
+      procedure Run is new Measure (Mac);
+   begin
+      Initialize (Ctx, Key_128);
+      Run ("AES-128-CMAC Generate " & Label, Length);
+      Wipe (Ctx);
+      Free (M);
+   end Bench_CMAC;
+
    procedure Bench_Random is
       Out_64K : Buffer_Access := new Byte_Array (0 .. 65_535);
       R       : Random.Default.Generator;
@@ -160,5 +180,7 @@ begin
    Bench_GCM (64, "64 B");
    Bench_GCM (1_024, "1 KiB");
    Bench_GCM (1_048_576, "1 MiB");
+   Bench_CMAC (16, "16 B");
+   Bench_CMAC (1_048_576, "1 MiB");
    Bench_Random;
 end Bench_Main;

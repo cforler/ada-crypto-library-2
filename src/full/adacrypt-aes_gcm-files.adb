@@ -1,12 +1,10 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
-with Ada.IO_Exceptions;
-with Ada.Streams.Stream_IO;
-with GNAT.OS_Lib;
 with Interfaces;
 with Adacrypt.AES_GCM.Engine;
 with Adacrypt.Constant_Time;
+with Adacrypt.File_IO;         use Adacrypt.File_IO;
 with Adacrypt.Memory;
 
 package body Adacrypt.AES_GCM.Files
@@ -20,17 +18,11 @@ is
 
    use Interfaces;
 
-   package SIO renames Ada.Streams.Stream_IO;
-
-   pragma Compile_Time_Error
-     (Ada.Streams.Stream_Element'Size /= Byte'Size, "bytes must be stream elements");
-
    Header_Length  : constant := 32;
    Tag_Length     : constant := 16;
    Nonce_Length   : constant := 12;
    Magic          : constant Byte_Array (0 .. 3) := [16#41#, 16#47#, 16#43#, 16#4D#];  -- "AGCM"
    Version        : constant Byte := 1;
-   Part           : constant String := ".part";
 
    subtype Header_Bytes is Byte_Array (0 .. Header_Length - 1);
    subtype Window_Bytes is Byte_Array (0 .. Window - 1);
@@ -48,21 +40,6 @@ is
    --  Index (8 bytes), last flag, zeros: the part of the associated data
    --  of a segment that gives its position.
    function Segment_Info (Index : Unsigned_64; Last : Boolean) return Info_Bytes;
-
-   procedure Write_Bytes (File : SIO.File_Type; Data : Byte_Array);
-
-   --  Reads exactly Data'Length bytes; End_Error if the file ends early
-   --  (it changed while being processed).
-   procedure Read_Bytes (File : SIO.File_Type; Data : out Byte_Array);
-
-   procedure Close (File : in out SIO.File_Type);
-   --  Closes File if it is open.
-
-   procedure Remove (Name : String);
-   --  Deletes the file Name if it exists.
-
-   procedure Rename (From, To : String);
-   --  Renames From to To, replacing To. Use_Error on failure.
 
    -----------------
    -- Make_Header --
@@ -97,82 +74,6 @@ is
       Info (8) := (if Last then 1 else 0);
       return Info;
    end Segment_Info;
-
-   -----------------
-   -- Write_Bytes --
-   -----------------
-
-   procedure Write_Bytes (File : SIO.File_Type; Data : Byte_Array) is
-      Elements : Ada.Streams.Stream_Element_Array (1 .. Data'Length)
-      with Import, Address => Data'Address;
-   begin
-      if Data'Length > 0 then
-         SIO.Write (File, Elements);
-      end if;
-   end Write_Bytes;
-
-   ----------------
-   -- Read_Bytes --
-   ----------------
-
-   procedure Read_Bytes (File : SIO.File_Type; Data : out Byte_Array) is
-      use type Ada.Streams.Stream_Element_Offset;
-      Elements : Ada.Streams.Stream_Element_Array (1 .. Data'Length)
-      with Import, Address => Data'Address;
-      Last : Ada.Streams.Stream_Element_Offset;
-   begin
-      if Data'Length > 0 then
-         SIO.Read (File, Elements, Last);
-         pragma Annotate
-           (Xcov, Exempt_On,
-            "Only reached if another process shortens the file while it is read");
-         if Last /= Elements'Last then
-            raise Ada.IO_Exceptions.End_Error with "file changed while being processed";
-         end if;
-         pragma Annotate (Xcov, Exempt_Off);
-      end if;
-   end Read_Bytes;
-
-   -----------
-   -- Close --
-   -----------
-
-   procedure Close (File : in out SIO.File_Type) is
-   begin
-      if SIO.Is_Open (File) then
-         SIO.Close (File);
-      end if;
-   end Close;
-
-   ------------
-   -- Remove --
-   ------------
-
-   procedure Remove (Name : String) is
-      Ignored : Boolean;
-   begin
-      if GNAT.OS_Lib.Is_Regular_File (Name) then
-         GNAT.OS_Lib.Delete_File (Name, Ignored);
-      end if;
-   end Remove;
-
-   ------------
-   -- Rename --
-   ------------
-
-   procedure Rename (From, To : String) is
-      Ok : Boolean;
-   begin
-      GNAT.OS_Lib.Rename_File (From, To, Ok);
-      if not Ok then
-         --  Platforms whose rename does not replace an existing file.
-         Remove (To);
-         GNAT.OS_Lib.Rename_File (From, To, Ok);
-      end if;
-      if not Ok then
-         raise Ada.IO_Exceptions.Use_Error with "cannot rename " & From;
-      end if;
-   end Rename;
 
    ------------------
    -- File_Encrypt --

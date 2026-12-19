@@ -1,6 +1,7 @@
 --  Ada Crypto Library 2.0 -- test helpers
 --  SPDX-License-Identifier: Apache-2.0
 
+with Ada.Streams.Stream_IO;
 with Ada.Text_IO;
 
 package body Test_Support is
@@ -89,5 +90,36 @@ package body Test_Support is
          when others => Initialize (Ctx, Key_256 (Key));
       end case;
    end Initialize;
+
+   ---------------
+   -- Read_File --
+   ---------------
+
+   function Read_File (Name : String) return Adacrypt.Byte_Array is
+      package SIO renames Ada.Streams.Stream_IO;
+      File : SIO.File_Type;
+   begin
+      SIO.Open (File, SIO.In_File, Name);
+      declare
+         Data : Adacrypt.Byte_Array (0 .. Natural (SIO.Size (File)) - 1);
+      begin
+         Adacrypt.Byte_Array'Read (SIO.Stream (File), Data);
+         SIO.Close (File);
+         return Data;
+      end;
+   end Read_File;
+
+   ----------------
+   -- Write_File --
+   ----------------
+
+   procedure Write_File (Name : String; Data : Adacrypt.Byte_Array) is
+      package SIO renames Ada.Streams.Stream_IO;
+      File : SIO.File_Type;
+   begin
+      SIO.Create (File, SIO.Out_File, Name);
+      Adacrypt.Byte_Array'Write (SIO.Stream (File), Data);
+      SIO.Close (File);
+   end Write_File;
 
 end Test_Support;

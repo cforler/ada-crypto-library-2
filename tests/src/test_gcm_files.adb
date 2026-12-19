@@ -9,7 +9,6 @@
 with Ada.Assertions;
 with Ada.Directories;
 with Ada.IO_Exceptions;
-with Ada.Streams.Stream_IO;
 with Interfaces;
 
 with Adacrypt;                         use Adacrypt;
@@ -23,8 +22,6 @@ procedure Test_GCM_Files is
 
    use type Byte;
    use type Interfaces.Unsigned_64;
-
-   package SIO renames Ada.Streams.Stream_IO;
 
    Dir       : constant String := "tmp";
    Plain_F   : constant String := Dir & "/plain.bin";
@@ -40,30 +37,7 @@ procedure Test_GCM_Files is
    -- File operations --
    ---------------------
 
-   function Read_File (Name : String) return Byte_Array;
-   procedure Write_File (Name : String; Data : Byte_Array);
    function Exists (Name : String) return Boolean renames Ada.Directories.Exists;
-
-   function Read_File (Name : String) return Byte_Array is
-      File : SIO.File_Type;
-   begin
-      SIO.Open (File, SIO.In_File, Name);
-      declare
-         Data : Byte_Array (0 .. Natural (SIO.Size (File)) - 1);
-      begin
-         Byte_Array'Read (SIO.Stream (File), Data);
-         SIO.Close (File);
-         return Data;
-      end;
-   end Read_File;
-
-   procedure Write_File (Name : String; Data : Byte_Array) is
-      File : SIO.File_Type;
-   begin
-      SIO.Create (File, SIO.Out_File, Name);
-      Byte_Array'Write (SIO.Stream (File), Data);
-      SIO.Close (File);
-   end Write_File;
 
    function Pattern (Length : Natural; Seed : Byte) return Byte_Array is
      [for I in 0 .. Length - 1 => Byte ((I * 7 + I / 251 + Natural (Seed)) mod 256)];

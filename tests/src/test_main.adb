@@ -8,11 +8,13 @@ with Ada.Text_IO;
 
 with Adacrypt.Test_AES;
 with Adacrypt.Test_Nonces;
+with Test_AES_CMAC;
 with Test_AES_GCM;
 with Test_Base;
 with Test_CTR_DRBG;
 with Test_Fast_Key_Erasure;
 with Test_GCM_Context;
+with Test_CMAC_Files;
 with Test_GCM_Files;
 with Test_Nonce_Counters;
 with Test_Support;
@@ -22,10 +24,12 @@ begin
    Test_Base;
    Adacrypt.Test_AES;
    Test_AES_GCM;
+   Test_AES_CMAC;
    Test_CTR_DRBG;
    Test_Fast_Key_Erasure;
    Test_GCM_Context;
    Test_GCM_Files;
+   Test_CMAC_Files;
    Test_Nonce_Counters;
    Adacrypt.Test_Nonces;
 

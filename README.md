@@ -19,8 +19,8 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, CTR_DRBG, fast-key-erasure RNG (done) |
-| later       | AES-GCM-SIV, AES-SIV, AES-CMAC, AES-KW, PBKDF2, scrypt, Argon2id                 |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-CMAC, CTR_DRBG, fast-key-erasure RNG (done) |
+| later       | AES-GCM-SIV, AES-SIV, AES-KW, PBKDF2, scrypt, Argon2id                           |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
 ## Status
@@ -37,6 +37,8 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.Nonce_Counters`                  | Counter nonces of any length               | no runtime errors proved                          |
 | `Adacrypt.Nonce_Counters.Persistent`       | Counter nonces kept in non-volatile memory | no runtime errors proved                          |
 | `Adacrypt.AES_GCM.Generic_Context`         | AES-GCM with a nonce source of your own    | no runtime errors proved                          |
+| `Adacrypt.AES_CMAC`                        | AES-CMAC tags, in one piece or in pieces   | no runtime errors proved                          |
+| `Adacrypt.AES_CMAC.Files`                  | AES-CMAC tags of files (`.acmac`)          | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.Default`                  | The default generator (`RNG_256`)          | see `RNG_256`                                     |
 | `Adacrypt.Random.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
@@ -142,6 +144,35 @@ left behind. The format is described in
 `src/full/adacrypt-aes_gcm-files.ads`. The package needs
 `Ada.Streams.Stream_IO` and is not built for light runtimes; it belongs
 to the profile `full` only.
+
+### Authenticating with AES-CMAC
+
+`AES_CMAC` computes message authentication codes (NIST SP 800-38B,
+RFC 4493), as AUTOSAR SecOC uses them:
+
+```ada
+AES_CMAC.Initialize (Ctx, Key);
+AES_CMAC.Generate (Ctx, Message, Auth_Tag);           --  sender
+if AES_CMAC.Verify (Ctx, Message, Auth_Tag) then      --  receiver
+```
+
+Data that arrives in pieces: `Start`, `Update` per piece, then `Finish`
+or `Finish_Verify`. Tags are 16 bytes or truncated to 8 .. 15. Shorter
+tags (4 .. 7 bytes) are easier to guess and have their own operations,
+`Generate_Truncated` and `Verify_Truncated`, for protocols that limit
+failed verifications and add freshness, such as SecOC.
+
+`AES_CMAC.Files` (profile `full`) writes the tag of a file next to it,
+in `<file>.acmac`, and checks a file against it:
+
+```ada
+AES_CMAC.Files.File_Generate (Ctx, "firmware.bin");          --  firmware.bin.acmac
+AES_CMAC.Files.File_Verify (Ctx, "firmware.bin", Result);
+```
+
+The tag covers the contents, not the name of the file. Verify what you
+use: a file that can change between `File_Verify` and its use is not
+protected by the check.
 
 ### Random numbers
 

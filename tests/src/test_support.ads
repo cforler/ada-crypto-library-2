@@ -35,4 +35,8 @@ package Test_Support is
       Key : Adacrypt.Byte_Array)
    with Pre => Key'Length in 16 | 24 | 32;
 
+   --  The whole contents of a file, and a file with exactly Data.
+   function Read_File (Name : String) return Adacrypt.Byte_Array;
+   procedure Write_File (Name : String; Data : Adacrypt.Byte_Array);
+
 end Test_Support;

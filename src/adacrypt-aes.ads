@@ -43,7 +43,8 @@ is
    procedure Encrypt_Block
      (Schedule : Key_Schedule;
       Input    : Block;
-      Output   : out Block);
+      Output   : out Block)
+   with Always_Terminates;
 
    --  Encrypts every 16-byte block of Data in place, each on its own
    --  (ECB). Faster than one Encrypt_Block per block: several blocks go
@@ -51,7 +52,9 @@ is
    --  the modes of this library, such as the counter blocks of GCM;
    --  never use ECB to encrypt data.
    procedure Encrypt_Blocks (Schedule : Key_Schedule; Data : in out Byte_Array)
-   with Pre => Data'Length mod 16 = 0;
+   with
+     Pre               => Data'Length mod 16 = 0,
+     Always_Terminates => True;
 
    --  Overwrites the expanded key with zeros. Mode out: works on any
    --  schedule, also one that was never initialized.
