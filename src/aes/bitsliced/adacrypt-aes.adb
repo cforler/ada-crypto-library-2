@@ -34,11 +34,11 @@ is
       Schedule.Round_Keys := [others => [others => 0]];
 
       for R in 0 .. Nr loop
-         Schedule.Round_Keys (R) :=
-           Broadcast (Low  => Unsigned_64 (W (4 * R))
-                              or Shift_Left (Unsigned_64 (W (4 * R + 1)), 32),
-                      High => Unsigned_64 (W (4 * R + 2))
-                              or Shift_Left (Unsigned_64 (W (4 * R + 3)), 32));
+         Broadcast (Low  => Unsigned_64 (W (4 * R))
+                            or Shift_Left (Unsigned_64 (W (4 * R + 1)), 32),
+                    High => Unsigned_64 (W (4 * R + 2))
+                            or Shift_Left (Unsigned_64 (W (4 * R + 3)), 32),
+                    Q    => Schedule.Round_Keys (R));
       end loop;
 
       --  Erase the temporary copy of the key.

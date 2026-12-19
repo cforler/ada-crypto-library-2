@@ -12,8 +12,10 @@ is
 
    --  The same block in every lane (for round keys), given as two
    --  little-endian halves: bytes 0 .. 7 in Low, byte J in bits
-   --  8 * J .. 8 * J + 7; bytes 8 .. 15 likewise in High.
-   function Broadcast (Low, High : Interfaces.Unsigned_64) return Planes;
+   --  8 * J .. 8 * J + 7; bytes 8 .. 15 likewise in High. A procedure,
+   --  so the round key is written straight into the schedule: a
+   --  function result would leave a copy in a temporary on the stack.
+   procedure Broadcast (Low, High : Interfaces.Unsigned_64; Q : out Planes);
 
    --  Block L of Input to lane L; lanes without a block are zero.
    function Load (Input : Byte_Array) return Planes
