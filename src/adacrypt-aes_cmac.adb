@@ -234,24 +234,27 @@ is
    -- Verify --
    ------------
 
-   function Verify_Any_Length
+   function Verify_Mask
      (Ctx      : Context;
       Message  : Byte_Array;
-      Auth_Tag : Byte_Array) return Boolean
+      Auth_Tag : Byte_Array) return Byte
    with Pre => Auth_Tag'Length in 1 .. Tag_Length;
-   --  False if Ctx is not initialized (defensive, for builds without
-   --  preconditions); otherwise the constant-time comparison.
+   --  16#FF# if Auth_Tag is the start of the tag of Message, else 0; also 0
+   --  if Ctx is not initialized (defensive, for builds without
+   --  preconditions). A byte, not a Boolean: validity checks (-gnatVa)
+   --  test a Boolean received from a call with a branch, which would
+   --  depend on the comparison of secrets inside the library.
 
-   function Verify_Any_Length
+   function Verify_Mask
      (Ctx      : Context;
       Message  : Byte_Array;
-      Auth_Tag : Byte_Array) return Boolean
+      Auth_Tag : Byte_Array) return Byte
    is
       T    : Tag;
       Mask : Byte;
    begin
       if not Is_Initialized (Ctx) then
-         return False;
+         return 0;
       end if;
 
       Full_Tag (Ctx, Message, T);
@@ -263,14 +266,14 @@ is
       Clear (T);
       pragma Warnings (GNATprove, On, "statement has no effect");
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
-      return Mask = 16#FF#;
-   end Verify_Any_Length;
+      return Mask;
+   end Verify_Mask;
 
    function Verify
      (Ctx      : Context;
       Message  : Byte_Array;
       Auth_Tag : Tag) return Boolean
-   is (Verify_Any_Length (Ctx, Message, Auth_Tag));
+   is (Verify_Mask (Ctx, Message, Auth_Tag) = 16#FF#);
 
    --  The length check repeats the precondition for builds that do not
    --  check it: an empty tag would otherwise compare equal to anything.
@@ -278,8 +281,15 @@ is
      (Ctx      : Context;
       Message  : Byte_Array;
       Auth_Tag : Byte_Array) return Boolean
-   is (Auth_Tag'Length in Min_Truncated_Length .. Tag_Length
-       and then Verify_Any_Length (Ctx, Message, Auth_Tag));
+   is
+   begin
+      --  A separate statement, not "and then": at -O0 the short circuit
+      --  becomes a branch on the comparison of secrets.
+      if Auth_Tag'Length not in Min_Truncated_Length .. Tag_Length then
+         return False;
+      end if;
+      return Verify_Mask (Ctx, Message, Auth_Tag) = 16#FF#;
+   end Verify_Truncated;
 
    -----------
    -- Start --

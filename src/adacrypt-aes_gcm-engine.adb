@@ -54,8 +54,8 @@ is
       B : Block := [others => 0];
    begin
       for I in 0 .. 7 loop
-         B (I)     := Byte (Shift_Right (X.Hi, 56 - 8 * I) and 16#FF#);
-         B (I + 8) := Byte (Shift_Right (X.Lo, 56 - 8 * I) and 16#FF#);
+         B (I)     := Byte'Mod (Shift_Right (X.Hi, 56 - 8 * I) and 16#FF#);
+         B (I + 8) := Byte'Mod (Shift_Right (X.Lo, 56 - 8 * I) and 16#FF#);
       end loop;
       return B;
    end To_Block;
@@ -95,10 +95,10 @@ is
    function Counter_Block (IV : Nonce; Counter : Unsigned_32) return Block is
      [IV (0), IV (1), IV (2), IV (3), IV (4), IV (5),
       IV (6), IV (7), IV (8), IV (9), IV (10), IV (11),
-      Byte (Shift_Right (Counter, 24) and 16#FF#),
-      Byte (Shift_Right (Counter, 16) and 16#FF#),
-      Byte (Shift_Right (Counter, 8) and 16#FF#),
-      Byte (Counter and 16#FF#)];
+      Byte'Mod (Shift_Right (Counter, 24) and 16#FF#),
+      Byte'Mod (Shift_Right (Counter, 16) and 16#FF#),
+      Byte'Mod (Shift_Right (Counter, 8) and 16#FF#),
+      Byte'Mod (Counter and 16#FF#)];
 
    ---------------
    -- Keystream --

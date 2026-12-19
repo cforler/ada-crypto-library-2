@@ -42,7 +42,7 @@ is
       end loop;
 
       --  Diff - 1 borrows into the high byte exactly when Diff = 0.
-      return Byte (Interfaces.Shift_Right (Interfaces.Unsigned_16 (Diff) - 1, 8) and 16#FF#);
+      return Byte'Mod (Interfaces.Shift_Right (Interfaces.Unsigned_16 (Diff) - 1, 8) and 16#FF#);
    end Equal_Mask;
 
    ----------------

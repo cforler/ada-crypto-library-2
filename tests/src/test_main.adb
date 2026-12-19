@@ -4,6 +4,7 @@
 --  Run from the tests/ directory (make test), so that vectors/ is found.
 
 with Ada.Command_Line;
+with Ada.Environment_Variables;
 with Ada.Text_IO;
 
 with Adacrypt.Test_AES;
@@ -35,7 +36,17 @@ begin
    Test_Nonce_Counters;
    Adacrypt.Test_Nonces;
    Test_Wipe;
-   Test_Wipe_Stack;
+
+   --  The coverage build (tools/coverage.sh) puts a call into every
+   --  statement; to keep values across those calls the compiler saves
+   --  registers on the stack, round keys included. That binary is not
+   --  the product, and stack contents there say nothing about the real
+   --  builds, where the test runs at every optimization level.
+   if Ada.Environment_Variables.Exists ("ADACRYPT_COVERAGE") then
+      Ada.Text_IO.Put_Line ("Test_Wipe_Stack skipped: instrumented build");
+   else
+      Test_Wipe_Stack;
+   end if;
 
    Ada.Text_IO.Put_Line
      ("Passed:" & Test_Support.Passed'Image & "   Failed:" & Test_Support.Failed'Image);

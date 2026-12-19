@@ -70,7 +70,7 @@ is
       State (F + 7 .. F + 6 + L) := Counter.Value;
       CRC := CRC_32 (State (F .. F + 6 + L));
       for I in 0 .. 3 loop
-         State (F + 7 + L + I) := Byte (Shift_Right (CRC, 24 - 8 * I) and 16#FF#);
+         State (F + 7 + L + I) := Byte'Mod (Shift_Right (CRC, 24 - 8 * I) and 16#FF#);
       end loop;
    end Encode;
 

@@ -29,17 +29,17 @@ is
    function AESENCLAST (State, Round_Key : V2DI) return V2DI;
    pragma Import (Intrinsic, AESENCLAST, "__builtin_ia32_aesenclast128");
 
+   function "xor" (Left, Right : V2DI) return V2DI;
+   pragma Import (Intrinsic, "xor", "__builtin_ia32_pxor128");
+
    function To_V2DI is new Ada.Unchecked_Conversion (Block, V2DI);
    function To_Block is new Ada.Unchecked_Conversion (V2DI, Block);
-   function Key_V2DI is new Ada.Unchecked_Conversion (Arch.Round_Key, V2DI);
 
-   function To_Halves is new Ada.Unchecked_Conversion (V2DI, Arch.Round_Key);
-   function From_Halves is new Ada.Unchecked_Conversion (Arch.Round_Key, V2DI);
-
-   --  XOR of two vectors, through their unsigned halves (compiles to PXOR).
-   function "xor" (Left, Right : V2DI) return V2DI is
-     (From_Halves ([To_Halves (Left) (0) xor To_Halves (Right) (0),
-                    To_Halves (Left) (1) xor To_Halves (Right) (1)]));
+   --  The round keys of a schedule, seen as vectors (same size and
+   --  alignment). The instructions read them from the schedule itself: a
+   --  conversion function would copy every round key into a temporary on
+   --  the stack, where it stays at -O0.
+   type Vector_Keys is array (0 .. 14) of V2DI;
 
    procedure Expand_Key (Schedule : out Key_Schedule; Key : Byte_Array)
    with Pre => Key'Length = 16 or else Key'Length = 24 or else Key'Length = 32;
@@ -99,12 +99,14 @@ is
    ------------
 
    function Cipher (Schedule : Key_Schedule; Input : V2DI) return V2DI is
-      X : V2DI := Input xor Key_V2DI (Schedule.Round_Keys (0));
+      RK : constant Vector_Keys
+      with Import, Address => Schedule.Round_Keys'Address;
+      X : V2DI := Input xor RK (0);
    begin
       for R in 1 .. Schedule.Rounds - 1 loop
-         X := AESENC (X, Key_V2DI (Schedule.Round_Keys (R)));
+         X := AESENC (X, RK (R));
       end loop;
-      return AESENCLAST (X, Key_V2DI (Schedule.Round_Keys (Schedule.Rounds)));
+      return AESENCLAST (X, RK (Schedule.Rounds));
    end Cipher;
 
    -------------------
@@ -131,26 +133,25 @@ is
       Count  : constant Natural := Data'Length / 16;
       Groups : constant Natural := Count / 4;
       P      : Index := Data'First;
-      X0, X1, X2, X3, K : V2DI;
+      RK     : constant Vector_Keys
+      with Import, Address => Schedule.Round_Keys'Address;
+      X0, X1, X2, X3 : V2DI;
    begin
       for G in 1 .. Groups loop
-         K  := Key_V2DI (Schedule.Round_Keys (0));
-         X0 := To_V2DI (Data (P .. P + 15)) xor K;
-         X1 := To_V2DI (Data (P + 16 .. P + 31)) xor K;
-         X2 := To_V2DI (Data (P + 32 .. P + 47)) xor K;
-         X3 := To_V2DI (Data (P + 48 .. P + 63)) xor K;
+         X0 := To_V2DI (Data (P .. P + 15)) xor RK (0);
+         X1 := To_V2DI (Data (P + 16 .. P + 31)) xor RK (0);
+         X2 := To_V2DI (Data (P + 32 .. P + 47)) xor RK (0);
+         X3 := To_V2DI (Data (P + 48 .. P + 63)) xor RK (0);
          for R in 1 .. Schedule.Rounds - 1 loop
-            K  := Key_V2DI (Schedule.Round_Keys (R));
-            X0 := AESENC (X0, K);
-            X1 := AESENC (X1, K);
-            X2 := AESENC (X2, K);
-            X3 := AESENC (X3, K);
+            X0 := AESENC (X0, RK (R));
+            X1 := AESENC (X1, RK (R));
+            X2 := AESENC (X2, RK (R));
+            X3 := AESENC (X3, RK (R));
          end loop;
-         K := Key_V2DI (Schedule.Round_Keys (Schedule.Rounds));
-         Data (P .. P + 15)      := To_Block (AESENCLAST (X0, K));
-         Data (P + 16 .. P + 31) := To_Block (AESENCLAST (X1, K));
-         Data (P + 32 .. P + 47) := To_Block (AESENCLAST (X2, K));
-         Data (P + 48 .. P + 63) := To_Block (AESENCLAST (X3, K));
+         Data (P .. P + 15)      := To_Block (AESENCLAST (X0, RK (Schedule.Rounds)));
+         Data (P + 16 .. P + 31) := To_Block (AESENCLAST (X1, RK (Schedule.Rounds)));
+         Data (P + 32 .. P + 47) := To_Block (AESENCLAST (X2, RK (Schedule.Rounds)));
+         Data (P + 48 .. P + 63) := To_Block (AESENCLAST (X3, RK (Schedule.Rounds)));
          P := P + 64;
       end loop;
 

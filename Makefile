@@ -6,7 +6,21 @@ ALR ?= alr -n
 ARCH ?= portable
 X := -XADACRYPT_ARCH=$(ARCH)
 
-.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench ct-check examples clean
+# Optimization of test-release and ct-check, for the library and the test
+# program alike: empty (the switches of adacrypt.gpr, -O2), a GCC switch
+# such as -O0, -O1 or -O3, or "lto" for link-time optimization, under
+# which the compiler may remove more code it considers dead (such as the
+# zeros of a Wipe).
+OPT ?=
+ifeq ($(OPT),lto)
+  OPT_SWITCHES := -O2 -flto=auto -ffat-lto-objects
+else
+  OPT_SWITCHES := $(OPT)
+endif
+# -s: recompile when the switches changed, so no level reuses objects of another.
+O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
+
+.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench ct-check opt-check examples clean
 
 all: build test prove
 
@@ -22,7 +36,7 @@ test-dev:
 	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev && bin/$(ARCH)/dev/test_main
 
 test-release:
-	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=release \
+	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=release $(O) \
 	  && bin/$(ARCH)/release/test_main
 
 prove:
@@ -42,13 +56,26 @@ coverage:
 # branches on a secret on purpose, which Valgrind must report; then the
 # library, which must produce no report.
 ct-check:
-	cd tests && $(ALR) exec -- gprbuild -q -P ct/ct_check.gpr $(X) -XADACRYPT_BUILD_MODE=release
+	cd tests && $(ALR) exec -- gprbuild -q -P ct/ct_check.gpr $(X) -XADACRYPT_BUILD_MODE=release $(O)
 	! valgrind -q --error-exitcode=1 tests/ct/bin/$(ARCH)/ct_main canary > /dev/null 2>&1
 	valgrind -q --error-exitcode=1 tests/ct/bin/$(ARCH)/ct_main
 
 # The programs in examples/, built and run in examples/run/; each checks
 # its own results and fails otherwise.
 EXAMPLES := gcm_message cmac_message gcm_file cmac_file persistent_counter
+
+# The tests without assertions and the constant-time check at the other
+# optimization levels and with link-time optimization (the default, -O2,
+# is covered by test and ct-check). Code that is constant time or wiped at
+# one level need not be at another: at -O0 GNAT keeps range checks that
+# compare secrets; with -flto it removes more stores it considers dead.
+OPT_LEVELS := -O0 -O1 -O3 lto
+
+opt-check:
+	for o in $(OPT_LEVELS); do \
+	  echo "== OPT=$$o"; \
+	  $(MAKE) --no-print-directory test-release ct-check OPT=$$o || exit 1; \
+	done
 
 examples:
 	cd tests && $(ALR) exec -- gprbuild -q -P ../examples/adacrypt_examples.gpr $(X)

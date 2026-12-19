@@ -99,10 +99,10 @@ is
    ------------------
 
    function Carryless_64 (X, Y : Unsigned_64) return Product is
-      X0 : constant Unsigned_32 := Unsigned_32 (X and 16#FFFF_FFFF#);
-      X1 : constant Unsigned_32 := Unsigned_32 (Shift_Right (X, 32));
-      Y0 : constant Unsigned_32 := Unsigned_32 (Y and 16#FFFF_FFFF#);
-      Y1 : constant Unsigned_32 := Unsigned_32 (Shift_Right (Y, 32));
+      X0 : constant Unsigned_32 := Unsigned_32'Mod (X and 16#FFFF_FFFF#);
+      X1 : constant Unsigned_32 := Unsigned_32'Mod (Shift_Right (X, 32));
+      Y0 : constant Unsigned_32 := Unsigned_32'Mod (Y and 16#FFFF_FFFF#);
+      Y1 : constant Unsigned_32 := Unsigned_32'Mod (Shift_Right (Y, 32));
 
       Q0 : constant Unsigned_64 := Carryless_32 (X0, Y0);
       Q1 : constant Unsigned_64 := Carryless_32 (X1, Y1);

@@ -87,7 +87,7 @@ is
    is
    begin
       for Shift in reverse 0 .. 3 loop
-         Absorb_Byte (Acc, Cipher, Byte (Shift_Right (Value, 8 * Shift) and 16#FF#));
+         Absorb_Byte (Acc, Cipher, Byte'Mod (Shift_Right (Value, 8 * Shift) and 16#FF#));
       end loop;
    end Absorb_32;
 
@@ -175,7 +175,7 @@ is
    begin
       for I in reverse AES.Block'Range loop
          Sum   := Unsigned_16 (V (I)) + Carry;
-         V (I) := Byte (Sum and 16#FF#);
+         V (I) := Byte'Mod (Sum and 16#FF#);
          Carry := Shift_Right (Sum, 8);
       end loop;
    end Increment;

@@ -108,7 +108,7 @@ is
       for I in reverse N.First_Count .. N.Length loop
          exit when Carry = 0;
          Sum         := Unsigned_64 (N.Value (I)) + (Carry and 16#FF#);
-         N.Value (I) := Byte (Sum and 16#FF#);
+         N.Value (I) := Byte'Mod (Sum and 16#FF#);
          Carry       := Shift_Right (Carry, 8) + Shift_Right (Sum, 8);
       end loop;
 
