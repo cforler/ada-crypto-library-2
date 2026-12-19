@@ -8,3 +8,4 @@ config/
 /tests/tmp/
 /coverage/
 examples/run/
+*.srctrace

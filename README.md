@@ -263,6 +263,7 @@ make high-integrity   # build the high-integrity core against high_integrity.adc
 make coverage         # statement, decision and MC/DC coverage (needs gnatcov)
 make bench            # throughput in MB/s (release build; compare on one machine)
 make ct-check         # constant time in the compiled code (needs Valgrind)
+make opt-check        # tests and ct-check at -O0, -O1, -O3 and with -flto
 make examples         # build and run the programs in examples/
 ```
 

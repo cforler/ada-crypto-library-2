@@ -42,7 +42,7 @@ alr exec -- sh -eu -c '
       --implicit-with=gnatcov_rts.gpr
     printf "%-8s" "$mode:"
     status=0
-    (cd "$tests" && GNATCOV_TRACE_FILE="$out/traces/" "$build/tests/bin/$arch/$mode/test_main") \
+    (cd "$tests" && ADACRYPT_COVERAGE=1 GNATCOV_TRACE_FILE="$out/traces/" "$build/tests/bin/$arch/$mode/test_main") \
       > "$out/tests-$mode.log" || status=$?
     tail -n 1 "$out/tests-$mode.log"
     if [ "$status" -ne 0 ]; then

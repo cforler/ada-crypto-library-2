@@ -32,8 +32,8 @@ is
    begin
       --  Byte K of the transposed matrices is plane K.
       for K in Q'Range loop
-         Q (K) := Unsigned_16 (Shift_Right (L, 8 * K) and 16#FF#)
-           or Shift_Left (Unsigned_16 (Shift_Right (H, 8 * K) and 16#FF#), 8);
+         Q (K) := Unsigned_16'Mod (Shift_Right (L, 8 * K) and 16#FF#)
+           or Shift_Left (Unsigned_16'Mod (Shift_Right (H, 8 * K) and 16#FF#), 8);
       end loop;
       return Q;
    end To_Planes_16;
@@ -67,8 +67,8 @@ is
       High := Transpose_8x8 (High);
 
       for J in 0 .. 7 loop
-         Output (J)     := Byte (Shift_Right (Low, 8 * J) and 16#FF#);
-         Output (J + 8) := Byte (Shift_Right (High, 8 * J) and 16#FF#);
+         Output (J)     := Byte'Mod (Shift_Right (Low, 8 * J) and 16#FF#);
+         Output (J + 8) := Byte'Mod (Shift_Right (High, 8 * J) and 16#FF#);
       end loop;
       return Output;
    end From_Planes_16;
@@ -83,8 +83,8 @@ is
    begin
       --  As To_Planes_16, without an array of key material on the stack.
       for K in Q'Range loop
-         Q (K) := Rep (Unsigned_16 (Shift_Right (L, 8 * K) and 16#FF#)
-                       or Shift_Left (Unsigned_16 (Shift_Right (H, 8 * K) and 16#FF#), 8));
+         Q (K) := Rep (Unsigned_16'Mod (Shift_Right (L, 8 * K) and 16#FF#)
+                       or Shift_Left (Unsigned_16'Mod (Shift_Right (H, 8 * K) and 16#FF#), 8));
       end loop;
 
       pragma Warnings (GNATprove, Off, "unused assignment",
@@ -122,7 +122,7 @@ is
       Output := [others => 0];
       for L in 0 .. Output'Length / 16 - 1 loop
          for K in P'Range loop
-            P (K) := Unsigned_16 (Shift_Right (Q (K), 16 * L) and 16#FFFF#);
+            P (K) := Unsigned_16'Mod (Shift_Right (Q (K), 16 * L) and 16#FFFF#);
          end loop;
          Output (Output'First + 16 * L .. Output'First + 16 * L + 15) := From_Planes_16 (P);
       end loop;

@@ -94,16 +94,41 @@ jobs:
       - name: Prove
         run: make ARCH=${{ matrix.arch }} prove
 
+  optimization:
+    name: Optimization levels (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [portable, '32', '64', aesni]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: alire-project/setup-alire@v6
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
+
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+
+      - name: Tests and constant time at -O0, -O1, -O3 and with -flto
+        run: make ARCH=${{ matrix.arch }} opt-check
+
   native:
     name: Build, test and prove (Linux)
-    needs: [changes, builds, variant]
+    needs: [changes, builds, variant, optimization]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: All builds and variants passed (or were skipped)
         run: |
           for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
-                        "${{ needs.variant.result }}"; do
+                        "${{ needs.variant.result }}" "${{ needs.optimization.result }}"; do
             case "$result" in
               success|skipped) ;;
               *) echo "a job ended with: $result"; exit 1 ;;

@@ -31,11 +31,11 @@ tags under verification) can reveal them, also over a network.
 |----|----------|-------|
 | C1 | No branch depends on a secret (`if`, `case`, loop bounds, short-circuit `and then`/`or else`, early `return`/`exit`). | auto: `make ct-check` |
 | C2 | No memory address depends on a secret: no table lookups (S-boxes!), no secret array indices. | auto: `make ct-check` |
-| C3 | The compiler did not add branches: validity checks (`-gnatVa`) branch on `Boolean` parameters, `'Valid`, range checks on secret values. Use byte masks (`Constant_Time.Equal_Mask`, `Apply_Mask`) in the data path. | auto: `make ct-check` on the compiled binary |
+| C3 | The compiler did not add branches: validity checks (`-gnatVa`) branch on `Boolean` parameters and results, range checks on secret values (every narrowing conversion: write `Byte'Mod (X)`, never `Byte (X and 16#FF#)`), short circuits (`and then`) with a secret operand. Use byte masks (`Constant_Time.Equal_Mask`, `Apply_Mask`) in the data path. | auto: `make ct-check`, `make opt-check` |
 | C4 | No instruction whose time depends on its operands: division and `mod` on secrets, multiplication on CPUs without constant-time multipliers (Cortex-M3, some older x86), floating point. | review; variants document their CPUs |
 | C5 | Comparisons of secrets (tags, MACs, keys) take the same time wherever they differ: never `=` on arrays. | design (`Verify`, `Constant_Time.Equal`); review |
 | C6 | Only lengths, nonces, ciphertexts and the final yes/no of a check are public. Anything else that ends up in a branch or index is a secret. | review |
-| C7 | The checks still hold at other optimization levels and with link-time optimization. | auto: ct-check at `-O2`; other levels and `-flto` planned |
+| C7 | The checks still hold at other optimization levels and with link-time optimization. | auto: `make opt-check` (`-O0`, `-O1`, `-O3`, `-flto`) |
 
 Not covered: power and electromagnetic analysis, fault injection,
 speculative execution (Spectre). Say so in the documentation, not
@@ -49,8 +49,8 @@ core dump, swap or a debugger.
 | ID | Question | Guard |
 |----|----------|-------|
 | Z1 | Every type that holds a secret has a `Wipe` (mode `out`), and `Wipe` clears every field, also fields added later. | auto: `Test_Wipe` (add every new type) |
-| Z2 | The zeros survive optimization: every `Wipe` ends with `pragma Inspection_Point`. Without it, dead-store elimination removes the erasure (shown with `-flto`). | auto: `Test_Wipe_Stack`; in CI with `-flto` planned |
-| Z3 | No copy of a secret is left in the library's own stack frames: local variables holding key material are cleared before return; no function returns a secret by value into a temporary (use an `out` parameter); no by-copy parameters of secret arrays. | auto: `Test_Wipe_Stack` (stored form only); review |
+| Z2 | The zeros survive optimization: every `Wipe` ends with `pragma Inspection_Point`. Without it, dead-store elimination removes the erasure (shown with `-flto`). | auto: `Test_Wipe_Stack`, at every level and with `-flto` (`make opt-check`) |
+| Z3 | No copy of a secret is left in the library's own stack frames: local variables holding key material are cleared before return; no function returns a secret by value into a temporary (use an `out` parameter; this includes `Unchecked_Conversion` instances); no by-copy parameters of secret arrays. | auto: `Test_Wipe_Stack` (stored form only), also at `-O0`; review |
 | Z4 | Secrets in other forms (key words, bitsliced planes, cipher intermediates) are cleared too; the stack test does not recognize them. | review |
 | Z5 | Registers and spilled temporaries: not erased by source code. | open: compiler support (`-fzero-call-used-regs`, stack scrubbing) |
 | Z6 | No secret on the secondary stack or the heap (functions returning unconstrained arrays, string concatenation, allocators). | auto: `make high-integrity` (`No_Secondary_Stack`, `No_Allocators` in the core); review for `src/full` |
@@ -140,3 +140,5 @@ item above if none fits.
 | Z3 | Key expansion left the last round key on the stack, in the temporary for a function result (`Broadcast`; in `aesni` an unchecked conversion). For AES-128 the last round key reveals the key. | `Test_Wipe_Stack` | #37 |
 | Z2 | `pragma Inspection_Point` is required: with `-flto` and without it, GCC removes the erasure of an AES-CMAC context. | `Test_Wipe_Stack` with `-flto` | #37 (confirmed, guarded) |
 | T2 | The stack test itself first passed for the wrong reasons: the frame under test lay outside the scanned area, a tail call released the padding, and the test's own registers carried secrets onto the stack. | the canaries | #37 |
+| C3 | At `-O0`, GNAT kept the range checks of narrowing conversions (`Byte (X and 16#FF#)`) in AES, GHASH, CTR_DRBG and the tag comparison: branches on secrets. At `-O1`, the `Boolean` result of the internal tag check was tested with a branch (validity checks); at `-O0`, so was the `and then` in `Verify_Truncated`. | `make opt-check` (ct-check at `-O0`, `-O1`) | #39 (`'Mod`, byte mask) |
+| Z3 | At `-O0`, the `aesni` cipher left round keys on the stack: each was converted into a vector by an `Unchecked_Conversion` function, and the `xor` went through halves. | `make opt-check` (stack test at `-O0`) | #39 (overlay, `pxor` intrinsic) |

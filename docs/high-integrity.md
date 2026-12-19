@@ -109,6 +109,16 @@ validity checks (`-gnatVa`) compare a `Boolean` parameter with a branch;
 the tag check therefore works with a byte mask (`Constant_Time.Equal_Mask`,
 `Apply_Mask`) until the very end.
 
+The check runs at every optimization level (`-O0` to `-O3`) and with
+link-time optimization (`make opt-check`, in CI): code that is constant
+time at one level need not be at another. At `-O0`, GNAT keeps the range
+check of every narrowing conversion (`Byte (X and 16#FF#)`), which
+compares the secret value and branches; `-O2` removes it as redundant.
+Narrowing conversions therefore use the attribute `'Mod`
+(`Byte'Mod (X)`), which cannot fail and has no check. Likewise, `and then`
+on a secret operand and `Boolean` results of internal functions (tested
+by validity checks) become branches at low levels.
+
 Not covered: instructions whose time depends on their operands, such as
 multiplication on some CPUs (see the architecture variants), and targets
 Valgrind does not run on (Cortex-M); there the same source and compiler
@@ -134,9 +144,18 @@ schedules, the AES-GCM and AES-CMAC contexts, the generators):
 The stack test found that key expansion left the last round key in a
 temporary (a function result); for AES-128 that reveals the key, since
 the key schedule can be inverted. Round keys are now written directly
-into the schedule. It also confirmed that `Inspection_Point` is needed:
+into the schedule. At `-O0` it found the same in the `aesni` cipher,
+which converted every round key into a vector through a function (a
+temporary on the stack); the instructions now read the round keys from
+the schedule. It also confirmed that `Inspection_Point` is needed:
 with link-time optimization (`-flto`) and without it, GCC removes the
 erasure of an AES-CMAC context.
+
+The coverage run skips the stack test: its instrumentation puts a call
+into every statement, and to keep values across those calls the compiler
+saves registers on the stack, round keys included (seen with `aesni` at
+`-O1`). That binary is not the product; the stack test runs on the real
+builds at every optimization level.
 
 Not covered: registers, and copies in a form other than the stored one
 (for example intermediate values of the cipher). Clearing those needs

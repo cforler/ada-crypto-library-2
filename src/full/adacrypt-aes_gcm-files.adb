@@ -56,7 +56,7 @@ is
       Header (5)       := Byte (Exponent);
       Header (8 .. 19) := IV;
       for I in 0 .. 7 loop
-         Header (20 + I) := Byte (Shift_Right (AD_Length, 56 - 8 * I) and 16#FF#);
+         Header (20 + I) := Byte'Mod (Shift_Right (AD_Length, 56 - 8 * I) and 16#FF#);
       end loop;
       return Header;
    end Make_Header;
@@ -69,7 +69,7 @@ is
       Info : Info_Bytes := [others => 0];
    begin
       for I in 0 .. 7 loop
-         Info (I) := Byte (Shift_Right (Index, 56 - 8 * I) and 16#FF#);
+         Info (I) := Byte'Mod (Shift_Right (Index, 56 - 8 * I) and 16#FF#);
       end loop;
       Info (8) := (if Last then 1 else 0);
       return Info;

@@ -183,7 +183,7 @@ is
       Result : Byte := 0;
    begin
       for K in Planes'Range loop
-         Q (K) := Word (Shift_Right (X, K) and 1);
+         Q (K) := Word'Mod (Shift_Right (X, K) and 1);
       end loop;
 
       Sub_Bytes (Q);
@@ -206,7 +206,7 @@ is
       --  transposition, byte K of X holds bit K of the four bytes.
       X := Transpose_8x8 (Unsigned_64 (Input));
       for K in Planes'Range loop
-         Q (K) := Word (Shift_Right (X, 8 * K) and 16#0F#);
+         Q (K) := Word'Mod (Shift_Right (X, 8 * K) and 16#0F#);
       end loop;
 
       Sub_Bytes (Q);
@@ -218,7 +218,7 @@ is
          X := X or Shift_Left (Unsigned_64 (Q (K) and 16#0F#), 8 * K);
          pragma Warnings (On, "redundant conversion");
       end loop;
-      return Unsigned_32 (Transpose_8x8 (X) and 16#FFFF_FFFF#);
+      return Unsigned_32'Mod (Transpose_8x8 (X) and 16#FFFF_FFFF#);
    end Sub_Word;
 
    ------------------
