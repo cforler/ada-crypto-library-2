@@ -230,30 +230,6 @@ is
       Full_Tag (Ctx, Message, Auth_Tag);
    end Generate;
 
-   procedure Generate_Truncated
-     (Ctx      : Context;
-      Message  : Byte_Array;
-      Auth_Tag : out Byte_Array)
-   is
-      T : Tag;
-   begin
-      if not Is_Initialized (Ctx) then
-         raise Program_Error with "AES_CMAC.Generate_Truncated: context not initialized";
-      elsif Auth_Tag'Length not in Min_Truncated_Length .. Tag_Length then
-         raise Program_Error with "AES_CMAC.Generate_Truncated: tag length out of range";
-      end if;
-
-      Full_Tag (Ctx, Message, T);
-      Auth_Tag := T (0 .. Auth_Tag'Length - 1);
-      pragma Warnings (GNATprove, Off, "statement has no effect",
-                       Reason => "zeroization of the full tag");
-      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
-                       Reason => "zeroization of the full tag");
-      Clear (T);
-      pragma Warnings (GNATprove, On, "statement has no effect");
-      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
-   end Generate_Truncated;
-
    ------------
    -- Verify --
    ------------
@@ -352,7 +328,7 @@ is
      Pre  => Is_Initialized (Ctx) and then Is_Started (Ctx)
              and then Auth_Tag'Length in 1 .. Tag_Length,
      Post => Is_Initialized (Ctx) and then not Is_Started (Ctx);
-   --  Finish and Finish_Truncated.
+   --  The end of Finish, after its defensive check.
 
    procedure Finish_Any (Ctx : in out Context; Auth_Tag : out Byte_Array) is
       St : State;
@@ -380,16 +356,6 @@ is
       end if;
       Finish_Any (Ctx, Auth_Tag);
    end Finish;
-
-   procedure Finish_Truncated (Ctx : in out Context; Auth_Tag : out Byte_Array) is
-   begin
-      if not (Is_Initialized (Ctx) and then Is_Started (Ctx)) then
-         raise Program_Error with "AES_CMAC.Finish_Truncated: no message started";
-      elsif Auth_Tag'Length not in Min_Truncated_Length .. Tag_Length then
-         raise Program_Error with "AES_CMAC.Finish_Truncated: tag length out of range";
-      end if;
-      Finish_Any (Ctx, Auth_Tag);
-   end Finish_Truncated;
 
    -------------------
    -- Finish_Verify --

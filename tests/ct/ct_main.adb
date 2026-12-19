@@ -206,9 +206,8 @@ procedure CT_Main is
       Initialize (Ctx, K256);
       Initialize (Ctx, K128);
       Generate (Ctx, M, T);
-      Generate_Truncated (Ctx, M, T4);
       Public (T);                       --  sent with the message
-      Public (T4);
+      T4 := T (0 .. 3);
       Valid := Verify (Ctx, M, T);
       Public_Flag (Valid);
       Valid := Verify_Truncated (Ctx, M, T4);
@@ -223,10 +222,6 @@ procedure CT_Main is
       Update (Ctx, M);
       Finish_Verify (Ctx, T, Valid);
       Public_Flag (Valid);
-      Start (Ctx);
-      Update (Ctx, M);
-      Finish_Truncated (Ctx, T4);
-      Public (T4);
       Start (Ctx);
       Update (Ctx, M);
       Finish_Verify_Truncated (Ctx, T4, Valid);
