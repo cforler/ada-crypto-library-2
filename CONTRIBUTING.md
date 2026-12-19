@@ -45,6 +45,11 @@ the result under the project's licence.
   outside exempted regions; a new exemption needs a justification (see
   `docs/high-integrity.md`).
 - No branches, memory accesses or divisions that depend on secret data.
+- The change is reviewed against the
+  [security checklist](docs/security-checklist.md); the pull request
+  names the items it touches and how each was checked. A new kind of
+  mistake goes into the checklist, and a problem found into its
+  findings.
 - Code, comments and documentation are in English.
 
 ## Design principles

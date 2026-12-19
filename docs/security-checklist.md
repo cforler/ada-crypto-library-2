@@ -1,0 +1,142 @@
+# Security checklist
+
+Ways a cryptographic library can fail, beyond a wrong algorithm, and
+how ACL 2.0 guards against each. Every change is reviewed against this
+list (see [CONTRIBUTING](../CONTRIBUTING.md#requirements-for-a-change)),
+and the list grows with every new kind of mistake we find.
+
+It is also meant for anyone writing such a library: most items apply to
+any language. The [findings](#findings) at the end show that the list is
+not theoretical: each of them was in this code base, and each was caught
+by one of the checks below.
+
+**How to use it in a pull request:** go through the sections that the
+change touches and name the items in the pull request description,
+with how each was checked ("C3: ct-check clean on all variants",
+"Z2: Test_Wipe_Stack covers the new context"). An item no automated
+check covers needs a reviewer's eye; those are marked **review**.
+
+Legend, column "Guard":
+**auto** checked by `make` targets in CI;
+**proof** proved by SPARK;
+**design** made impossible or unlikely by the API;
+**review** needs a person.
+
+## C: Constant time
+
+Timing that depends on secrets (keys, messages, generator states,
+tags under verification) can reveal them, also over a network.
+
+| ID | Question | Guard |
+|----|----------|-------|
+| C1 | No branch depends on a secret (`if`, `case`, loop bounds, short-circuit `and then`/`or else`, early `return`/`exit`). | auto: `make ct-check` |
+| C2 | No memory address depends on a secret: no table lookups (S-boxes!), no secret array indices. | auto: `make ct-check` |
+| C3 | The compiler did not add branches: validity checks (`-gnatVa`) branch on `Boolean` parameters, `'Valid`, range checks on secret values. Use byte masks (`Constant_Time.Equal_Mask`, `Apply_Mask`) in the data path. | auto: `make ct-check` on the compiled binary |
+| C4 | No instruction whose time depends on its operands: division and `mod` on secrets, multiplication on CPUs without constant-time multipliers (Cortex-M3, some older x86), floating point. | review; variants document their CPUs |
+| C5 | Comparisons of secrets (tags, MACs, keys) take the same time wherever they differ: never `=` on arrays. | design (`Verify`, `Constant_Time.Equal`); review |
+| C6 | Only lengths, nonces, ciphertexts and the final yes/no of a check are public. Anything else that ends up in a branch or index is a secret. | review |
+| C7 | The checks still hold at other optimization levels and with link-time optimization. | auto: ct-check at `-O2`; other levels and `-flto` planned |
+
+Not covered: power and electromagnetic analysis, fault injection,
+speculative execution (Spectre). Say so in the documentation, not
+nothing.
+
+## Z: Secrets in memory
+
+A secret that outlives its use can leak through a later memory bug, a
+core dump, swap or a debugger.
+
+| ID | Question | Guard |
+|----|----------|-------|
+| Z1 | Every type that holds a secret has a `Wipe` (mode `out`), and `Wipe` clears every field, also fields added later. | auto: `Test_Wipe` (add every new type) |
+| Z2 | The zeros survive optimization: every `Wipe` ends with `pragma Inspection_Point`. Without it, dead-store elimination removes the erasure (shown with `-flto`). | auto: `Test_Wipe_Stack`; in CI with `-flto` planned |
+| Z3 | No copy of a secret is left in the library's own stack frames: local variables holding key material are cleared before return; no function returns a secret by value into a temporary (use an `out` parameter); no by-copy parameters of secret arrays. | auto: `Test_Wipe_Stack` (stored form only); review |
+| Z4 | Secrets in other forms (key words, bitsliced planes, cipher intermediates) are cleared too; the stack test does not recognize them. | review |
+| Z5 | Registers and spilled temporaries: not erased by source code. | open: compiler support (`-fzero-call-used-regs`, stack scrubbing) |
+| Z6 | No secret on the secondary stack or the heap (functions returning unconstrained arrays, string concatenation, allocators). | auto: `make high-integrity` (`No_Secondary_Stack`, `No_Allocators` in the core); review for `src/full` |
+| Z7 | Exceptions do not carry secrets in their message, and an exception does not skip a `Wipe` that must happen. | review |
+| Z8 | Output buffers of failed operations hold no partial result: zeros on failure (decryption, generators). | proof (postconditions) |
+
+## M: Misuse of the API
+
+Most real-world breaks of sound algorithms are misuse. Principle 2:
+hard to misuse.
+
+| ID | Question | Guard |
+|----|----------|-------|
+| M1 | A nonce never repeats under one key: the context chooses it; only `Explicit_Nonce` lets the caller, documented as such. | design |
+| M2 | Counters do not start again after a restart with the same key: documented; `Nonce_Counters.Persistent` for long-lived keys. | design; review of docs |
+| M3 | Every limit is enforced, not just documented: random nonces per key (2^32), counter exhaustion, DRBG reseed interval, maximum message length. | proof; tests at the limit |
+| M4 | Misuse is stopped also with assertions disabled (release): preconditions are not checked there, so the body repeats every check whose violation would weaken security (nonce reuse, tag length, uninitialized context) and raises or fails. | auto: tests in `release` mode; review |
+| M5 | Truncated tags have a minimum length, and a tag of a wrong length (also empty) is never valid. | auto: misuse tests |
+| M6 | Unverified data is never released: decryption returns the message only after the tag is checked; files are written under a temporary name and renamed only after every segment is verified. | proof; design |
+| M7 | Keys of the wrong size are rejected by the compiler (distinct key types); a key cannot be copied by accident (limited types for schedules and contexts). | design |
+| M8 | The common case is safe by default: a default that is insecure (short tag, explicit nonce, no entropy) needs an explicit choice. | review |
+| M9 | Results the caller must check (`Success`, `Valid`, `Result`) cannot be ignored silently where that matters: in SPARK, unused `out` values are reported; documentation shows the check. | review |
+
+## R: Randomness
+
+| ID | Question | Guard |
+|----|----------|-------|
+| R1 | Failure of the entropy source is reported (`Success` or `Random_Error`), never replaced by weaker randomness; output on failure is zeros. | proof; tests (no entropy build) |
+| R2 | Generators are seeded from a real entropy source with enough bytes (32), and their state is never stored or restored. | design; review of docs |
+| R3 | A copied process or virtual machine (`fork`, snapshot) does not repeat generator output. | open: not handled; documented as a limitation |
+| R4 | Backtracking resistance: old output cannot be computed from the current state (fast key erasure, key update after every CTR_DRBG request). | design; tests |
+| R5 | No modulo bias when random bytes are mapped to a range. | review |
+
+## A: Arithmetic and bounds
+
+| ID | Question | Guard |
+|----|----------|-------|
+| A1 | No overflow, out-of-range index or division by zero. | proof (absence of runtime errors) |
+| A2 | Wrap-around that is intended is explicit (modular types, masks), and values that must stay within a width are masked (for example a byte kept in a 32-bit word). | auto: test vectors; review |
+| A3 | Length calculations (message + overhead, segment counts, block counts) cannot wrap, also near `Natural'Last`. | proof; tests at the limit |
+| A4 | In-place and overlapping parameters (`Encrypt_Block (X, X)`) are either supported or excluded: SPARK reports aliasing. | proof |
+| A5 | Buffer handling of incremental APIs: empty pieces, pieces of every length, the last block (CMAC holds it back), calls in the wrong order. | auto: incremental tests 0 .. 70 bytes × piece sizes 1 .. 20; misuse tests |
+
+## F: Formats and files
+
+| ID | Question | Guard |
+|----|----------|-------|
+| F1 | Everything that is interpreted is authenticated: headers, segment numbers, the "last segment" flag, versions. | design; review |
+| F2 | Truncation, reordering, duplication and splicing of segments from other files are detected. | auto: file tests |
+| F3 | Errors do not reveal more than intended: distinguishing "invalid format" from "authentication failed" is fine only for data that is public anyway (the header); no message-dependent error detail. | review |
+| F4 | Time of check to time of use: a file is not verified and then used from disk again; partial output is never left under the final name. | design (`.part` + rename); documented for users |
+| F5 | Domain separation: one key for one purpose; different uses of one primitive cannot be confused (associated data includes the context). | design; review |
+
+## B: Build, platform, variants
+
+| ID | Question | Guard |
+|----|----------|-------|
+| B1 | Every variant is built, tested, coverage-checked and constant-time checked; variants that are not proved (`aesni`) say so. | auto: CI matrix |
+| B2 | Code that assumes a byte order, word size or CPU feature states it, and fails safely elsewhere (`aesni` assumes little-endian x86-64 and stops with an illegal instruction on CPUs without AES-NI). | review |
+| B3 | The light runtime and the high-integrity profile still build: no new dependency on the full runtime in the core. | auto: `make embedded`, `make high-integrity` |
+| B4 | `release` builds (assertions off) are tested as much as `dev` builds. | auto |
+| B5 | No C dependencies; new dependencies, tools and CI actions are justified. CI actions are pinned to major versions and updated by Dependabot (not to commit hashes yet). | review |
+
+## T: Tests that can fail
+
+A check that cannot fail proves nothing.
+
+| ID | Question | Guard |
+|----|----------|-------|
+| T1 | Every new primitive has test vectors from its standard and from Project Wycheproof (edge cases: empty input, all key sizes, wrong tags). | review |
+| T2 | Checks that scan for a problem have a canary that must be found first (ct-check, stack test). | design |
+| T3 | New tests are shown to fail on a deliberately broken implementation (mutation) before they are trusted. | review |
+| T4 | No uncovered statement, decision or MC/DC condition outside justified exemptions. | auto: `make coverage` |
+
+## Findings
+
+Every problem of this kind found in ACL 2.0, with the item it falls
+under and the check that caught it. Add new findings here, and a new
+item above if none fits.
+
+| Item | Finding | Caught by | Fixed in |
+|------|---------|-----------|----------|
+| A2 | The 32-bit key expansion let the round constant grow beyond a byte; AES-128 gave wrong round keys. | FIPS 197 test vectors | before merge (#26) |
+| C3 | GNAT's validity checks (`-gnatVa`) compiled the `Boolean` parameter of the tag comparison into a branch: the result of a comparison of secrets decided control flow inside the library. | `make ct-check` (Valgrind) | #28 (`Equal_Mask`, `Apply_Mask`) |
+| C1 | CMAC subkey derivation (SP 800-38B) is usually written with `if MSB = 1 then xor R`: a branch on a key-dependent bit. | review, before writing it | #32 (mask) |
+| M4, M5 | `Verify_Truncated` with an empty tag returned `True` when preconditions were not checked (release): a forger needed no tag at all. | review of the release behavior; misuse tests added | #34 |
+| Z3 | Key expansion left the last round key on the stack, in the temporary for a function result (`Broadcast`; in `aesni` an unchecked conversion). For AES-128 the last round key reveals the key. | `Test_Wipe_Stack` | #37 |
+| Z2 | `pragma Inspection_Point` is required: with `-flto` and without it, GCC removes the erasure of an AES-CMAC context. | `Test_Wipe_Stack` with `-flto` | #37 (confirmed, guarded) |
+| T2 | The stack test itself first passed for the wrong reasons: the frame under test lay outside the scanned area, a tail call released the padding, and the test's own registers carried secrets onto the stack. | the canaries | #37 |

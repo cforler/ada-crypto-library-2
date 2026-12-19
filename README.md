@@ -326,7 +326,11 @@ handling of exceptions and the coverage measurement.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions require a DCO
-sign-off.
+sign-off. Every change is reviewed against the
+[security checklist](docs/security-checklist.md): the ways a
+cryptographic library can fail, how ACL 2.0 guards against each, and the
+problems found so far. It is meant as a guide for authors of other
+libraries too.
 
 ## Security
 
