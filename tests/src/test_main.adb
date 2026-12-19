@@ -18,6 +18,8 @@ with Test_CMAC_Files;
 with Test_GCM_Files;
 with Test_Nonce_Counters;
 with Test_Support;
+with Test_Wipe;
+with Test_Wipe_Stack;
 
 procedure Test_Main is
 begin
@@ -32,6 +34,8 @@ begin
    Test_CMAC_Files;
    Test_Nonce_Counters;
    Adacrypt.Test_Nonces;
+   Test_Wipe;
+   Test_Wipe_Stack;
 
    Ada.Text_IO.Put_Line
      ("Passed:" & Test_Support.Passed'Image & "   Failed:" & Test_Support.Failed'Image);

@@ -114,6 +114,35 @@ multiplication on some CPUs (see the architecture variants), and targets
 Valgrind does not run on (Cortex-M); there the same source and compiler
 back end apply, but the binary is not checked.
 
+## Zeroization
+
+Every `Wipe` ends with `pragma Inspection_Point` (Ada RM H.3.2), so the
+zeros are stored even though the object is not read again. Two tests in
+the suite check this for every object that holds a secret (keys, key
+schedules, the AES-GCM and AES-CMAC contexts, the generators):
+
+- `Test_Wipe` compares the memory of a wiped object, byte by byte, with
+  that of an object that never held a secret. A field that `Wipe`
+  forgets, also one added later, fails the test.
+- `Test_Wipe_Stack` sets up and wipes an object in a procedure that then
+  returns, and scans the stack below for pieces of the secrets. This
+  catches erasures the optimizer removed as dead stores, and copies the
+  library leaves in its own stack frames. A canary run without `Wipe`
+  must find the secrets first, so the scan cannot pass by looking in the
+  wrong place.
+
+The stack test found that key expansion left the last round key in a
+temporary (a function result); for AES-128 that reveals the key, since
+the key schedule can be inverted. Round keys are now written directly
+into the schedule. It also confirmed that `Inspection_Point` is needed:
+with link-time optimization (`-flto`) and without it, GCC removes the
+erasure of an AES-CMAC context.
+
+Not covered: registers, and copies in a form other than the stored one
+(for example intermediate values of the cipher). Clearing those needs
+compiler support (`-fzero-call-used-regs`, stack scrubbing), which is
+planned.
+
 ## Coverage
 
 `make coverage` (or the CI job of the same name) measures statement,

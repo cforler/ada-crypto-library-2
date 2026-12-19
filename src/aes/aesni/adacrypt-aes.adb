@@ -32,7 +32,6 @@ is
    function To_V2DI is new Ada.Unchecked_Conversion (Block, V2DI);
    function To_Block is new Ada.Unchecked_Conversion (V2DI, Block);
    function Key_V2DI is new Ada.Unchecked_Conversion (Arch.Round_Key, V2DI);
-   function To_Round_Key is new Ada.Unchecked_Conversion (Block, Arch.Round_Key);
 
    function To_Halves is new Ada.Unchecked_Conversion (V2DI, Arch.Round_Key);
    function From_Halves is new Ada.Unchecked_Conversion (Arch.Round_Key, V2DI);
@@ -55,25 +54,25 @@ is
    procedure Expand_Key (Schedule : out Key_Schedule; Key : Byte_Array) is
       Nr    : constant Round_Count := Key'Length / 4 + 6;
       W     : AES_Core.Key_Words;
-      Bytes : Block;
    begin
       AES_Core.Expand_Words (Key, W);
 
       Schedule.Rounds := Nr;
       Schedule.Round_Keys := [others => [others => 0]];
 
+      --  Word C of a round key is bytes 4 * C .. 4 * C + 3 in memory order;
+      --  x86 is little-endian, so two words make one half. Written
+      --  straight into the schedule: a temporary would leave a copy of
+      --  the round key on the stack.
       for R in 0 .. Nr loop
-         for C in 0 .. 3 loop
-            for J in 0 .. 3 loop
-               Bytes (4 * C + J) := Byte (Shift_Right (W (4 * R + C), 8 * J) and 16#FF#);
-            end loop;
-         end loop;
-         Schedule.Round_Keys (R) := To_Round_Key (Bytes);
+         Schedule.Round_Keys (R) (0) :=
+           Unsigned_64 (W (4 * R)) or Shift_Left (Unsigned_64 (W (4 * R + 1)), 32);
+         Schedule.Round_Keys (R) (1) :=
+           Unsigned_64 (W (4 * R + 2)) or Shift_Left (Unsigned_64 (W (4 * R + 3)), 32);
       end loop;
 
-      W     := [others => 0];
-      Bytes := [others => 0];
-      pragma Inspection_Point (W, Bytes);
+      W := [others => 0];
+      pragma Inspection_Point (W);
    end Expand_Key;
 
    ----------------

@@ -77,14 +77,22 @@ is
    -- Broadcast --
    ---------------
 
-   function Broadcast (Low, High : Unsigned_64) return Planes is
-      P : constant Planes_16 := To_Planes_16 (Low, High);
-      Q : Planes;
+   procedure Broadcast (Low, High : Unsigned_64; Q : out Planes) is
+      L : Unsigned_64 := Transpose_8x8 (Low);
+      H : Unsigned_64 := Transpose_8x8 (High);
    begin
+      --  As To_Planes_16, without an array of key material on the stack.
       for K in Q'Range loop
-         Q (K) := Rep (P (K));
+         Q (K) := Rep (Unsigned_16 (Shift_Right (L, 8 * K) and 16#FF#)
+                       or Shift_Left (Unsigned_16 (Shift_Right (H, 8 * K) and 16#FF#), 8));
       end loop;
-      return Q;
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of key material");
+      L := 0;
+      H := 0;
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (L, H);
    end Broadcast;
 
    ----------
