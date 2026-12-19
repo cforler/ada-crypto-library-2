@@ -7,7 +7,7 @@
 --     verified, invalid ones rejected, in one piece and incrementally.
 --  3. The incremental interface gives the one-piece tag for every way of
 --     cutting a message into pieces of equal size, and with empty pieces.
---  4. Truncated tags are the first bytes of the full tag.
+--  4. Truncated tags (slices of the full tag) are verified in constant time.
 --  5. Misuse: operations on contexts that are not ready.
 
 with Ada.Assertions;
@@ -211,12 +211,11 @@ procedure Test_AES_CMAC is
       Valid : Boolean;
    begin
       Initialize (Ctx, AES.Key_128'(AES.Key_128 (From_Hex ("2b7e151628aed2a6abf7158809cf4f3c"))));
+      --  The sender truncates with a slice.
       Generate (Ctx, M, Full);
-      Generate_Truncated (Ctx, M, T8);
-      Generate_Truncated (Ctx, M, T12);
-      Generate_Truncated (Ctx, M, T4);
-      Check ("CMAC: truncated tags are the first bytes",
-             T8 = Full (0 .. 7) and then T12 = Full (0 .. 11) and then T4 = Full (0 .. 3));
+      T8  := Full (0 .. 7);
+      T12 := Full (0 .. 11);
+      T4  := Full (0 .. 3);
       Check ("CMAC: truncated tags verify",
              Verify_Truncated (Ctx, M, T8) and then Verify_Truncated (Ctx, M, T12)
                and then Verify_Truncated (Ctx, M, T4)
@@ -231,16 +230,16 @@ procedure Test_AES_CMAC is
 
       Start (Ctx);
       Update (Ctx, M);
-      Finish_Truncated (Ctx, T4);
-      Check ("CMAC: Finish_Truncated", T4 = Full (0 .. 3));
-      Start (Ctx);
-      Update (Ctx, M);
       Finish_Verify_Truncated (Ctx, Full (0 .. 9), Valid);
       Check ("CMAC: Finish_Verify_Truncated accepts the right tag", Valid);
       Start (Ctx);
       Update (Ctx, M);
       Finish_Verify_Truncated (Ctx, T8, Valid);
       Check ("CMAC: Finish_Verify_Truncated rejects an altered tag", not Valid);
+      Start (Ctx);
+      Update (Ctx, M);
+      Finish_Verify_Truncated (Ctx, Full (0 .. 3), Valid);
+      Check ("CMAC: Finish_Verify_Truncated accepts 4 bytes", Valid);
       Wipe (Ctx);
    end Test_Truncated;
 
@@ -273,14 +272,6 @@ procedure Test_AES_CMAC is
          when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Expect ("Generate without a key");
-
-      Raised := False;
-      begin
-         Generate_Truncated (Ctx, No_Bytes, T (0 .. 3));
-      exception
-         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
-      end;
-      Expect ("Generate_Truncated without a key");
 
       Raised := False;
       begin
@@ -333,14 +324,6 @@ procedure Test_AES_CMAC is
 
       Raised := False;
       begin
-         Finish_Truncated (Ctx, T (0 .. 3));
-      exception
-         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
-      end;
-      Expect ("Finish_Truncated without a key");
-
-      Raised := False;
-      begin
          Finish_Verify_Truncated (Ctx, T (0 .. 3), Valid);
       exception
          when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
@@ -375,19 +358,39 @@ procedure Test_AES_CMAC is
 
       Raised := False;
       begin
-         Finish_Truncated (Ctx, T (0 .. 3));
-      exception
-         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
-      end;
-      Expect ("Finish_Truncated before Start");
-
-      Raised := False;
-      begin
          Finish_Verify_Truncated (Ctx, T (0 .. 3), Valid);
       exception
          when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Expect ("Finish_Verify_Truncated before Start");
+
+      --  Tags of a wrong length: never valid, also where preconditions
+      --  are not checked (an empty tag would otherwise match anything).
+      declare
+         Too_Long : constant Byte_Array (0 .. 16) := [others => 0];
+      begin
+         Generate (Ctx, No_Bytes, T);
+         Raised := False;
+         begin
+            Raised := not Verify_Truncated (Ctx, No_Bytes, No_Bytes)
+              and then not Verify_Truncated (Ctx, No_Bytes, T (0 .. 2))
+              and then not Verify_Truncated (Ctx, No_Bytes, Too_Long);
+         exception
+            when Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Expect ("Verify_Truncated with a tag of a wrong length");
+
+         Start (Ctx);
+         Raised := False;
+         begin
+            Finish_Verify_Truncated (Ctx, No_Bytes, Valid);
+            Raised := not Valid and then not Is_Started (Ctx);
+         exception
+            when Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Expect ("Finish_Verify_Truncated with an empty tag");
+
+      end;
 
       Wipe (Ctx);
    end Test_Misuse;
