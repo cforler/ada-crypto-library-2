@@ -1,0 +1,211 @@
+# Getting started
+
+This guide is for developers who are new to ACL 2.0, to cryptography in
+code, or to both. It takes you from an empty project to a correct first
+program, explains which part of the library fits which task, and shows
+the mistakes that make secure algorithms insecure in practice. Most
+weaknesses are not in cryptographic libraries but in the code that uses
+them.
+
+The programs in [`examples/`](../examples/src) show every step in full;
+they are built and run in CI, so they always match the current API.
+
+## 1. Adding the library to your project
+
+ACL 2.0 is not yet in the Alire index. Until it is, use a local copy:
+
+```sh
+git clone https://github.com/cforler/ada-crypto-library-2.git
+cd my_project
+alr with adacrypt --use=../ada-crypto-library-2
+```
+
+Without Alire, add the project file to yours:
+
+```ada
+with "../ada-crypto-library-2/adacrypt.gpr";
+project My_Project is ...
+```
+
+The defaults are safe: the variant `portable` (constant time on any CPU)
+and the profile `full` (everything, including file encryption). Change
+them only for a reason; see [Choosing a variant](choosing-a-variant.md)
+and the scenario variables in the [README](../README.md#building).
+
+## 2. A first program
+
+```ada
+with Adacrypt;           use Adacrypt;
+with Adacrypt.AES;
+with Adacrypt.AES_GCM;
+with Adacrypt.Random.Entropy;
+
+procedure First is
+   use type Byte;
+
+   Key : AES.Key_256;
+   ...
+begin
+   Random.Entropy.Get_Random (Key);
+   ...
+   AES.Wipe (Key);
+end First;
+```
+
+Three things every program needs to know:
+
+- **`Byte` and `Byte_Array`** are the types of all data: messages,
+  keys, tags. `No_Bytes` is the empty array, for instance for missing
+  associated data.
+- **`use type Byte;`** makes `xor`, `=`, `and` on bytes visible. `Byte`
+  is a subtype of `Interfaces.Unsigned_8`, whose operators live in
+  `Interfaces`; `use Adacrypt;` alone does not make them visible. The
+  compiler tells you when you need it: "operator for type
+  Interfaces.Unsigned_8 is not directly visible".
+- **Every object is set up with `Initialize` and erased with `Wipe`**:
+  contexts, generators, counters, keys.
+
+## 3. Which part for which task
+
+| Task                                                        | Use                                         | Example |
+|-------------------------------------------------------------|---------------------------------------------|---------|
+| Send data that others must not read or change               | `AES_GCM` (encrypt and authenticate)        | [`gcm_message`](../examples/src/gcm_message.adb) |
+| Show that data is genuine; the data itself may be readable  | `AES_CMAC` (message authentication code)    | [`cmac_message`](../examples/src/cmac_message.adb) |
+| Encrypt a file                                              | `AES_GCM.Files` (profile `full`)            | [`gcm_file`](../examples/src/gcm_file.adb) |
+| Check a file before using it (firmware, configuration)      | `AES_CMAC.Files` (profile `full`)           | [`cmac_file`](../examples/src/cmac_file.adb) |
+| Create a key                                                | `Random.Entropy.Get_Random`                 | all examples |
+| Many random numbers (nonces, tokens, padding)               | `Random.Default`, set up with `Random.Entropy.Initialize` | README |
+| Random numbers by NIST SP 800-90A                           | `Random.CTR_DRBG`                           | README |
+| A key that outlives the program (control units, sensors)    | AES-GCM with `Nonce_Counters.Persistent`    | [`persistent_counter`](../examples/src/persistent_counter.adb) |
+| A protocol that sets the nonce itself (TLS records, ...)    | `AES_GCM.Explicit_Nonce`, only then         | README |
+
+Plain `AES` encrypts single 16-byte blocks. You will rarely need it
+directly: on its own it is not a secure way to encrypt data.
+
+## 4. Keys
+
+**Create keys at random**, from the operating system or the hardware:
+
+```ada
+Random.Entropy.Get_Random (Key);          --  raises Random_Error if the source fails
+```
+
+Never write a key into the source code, derive it from a password with
+a hash, or build it from a time stamp or a counter. A key is only as
+strong as its unpredictability.
+
+**One key, one purpose.** Do not use the same key for AES-GCM and
+AES-CMAC, or for encryption and a generator. Keys of different purposes
+must be independent.
+
+**Erase keys** when they are no longer needed: `AES.Wipe (Key)`, and
+`Wipe` on every context that holds one. `Wipe` is written so that the
+compiler keeps the erasure (`pragma Inspection_Point`).
+
+How keys reach the other side (key agreement, provisioning in the
+factory, a key management system) is outside this library.
+
+## 5. The common mistakes
+
+### Comparing tags with `=`
+
+```ada
+--  WRONG: "=" stops at the first difference. How long it takes shows
+--  an attacker how many bytes were right; they can find a valid tag
+--  byte by byte.
+if Received_Tag = Expected_Tag then
+
+--  RIGHT: compares in constant time.
+if AES_CMAC.Verify (Ctx, Message, Received_Tag) then
+if AES_CMAC.Verify_Truncated (Ctx, Message, Received_Tag (0 .. 7)) then
+```
+
+If you must compare secret values yourself, use `Constant_Time.Equal`.
+
+### Using data whose check failed
+
+```ada
+AES_GCM.Decrypt (Dec, Header, Ciphertext, Message, Ok);
+
+--  WRONG: Message is used whether or not Ok is True.
+Process (Message);
+
+--  RIGHT
+if Ok then
+   Process (Message);
+else
+   Reject;            --  log, drop the connection, count the failure
+end if;
+```
+
+ACL 2.0 sets `Message` to zeros when the check fails, so no forged data
+can leak through. Zeros are still not your data: check `Ok` first.
+
+### Choosing nonces yourself
+
+A nonce must never repeat under the same key. With AES-GCM, a repeated
+nonce reveals the XOR of two messages and lets an attacker forge tags.
+
+```ada
+--  WRONG: a counter in your own code starts at 1 again after every restart.
+Explicit_Nonce.Encrypt (Ctx, My_Counter_As_Nonce, ...);
+
+--  RIGHT: the context chooses the nonce.
+AES_GCM.Initialize (Ctx, Key, Fixed => Device_Id);   --  4 bytes, unique per key
+AES_GCM.Encrypt (Ctx, Header, Message, Ciphertext);
+```
+
+`Explicit_Nonce` exists for protocols that dictate the nonce. Everywhere
+else, let the context choose it.
+
+### Counters that start again after a restart
+
+The counter of an `Encrypt_Context` lives in memory. If the program
+starts again with the same key, it starts again at the first nonce.
+Either use a new key per run, random nonces
+(`Initialize (Ctx, Key, Random_Seed => Seed)`), or keep the counter in
+non-volatile memory with `Nonce_Counters.Persistent`.
+
+### Tags that are too short
+
+A tag of N bytes is guessed with probability 2^(-8·N) per try. 16 bytes
+is the default; at least 8 (SP 800-38B). Shorter tags only in protocols
+that count failed checks and add freshness, such as AUTOSAR SecOC.
+
+### Checking one file and using another
+
+```ada
+AES_CMAC.Files.File_Verify (Ctx, "firmware.bin", Result);
+--  ... someone replaces firmware.bin here ...
+Install ("firmware.bin");      --  installs a file nobody checked
+```
+
+Read the file into memory, check that copy with `AES_CMAC.Verify`, and
+use the copy; or make sure no one else can write the file in between.
+
+## 6. Errors
+
+ACL 2.0 reports failures in three ways:
+
+| Kind                                 | How                                                 | Example |
+|--------------------------------------|-----------------------------------------------------|---------|
+| Expected outcome of a check          | `Ok`, `Success`, `Valid`, `Result` (an enumeration) | tag wrong, file changed |
+| Failure of the environment           | an exception                                        | file missing (`Name_Error`), no entropy (`Random_Error`), flash write failed (`Nonce_Storage_Error`) |
+| Wrong use of the API                 | a precondition                                      | `Encrypt` before `Initialize` |
+
+Preconditions are part of the contract of every operation. With
+assertions enabled (`-gnata`, the `dev` build), a violated precondition
+raises `Assertion_Error` at the call; with SPARK you can prove that your
+code never violates one. With assertions disabled, the library still
+stops misuse that would weaken security: it raises `Program_Error`
+instead of reusing a nonce, and never accepts a tag of the wrong length.
+
+## 7. Where next
+
+- [`examples/`](../examples/src): complete programs for every task above.
+- [Choosing a variant](choosing-a-variant.md): constant time and speed on
+  your CPU.
+- [High integrity](high-integrity.md): the profile for avionics and
+  automotive, proofs, coverage and their limits.
+- The package specifications (`src/*.ads`): every operation is
+  documented there, with its contract.
