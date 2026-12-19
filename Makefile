@@ -6,7 +6,7 @@ ALR ?= alr -n
 ARCH ?= portable
 X := -XADACRYPT_ARCH=$(ARCH)
 
-.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench ct-check clean
+.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench ct-check examples clean
 
 all: build test prove
 
@@ -46,6 +46,15 @@ ct-check:
 	! valgrind -q --error-exitcode=1 tests/ct/bin/$(ARCH)/ct_main canary > /dev/null 2>&1
 	valgrind -q --error-exitcode=1 tests/ct/bin/$(ARCH)/ct_main
 
+# The programs in examples/, built and run in examples/run/; each checks
+# its own results and fails otherwise.
+EXAMPLES := gcm_message cmac_message gcm_file cmac_file persistent_counter
+
+examples:
+	cd tests && $(ALR) exec -- gprbuild -q -P ../examples/adacrypt_examples.gpr $(X)
+	mkdir -p examples/run
+	cd examples/run && for e in $(EXAMPLES); do echo "== $$e"; ../bin/$(ARCH)/$$e || exit 1; done
+
 # Throughput of the main operations, release build. Compare runs on the
 # same machine only.
 bench:
@@ -53,4 +62,4 @@ bench:
 	  -XADACRYPT_BUILD_MODE=release && ../bench/bin/$(ARCH)/bench_main
 
 clean:
-	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj bench/obj bench/bin tests/ct/obj tests/ct/bin
+	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj bench/obj bench/bin tests/ct/obj tests/ct/bin examples/obj examples/bin examples/run

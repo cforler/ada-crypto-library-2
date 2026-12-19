@@ -7,3 +7,4 @@ config/
 *.o
 /tests/tmp/
 /coverage/
+examples/run/
