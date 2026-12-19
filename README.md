@@ -11,6 +11,10 @@ ACL 2.0 is the spiritual successor of the
 (0.8.x), which is no longer maintained: a new library with a new design,
 not a port of the old code.
 
+New to ACL 2.0 or to cryptographic code? Start with
+[Getting started](docs/getting-started.md): setup, a first program, which
+package for which task, and the common mistakes.
+
 ## Scope
 
 ACL 2.0 provides the standardised primitives that Ada projects need to
