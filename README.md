@@ -157,11 +157,13 @@ if AES_CMAC.Verify (Ctx, Message, Auth_Tag) then      --  receiver
 ```
 
 Data that arrives in pieces: `Start`, `Update` per piece, then `Finish`
-or `Finish_Verify`. Tags are 16 bytes (`AES_CMAC.Tag`). Truncated tags
-are easier to guess and have operations of their own, with `Truncated`
-in the name (4 .. 16 bytes; SP 800-38B recommends at least 8, shorter
+or `Finish_Verify`. Tags are 16 bytes (`AES_CMAC.Tag`). For a truncated
+tag the sender takes a slice, `Auth_Tag (0 .. 7)`; the receiver checks it
+with `Verify_Truncated` or `Finish_Verify_Truncated`, which compare in
+constant time. Never compare tags with `=`. Short tags are easier to
+guess: SP 800-38B recommends at least 8 bytes, shorter ones (down to 4)
 only in protocols that limit failed verifications and add freshness,
-such as SecOC).
+such as SecOC.
 
 `AES_CMAC.Files` (profile `full`) writes the tag of a file next to it,
 in `<file>.acmac`, and checks a file against it:
