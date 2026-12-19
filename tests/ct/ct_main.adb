@@ -223,6 +223,14 @@ procedure CT_Main is
       Update (Ctx, M);
       Finish_Verify (Ctx, T, Valid);
       Public_Flag (Valid);
+      Start (Ctx);
+      Update (Ctx, M);
+      Finish_Truncated (Ctx, T4);
+      Public (T4);
+      Start (Ctx);
+      Update (Ctx, M);
+      Finish_Verify_Truncated (Ctx, T4, Valid);
+      Public_Flag (Valid);
       Wipe (Ctx);
    end Check_CMAC;
 

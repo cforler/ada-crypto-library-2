@@ -217,24 +217,15 @@ is
    procedure Generate
      (Ctx      : Context;
       Message  : Byte_Array;
-      Auth_Tag : out Byte_Array)
+      Auth_Tag : out Tag)
    is
-      T : Tag;
    begin
       --  Defensive check for builds without preconditions.
       if not Is_Initialized (Ctx) then
          raise Program_Error with "AES_CMAC.Generate: context not initialized";
       end if;
 
-      Full_Tag (Ctx, Message, T);
-      Auth_Tag := T (0 .. Auth_Tag'Length - 1);
-      pragma Warnings (GNATprove, Off, "statement has no effect",
-                       Reason => "zeroization of the full tag");
-      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
-                       Reason => "zeroization of the full tag");
-      Clear (T);
-      pragma Warnings (GNATprove, On, "statement has no effect");
-      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      Full_Tag (Ctx, Message, Auth_Tag);
    end Generate;
 
    procedure Generate_Truncated
@@ -298,7 +289,7 @@ is
    function Verify
      (Ctx      : Context;
       Message  : Byte_Array;
-      Auth_Tag : Byte_Array) return Boolean
+      Auth_Tag : Tag) return Boolean
    is (Verify_Any_Length (Ctx, Message, Auth_Tag));
 
    function Verify_Truncated
@@ -349,14 +340,17 @@ is
    -- Finish --
    ------------
 
-   procedure Finish (Ctx : in out Context; Auth_Tag : out Byte_Array) is
+   procedure Finish_Any (Ctx : in out Context; Auth_Tag : out Byte_Array)
+   with
+     Pre  => Is_Initialized (Ctx) and then Is_Started (Ctx)
+             and then Auth_Tag'Length in 1 .. Tag_Length,
+     Post => Is_Initialized (Ctx) and then not Is_Started (Ctx);
+   --  Finish and Finish_Truncated.
+
+   procedure Finish_Any (Ctx : in out Context; Auth_Tag : out Byte_Array) is
       St : State;
       T  : Tag;
    begin
-      if not (Is_Initialized (Ctx) and then Is_Started (Ctx)) then
-         raise Program_Error with "AES_CMAC.Finish: no message started";
-      end if;
-
       St := Ctx.Stream;
       Final (Ctx, St, T);
       Ctx.Stream  := St;
@@ -369,13 +363,40 @@ is
       Clear (T);
       pragma Warnings (GNATprove, On, "statement has no effect");
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+   end Finish_Any;
+
+   procedure Finish (Ctx : in out Context; Auth_Tag : out Tag) is
+   begin
+      --  Defensive check for builds without preconditions.
+      if not (Is_Initialized (Ctx) and then Is_Started (Ctx)) then
+         raise Program_Error with "AES_CMAC.Finish: no message started";
+      end if;
+      Finish_Any (Ctx, Auth_Tag);
    end Finish;
+
+   procedure Finish_Truncated (Ctx : in out Context; Auth_Tag : out Byte_Array) is
+   begin
+      if not (Is_Initialized (Ctx) and then Is_Started (Ctx)) then
+         raise Program_Error with "AES_CMAC.Finish_Truncated: no message started";
+      end if;
+      Finish_Any (Ctx, Auth_Tag);
+   end Finish_Truncated;
 
    -------------------
    -- Finish_Verify --
    -------------------
 
-   procedure Finish_Verify
+   procedure Finish_Verify_Any
+     (Ctx      : in out Context;
+      Auth_Tag : Byte_Array;
+      Valid    : out Boolean)
+   with
+     Pre  => Is_Initialized (Ctx) and then Is_Started (Ctx)
+             and then Auth_Tag'Length in 1 .. Tag_Length,
+     Post => Is_Initialized (Ctx) and then not Is_Started (Ctx);
+   --  Finish_Verify and Finish_Verify_Truncated.
+
+   procedure Finish_Verify_Any
      (Ctx      : in out Context;
       Auth_Tag : Byte_Array;
       Valid    : out Boolean)
@@ -384,10 +405,6 @@ is
       T    : Tag;
       Mask : Byte;
    begin
-      if not (Is_Initialized (Ctx) and then Is_Started (Ctx)) then
-         raise Program_Error with "AES_CMAC.Finish_Verify: no message started";
-      end if;
-
       St := Ctx.Stream;
       Final (Ctx, St, T);
       Ctx.Stream  := St;
@@ -401,7 +418,31 @@ is
       Clear (T);
       pragma Warnings (GNATprove, On, "statement has no effect");
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+   end Finish_Verify_Any;
+
+   procedure Finish_Verify
+     (Ctx      : in out Context;
+      Auth_Tag : Tag;
+      Valid    : out Boolean)
+   is
+   begin
+      if not (Is_Initialized (Ctx) and then Is_Started (Ctx)) then
+         raise Program_Error with "AES_CMAC.Finish_Verify: no message started";
+      end if;
+      Finish_Verify_Any (Ctx, Auth_Tag, Valid);
    end Finish_Verify;
+
+   procedure Finish_Verify_Truncated
+     (Ctx      : in out Context;
+      Auth_Tag : Byte_Array;
+      Valid    : out Boolean)
+   is
+   begin
+      if not (Is_Initialized (Ctx) and then Is_Started (Ctx)) then
+         raise Program_Error with "AES_CMAC.Finish_Verify_Truncated: no message started";
+      end if;
+      Finish_Verify_Any (Ctx, Auth_Tag, Valid);
+   end Finish_Verify_Truncated;
 
    ----------
    -- Wipe --
