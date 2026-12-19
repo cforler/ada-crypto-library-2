@@ -389,6 +389,51 @@ procedure Test_AES_CMAC is
       end;
       Expect ("Finish_Verify_Truncated before Start");
 
+      --  Tags of a wrong length: never valid, also where preconditions
+      --  are not checked (an empty tag would otherwise match anything).
+      declare
+         Too_Long : constant Byte_Array (0 .. 16) := [others => 0];
+         Short    : Byte_Array (0 .. 1);
+      begin
+         Generate (Ctx, No_Bytes, T);
+         Raised := False;
+         begin
+            Raised := not Verify_Truncated (Ctx, No_Bytes, No_Bytes)
+              and then not Verify_Truncated (Ctx, No_Bytes, T (0 .. 2))
+              and then not Verify_Truncated (Ctx, No_Bytes, Too_Long);
+         exception
+            when Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Expect ("Verify_Truncated with a tag of a wrong length");
+
+         Start (Ctx);
+         Raised := False;
+         begin
+            Finish_Verify_Truncated (Ctx, No_Bytes, Valid);
+            Raised := not Valid and then not Is_Started (Ctx);
+         exception
+            when Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Expect ("Finish_Verify_Truncated with an empty tag");
+
+         Raised := False;
+         begin
+            Generate_Truncated (Ctx, No_Bytes, Short);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Expect ("Generate_Truncated with a tag of 2 bytes");
+
+         Start (Ctx);
+         Raised := False;
+         begin
+            Finish_Truncated (Ctx, Short);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Expect ("Finish_Truncated with a tag of 2 bytes");
+      end;
+
       Wipe (Ctx);
    end Test_Misuse;
 
