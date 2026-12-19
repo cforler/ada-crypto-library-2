@@ -18,13 +18,13 @@
 --  Data that comes in pieces: Start, then Update for every piece, then
 --  Finish (sender) or Finish_Verify (receiver).
 --
---  Tag lengths: 16 bytes, or truncated to 8 .. 15 bytes (the first bytes
---  of the full tag; SP 800-38B, 6.2). Shorter tags are easier to guess:
---  an attacker who may try often enough succeeds with probability
---  2**(-8 * length) per try. Tags of 4 .. 7 bytes therefore have their
---  own operations, Generate_Truncated and Verify_Truncated, for protocols
---  that limit the number of failed verifications and add freshness, such
---  as AUTOSAR SecOC (SP 800-38B, Appendix A).
+--  Tags are 16 bytes (subtype Tag). Truncated tags, the first bytes of
+--  the full tag (SP 800-38B, 6.2), have operations of their own, with
+--  Truncated in the name: a shorter tag is easier to guess, since an
+--  attacker succeeds with probability 2**(-8 * length) per try. SP 800-38B
+--  (Appendix A) recommends at least 8 bytes; shorter tags (down to 4
+--  bytes) only in protocols that limit the number of failed verifications
+--  and add freshness, such as AUTOSAR SecOC.
 --
 --  Constant time: the subkeys are derived and the tags compared without
 --  branches on secret values; AES is bitsliced or AES-NI (see the
@@ -38,10 +38,7 @@ is
 
    Tag_Length : constant := 16;
 
-   --  Shortest tag of Generate, Verify, Finish and Finish_Verify: 64 bits.
-   Min_Tag_Length : constant := 8;
-
-   --  Shortest tag of Generate_Truncated and Verify_Truncated: 32 bits.
+   --  Shortest truncated tag: 32 bits. See above for the risk.
    Min_Truncated_Length : constant := 4;
 
    subtype Tag is Byte_Array (0 .. Tag_Length - 1);
@@ -66,28 +63,25 @@ is
    -- Messages in one piece --
    ---------------------------
 
-   --  The tag of Message, Auth_Tag'Length bytes (8 .. 16).
+   --  The tag of Message.
    procedure Generate
      (Ctx      : Context;
       Message  : Byte_Array;
-      Auth_Tag : out Byte_Array)
+      Auth_Tag : out Tag)
    with
-     Pre               => Is_Initialized (Ctx)
-                          and then Auth_Tag'Length in Min_Tag_Length .. Tag_Length,
+     Pre               => Is_Initialized (Ctx),
      Exceptional_Cases => (Program_Error => True);
 
-   --  True if Auth_Tag (8 .. 16 bytes) is the tag of Message. The
-   --  comparison takes the same time wherever the tags differ.
+   --  True if Auth_Tag is the tag of Message. The comparison takes the
+   --  same time wherever the tags differ.
    function Verify
      (Ctx      : Context;
       Message  : Byte_Array;
-      Auth_Tag : Byte_Array) return Boolean
-   with
-     Pre => Is_Initialized (Ctx)
-            and then Auth_Tag'Length in Min_Tag_Length .. Tag_Length;
+      Auth_Tag : Tag) return Boolean
+   with Pre => Is_Initialized (Ctx);
 
-   --  As Generate and Verify, for tags of 4 .. 16 bytes. Only for
-   --  protocols that limit failed verifications (see above).
+   --  As Generate and Verify, for the first Auth_Tag'Length bytes of the
+   --  tag (4 .. 16; see above for the risk).
    procedure Generate_Truncated
      (Ctx      : Context;
       Message  : Byte_Array;
@@ -123,23 +117,39 @@ is
      Post              => Is_Initialized (Ctx) and then Is_Started (Ctx),
      Exceptional_Cases => (Program_Error => True);
 
-   --  The tag of the message, Auth_Tag'Length bytes (8 .. 16); ends it.
-   procedure Finish (Ctx : in out Context; Auth_Tag : out Byte_Array)
+   --  The tag of the message; ends it.
+   procedure Finish (Ctx : in out Context; Auth_Tag : out Tag)
    with
-     Pre               => Is_Initialized (Ctx) and then Is_Started (Ctx)
-                          and then Auth_Tag'Length in Min_Tag_Length .. Tag_Length,
+     Pre               => Is_Initialized (Ctx) and then Is_Started (Ctx),
      Post              => Is_Initialized (Ctx) and then not Is_Started (Ctx),
      Exceptional_Cases => (Program_Error => True);
 
-   --  Valid is True if Auth_Tag (8 .. 16 bytes) is the tag of the
-   --  message; ends it.
+   --  Valid is True if Auth_Tag is the tag of the message; ends it.
    procedure Finish_Verify
+     (Ctx      : in out Context;
+      Auth_Tag : Tag;
+      Valid    : out Boolean)
+   with
+     Pre               => Is_Initialized (Ctx) and then Is_Started (Ctx),
+     Post              => Is_Initialized (Ctx) and then not Is_Started (Ctx),
+     Exceptional_Cases => (Program_Error => True);
+
+   --  As Finish and Finish_Verify, for the first Auth_Tag'Length bytes of
+   --  the tag (4 .. 16; see above for the risk).
+   procedure Finish_Truncated (Ctx : in out Context; Auth_Tag : out Byte_Array)
+   with
+     Pre               => Is_Initialized (Ctx) and then Is_Started (Ctx)
+                          and then Auth_Tag'Length in Min_Truncated_Length .. Tag_Length,
+     Post              => Is_Initialized (Ctx) and then not Is_Started (Ctx),
+     Exceptional_Cases => (Program_Error => True);
+
+   procedure Finish_Verify_Truncated
      (Ctx      : in out Context;
       Auth_Tag : Byte_Array;
       Valid    : out Boolean)
    with
      Pre               => Is_Initialized (Ctx) and then Is_Started (Ctx)
-                          and then Auth_Tag'Length in Min_Tag_Length .. Tag_Length,
+                          and then Auth_Tag'Length in Min_Truncated_Length .. Tag_Length,
      Post              => Is_Initialized (Ctx) and then not Is_Started (Ctx),
      Exceptional_Cases => (Program_Error => True);
 

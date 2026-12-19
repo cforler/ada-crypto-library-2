@@ -212,31 +212,35 @@ procedure Test_AES_CMAC is
    begin
       Initialize (Ctx, AES.Key_128'(AES.Key_128 (From_Hex ("2b7e151628aed2a6abf7158809cf4f3c"))));
       Generate (Ctx, M, Full);
-      Generate (Ctx, M, T8);
-      Generate (Ctx, M, T12);
+      Generate_Truncated (Ctx, M, T8);
+      Generate_Truncated (Ctx, M, T12);
       Generate_Truncated (Ctx, M, T4);
       Check ("CMAC: truncated tags are the first bytes",
              T8 = Full (0 .. 7) and then T12 = Full (0 .. 11) and then T4 = Full (0 .. 3));
       Check ("CMAC: truncated tags verify",
-             Verify (Ctx, M, T8) and then Verify (Ctx, M, T12)
+             Verify_Truncated (Ctx, M, T8) and then Verify_Truncated (Ctx, M, T12)
                and then Verify_Truncated (Ctx, M, T4)
-               and then Verify_Truncated (Ctx, M, T8));
+               and then Verify_Truncated (Ctx, M, Full));
 
       T8 (7) := T8 (7) xor 1;
       T4 (0) := T4 (0) xor 16#80#;
       Check ("CMAC: altered truncated tags are rejected",
-             not Verify (Ctx, M, T8) and then not Verify_Truncated (Ctx, M, T4));
+             not Verify_Truncated (Ctx, M, T8) and then not Verify_Truncated (Ctx, M, T4));
       Check ("CMAC: another message is rejected",
              not Verify (Ctx, M (0 .. 14), Full));
 
       Start (Ctx);
       Update (Ctx, M);
-      Finish (Ctx, T8);
-      Check ("CMAC: Finish with a truncated tag", T8 = Full (0 .. 7));
+      Finish_Truncated (Ctx, T4);
+      Check ("CMAC: Finish_Truncated", T4 = Full (0 .. 3));
       Start (Ctx);
       Update (Ctx, M);
-      Finish_Verify (Ctx, Full (0 .. 9), Valid);
-      Check ("CMAC: Finish_Verify with a truncated tag", Valid);
+      Finish_Verify_Truncated (Ctx, Full (0 .. 9), Valid);
+      Check ("CMAC: Finish_Verify_Truncated accepts the right tag", Valid);
+      Start (Ctx);
+      Update (Ctx, M);
+      Finish_Verify_Truncated (Ctx, T8, Valid);
+      Check ("CMAC: Finish_Verify_Truncated rejects an altered tag", not Valid);
       Wipe (Ctx);
    end Test_Truncated;
 
@@ -352,6 +356,22 @@ procedure Test_AES_CMAC is
          when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Expect ("Finish_Verify before Start");
+
+      Raised := False;
+      begin
+         Finish_Truncated (Ctx, T (0 .. 3));
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Expect ("Finish_Truncated before Start");
+
+      Raised := False;
+      begin
+         Finish_Verify_Truncated (Ctx, T (0 .. 3), Valid);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Expect ("Finish_Verify_Truncated before Start");
 
       Wipe (Ctx);
    end Test_Misuse;
