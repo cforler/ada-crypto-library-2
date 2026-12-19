@@ -331,6 +331,22 @@ procedure Test_AES_CMAC is
       end;
       Expect ("Finish_Verify without a key");
 
+      Raised := False;
+      begin
+         Finish_Truncated (Ctx, T (0 .. 3));
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Expect ("Finish_Truncated without a key");
+
+      Raised := False;
+      begin
+         Finish_Verify_Truncated (Ctx, T (0 .. 3), Valid);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Expect ("Finish_Verify_Truncated without a key");
+
       Initialize (Ctx, AES.Key_128'([others => 1]));
 
       Raised := False;
