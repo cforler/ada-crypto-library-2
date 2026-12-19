@@ -60,6 +60,9 @@ jobs:
       - name: Build without entropy source
         run: alr -n build -- -XADACRYPT_RANDOM=none
 
+      - name: Build and run the examples
+        run: make examples
+
   variant:
     name: Test, ct-check, prove (${{ matrix.arch }})
     needs: changes

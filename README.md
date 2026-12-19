@@ -54,6 +54,19 @@ encrypted files against a reference built from the format description,
 90 CTR_DRBG vectors from NIST ACVP, and reference vectors for the
 fast-key-erasure generator. Functional correctness is not yet proved.
 
+### Examples
+
+Complete programs in [`examples/`](examples/src), built and run in CI
+(`make examples`); each checks its own results:
+
+| Program                                                    | Shows                                                    |
+|------------------------------------------------------------|----------------------------------------------------------|
+| [`gcm_message.adb`](examples/src/gcm_message.adb)          | AES-GCM: encrypt and decrypt a message; changes rejected |
+| [`cmac_message.adb`](examples/src/cmac_message.adb)        | AES-CMAC: generate and verify a tag; truncated tags; pieces |
+| [`gcm_file.adb`](examples/src/gcm_file.adb)                | AES-GCM: encrypt and decrypt a file (profile `full`)    |
+| [`cmac_file.adb`](examples/src/cmac_file.adb)              | AES-CMAC: tag a file and check it before use (`full`)   |
+| [`persistent_counter.adb`](examples/src/persistent_counter.adb) | AES-GCM nonces that survive a restart              |
+
 ### Using AES-GCM
 
 The library chooses every nonce, so a nonce cannot be reused by mistake.
@@ -246,6 +259,7 @@ make high-integrity   # build the high-integrity core against high_integrity.adc
 make coverage         # statement, decision and MC/DC coverage (needs gnatcov)
 make bench            # throughput in MB/s (release build; compare on one machine)
 make ct-check         # constant time in the compiled code (needs Valgrind)
+make examples         # build and run the programs in examples/
 ```
 
 Every target takes `ARCH=portable|32|64|aesni` for another variant (default

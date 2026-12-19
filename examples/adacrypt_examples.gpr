@@ -1,0 +1,21 @@
+--  Ada Crypto Library 2.0 -- examples (make examples)
+--  SPDX-License-Identifier: Apache-2.0
+
+with "../adacrypt.gpr";
+
+project Adacrypt_Examples is
+
+   for Source_Dirs use ("src");
+   for Object_Dir use "obj/" & Adacrypt.Arch;
+   for Exec_Dir use "bin/" & Adacrypt.Arch;
+   for Main use
+     ("gcm_message.adb", "cmac_message.adb", "gcm_file.adb", "cmac_file.adb",
+      "persistent_counter.adb");
+   for Create_Missing_Dirs use "True";
+
+   package Compiler is
+      for Default_Switches ("Ada") use
+        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatyg", "-gnaty-s", "-gnatyM100", "-gnata", "-g");
+   end Compiler;
+
+end Adacrypt_Examples;
