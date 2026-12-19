@@ -29,6 +29,8 @@ is
    procedure Clear (B : out Block);
    --  Erases a block of key material or of an intermediate value.
 
+   Zero_Tag : constant Tag := [others => 0];
+
    procedure Erase (St : out State);
    --  Erases a copy of the state of a message.
 
@@ -237,6 +239,8 @@ is
    begin
       if not Is_Initialized (Ctx) then
          raise Program_Error with "AES_CMAC.Generate_Truncated: context not initialized";
+      elsif Auth_Tag'Length not in Min_Truncated_Length .. Tag_Length then
+         raise Program_Error with "AES_CMAC.Generate_Truncated: tag length out of range";
       end if;
 
       Full_Tag (Ctx, Message, T);
@@ -292,11 +296,14 @@ is
       Auth_Tag : Tag) return Boolean
    is (Verify_Any_Length (Ctx, Message, Auth_Tag));
 
+   --  The length check repeats the precondition for builds that do not
+   --  check it: an empty tag would otherwise compare equal to anything.
    function Verify_Truncated
      (Ctx      : Context;
       Message  : Byte_Array;
       Auth_Tag : Byte_Array) return Boolean
-   is (Verify_Any_Length (Ctx, Message, Auth_Tag));
+   is (Auth_Tag'Length in Min_Truncated_Length .. Tag_Length
+       and then Verify_Any_Length (Ctx, Message, Auth_Tag));
 
    -----------
    -- Start --
@@ -378,6 +385,8 @@ is
    begin
       if not (Is_Initialized (Ctx) and then Is_Started (Ctx)) then
          raise Program_Error with "AES_CMAC.Finish_Truncated: no message started";
+      elsif Auth_Tag'Length not in Min_Truncated_Length .. Tag_Length then
+         raise Program_Error with "AES_CMAC.Finish_Truncated: tag length out of range";
       end if;
       Finish_Any (Ctx, Auth_Tag);
    end Finish_Truncated;
@@ -441,7 +450,18 @@ is
       if not (Is_Initialized (Ctx) and then Is_Started (Ctx)) then
          raise Program_Error with "AES_CMAC.Finish_Verify_Truncated: no message started";
       end if;
-      Finish_Verify_Any (Ctx, Auth_Tag, Valid);
+
+      --  As in Verify_Truncated: a tag of a wrong length is never valid.
+      --  The message ends either way.
+      if Auth_Tag'Length in Min_Truncated_Length .. Tag_Length then
+         Finish_Verify_Any (Ctx, Auth_Tag, Valid);
+      else
+         pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                          Reason => "the message ends; its tag is not needed");
+         Finish_Verify_Any (Ctx, Zero_Tag, Valid);
+         pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+         Valid := False;
+      end if;
    end Finish_Verify_Truncated;
 
    ----------
