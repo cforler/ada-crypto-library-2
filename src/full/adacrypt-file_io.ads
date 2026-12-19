@@ -1,0 +1,37 @@
+--  Ada Crypto Library 2.0
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  File helpers shared by the file interfaces of the profile "full"
+--  (AES_GCM.Files, AES_CMAC.Files): bytes to and from stream files, and
+--  the replacement of an output file through a temporary one.
+
+with Ada.Streams.Stream_IO;
+
+private package Adacrypt.File_IO
+  with SPARK_Mode => Off
+is
+
+   package SIO renames Ada.Streams.Stream_IO;
+
+   pragma Compile_Time_Error
+     (Ada.Streams.Stream_Element'Size /= Byte'Size, "bytes must be stream elements");
+
+   --  Suffix of the temporary file next to an output file.
+   Part : constant String := ".part";
+
+   procedure Write_Bytes (File : SIO.File_Type; Data : Byte_Array);
+
+   --  Reads exactly Data'Length bytes; End_Error if the file ends early
+   --  (it changed while being processed).
+   procedure Read_Bytes (File : SIO.File_Type; Data : out Byte_Array);
+
+   --  Closes File if it is open.
+   procedure Close (File : in out SIO.File_Type);
+
+   --  Deletes the file Name if it exists.
+   procedure Remove (Name : String);
+
+   --  Renames From to To, replacing To. Use_Error on failure.
+   procedure Rename (From, To : String);
+
+end Adacrypt.File_IO;

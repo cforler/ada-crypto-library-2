@@ -21,6 +21,7 @@ with Interfaces.C;
 with Adacrypt;               use Adacrypt;
 with Interfaces;             use Interfaces;
 with Adacrypt.AES;
+with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.Constant_Time;
@@ -188,6 +189,43 @@ procedure CT_Main is
       Random.Fast_Key_Erasure.RNG_768.Wipe (L);
    end Check_Random;
 
+   --------------
+   -- AES-CMAC --
+   --------------
+
+   procedure Check_CMAC is
+      use AES_CMAC;
+      Ctx   : Context;
+      M     : Byte_Array (0 .. 70) := [others => 16#21#];
+      T     : Tag;
+      T4    : Byte_Array (0 .. 3);
+      Valid : Boolean;
+   begin
+      Secret (M);
+      Initialize (Ctx, K192);
+      Initialize (Ctx, K256);
+      Initialize (Ctx, K128);
+      Generate (Ctx, M, T);
+      Generate_Truncated (Ctx, M, T4);
+      Public (T);                       --  sent with the message
+      Public (T4);
+      Valid := Verify (Ctx, M, T);
+      Public_Flag (Valid);
+      Valid := Verify_Truncated (Ctx, M, T4);
+      Public_Flag (Valid);
+
+      Start (Ctx);
+      Update (Ctx, M (0 .. 16));
+      Update (Ctx, M (17 .. 70));
+      Finish (Ctx, T);
+      Public (T);
+      Start (Ctx);
+      Update (Ctx, M);
+      Finish_Verify (Ctx, T, Valid);
+      Public_Flag (Valid);
+      Wipe (Ctx);
+   end Check_CMAC;
+
    procedure Check_Compare is
       A, B  : Byte_Array (0 .. 15) := [others => 5];
       Equal : Boolean;
@@ -222,6 +260,7 @@ begin
    Check_AES;
    Check_GCM;
    Check_Explicit;
+   Check_CMAC;
    Check_Random;
    Check_Compare;
 end CT_Main;
