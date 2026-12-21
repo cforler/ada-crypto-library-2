@@ -30,6 +30,9 @@ for o in "$work"/*.o; do
   objects=$((objects + 1))
   if [ -n "$marker" ] && ! readelf -n "$o" | grep -q "$marker"; then
     echo "not marked for control-flow integrity: $(basename "$o")"
+    if [ "$unmarked" -eq 0 ]; then
+      readelf -n "$o" | sed 's/^/    /'
+    fi
     unmarked=$((unmarked + 1))
   fi
 done

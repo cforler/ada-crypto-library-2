@@ -90,6 +90,7 @@ opt-check:
 # The hardening of the compiled library (ADACRYPT_HARDENING): control-flow
 # integrity marks on every object and stack canaries.
 hardening-check:
+	@cd tests && $(ALR) printenv | grep ADACRYPT_HARDENING || echo 'ADACRYPT_HARDENING not set by Alire (default: generic)'
 	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=release -s
 	tools/hardening_check.sh lib/*/$(ARCH)-linux-full-release/libadacrypt.a
 
