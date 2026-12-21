@@ -70,6 +70,7 @@ Complete programs in [`examples/`](examples/src), built and run in CI
 | [`gcm_file.adb`](examples/src/gcm_file.adb)                | AES-GCM: encrypt and decrypt a file (profile `full`)    |
 | [`cmac_file.adb`](examples/src/cmac_file.adb)              | AES-CMAC: tag a file and check it before use (`full`)   |
 | [`persistent_counter.adb`](examples/src/persistent_counter.adb) | AES-GCM nonces that survive a restart              |
+| [`derive_keys.adb`](examples/src/derive_keys.adb)          | AES-CMAC KDF: one key per purpose and partner from a master key |
 
 ### Using AES-GCM
 
@@ -193,6 +194,26 @@ AES_CMAC.Files.File_Verify (Ctx, "firmware.bin", Result);
 The tag covers the contents, not the name of the file. Verify what you
 use: a file that can change between `File_Verify` and its use is not
 protected by the check.
+
+### Deriving keys
+
+`AES_CMAC.KDF` derives keys from a master key with the KDF in counter
+mode of NIST SP 800-108r1 (AES-CMAC as pseudorandom function, 32-bit
+counter, fixed input `Label || 00 || Context || [L]_32`): one key per
+purpose (`Label`) and per partner or session (`Context`), instead of
+using one key for everything.
+
+```ada
+AES_CMAC.Initialize (Ctx, Master_Key);
+AES_CMAC.KDF.Derive (Ctx, Label => Purpose, Context => Device_Id, Output => Key);
+```
+
+`Output` is a `Byte_Array` or an AES key; its length is part of the
+derivation. The master key must be secret and uniformly random, never a
+password, and used for derivation only. CMAC-based derivation does not
+protect against someone who knows the master key and chooses the Context
+("key control", SP 800-108r1, 6.7); where both sides of a key agreement
+know it, a KDF based on HMAC or KMAC is the better choice.
 
 ### Random numbers
 

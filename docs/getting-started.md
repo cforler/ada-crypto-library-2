@@ -77,6 +77,7 @@ Three things every program needs to know:
 | Many random numbers (nonces, tokens, padding)               | `Random.Default`, set up with `Random.Entropy.Initialize` | README |
 | Random numbers by NIST SP 800-90A                           | `Random.CTR_DRBG`                           | README |
 | A key that outlives the program (control units, sensors)    | AES-GCM with `Nonce_Counters.Persistent`    | [`persistent_counter`](../examples/src/persistent_counter.adb) |
+| Several keys from one master key (per purpose, per device)  | `AES_CMAC.KDF` (NIST SP 800-108r1)          | [`derive_keys`](../examples/src/derive_keys.adb) |
 | A protocol that sets the nonce itself (TLS records, ...)    | `AES_GCM.Explicit_Nonce`, only then         | README |
 
 Plain `AES` encrypts single 16-byte blocks. You will rarely need it

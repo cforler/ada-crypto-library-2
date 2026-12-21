@@ -10,7 +10,7 @@ project Adacrypt_Examples is
    for Exec_Dir use "bin/" & Adacrypt.Arch;
    for Main use
      ("gcm_message.adb", "cmac_message.adb", "gcm_file.adb", "cmac_file.adb",
-      "persistent_counter.adb");
+      "persistent_counter.adb", "derive_keys.adb");
    for Create_Missing_Dirs use "True";
 
    package Compiler is
