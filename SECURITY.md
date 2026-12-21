@@ -21,6 +21,10 @@ with SPARK and what has not. In particular:
   for example in registers or spilled temporaries. The tests check that
   wiped objects and the library's stack frames hold no stored secrets
   (see docs/high-integrity.md, Zeroization).
+- Generators (`Random.Default`, `CTR_DRBG`) do not notice that they were
+  copied by `fork` or by restoring a snapshot of a virtual machine; both
+  copies then produce the same output. Reseed after such an event (see
+  `Adacrypt.Random`).
 
 ## Reporting a vulnerability
 

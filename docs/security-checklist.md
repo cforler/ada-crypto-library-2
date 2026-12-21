@@ -54,7 +54,7 @@ core dump, swap or a debugger.
 | Z4 | Secrets in other forms (key words, bitsliced planes, cipher intermediates) are cleared too; the stack test does not recognize them. | review |
 | Z5 | Registers and spilled temporaries: not erased by source code. | open: compiler support (`-fzero-call-used-regs`, stack scrubbing) |
 | Z6 | No secret on the secondary stack or the heap (functions returning unconstrained arrays, string concatenation, allocators). | auto: `make high-integrity` (`No_Secondary_Stack`, `No_Allocators` in the core); review for `src/full` |
-| Z7 | Exceptions do not carry secrets in their message, and an exception does not skip a `Wipe` that must happen. | review |
+| Z7 | Exceptions do not carry secrets in their message, and an exception does not skip a `Wipe` that must happen: every handler that re-raises clears the secret locals of its frame (states, buffers). | review |
 | Z8 | Output buffers of failed operations hold no partial result: zeros on failure (decryption, generators). | proof (postconditions) |
 
 ## M: Misuse of the API
@@ -80,7 +80,7 @@ hard to misuse.
 |----|----------|-------|
 | R1 | Failure of the entropy source is reported (`Success` or `Random_Error`), never replaced by weaker randomness; output on failure is zeros. | proof; tests (no entropy build) |
 | R2 | Generators are seeded from a real entropy source with enough bytes (32), and their state is never stored or restored. | design; review of docs |
-| R3 | A copied process or virtual machine (`fork`, snapshot) does not repeat generator output. | open: not handled; documented as a limitation |
+| R3 | A copied process or virtual machine (`fork`, snapshot) does not repeat generator output. | open: not handled; documented as a limitation (SECURITY.md, `Adacrypt.Random`) |
 | R4 | Backtracking resistance: old output cannot be computed from the current state (fast key erasure, key update after every CTR_DRBG request). | design; tests |
 | R5 | No modulo bias when random bytes are mapped to a range. | review |
 
@@ -142,3 +142,7 @@ item above if none fits.
 | T2 | The stack test itself first passed for the wrong reasons: the frame under test lay outside the scanned area, a tail call released the padding, and the test's own registers carried secrets onto the stack. | the canaries | #37 |
 | C3 | At `-O0`, GNAT kept the range checks of narrowing conversions (`Byte (X and 16#FF#)`) in AES, GHASH, CTR_DRBG and the tag comparison: branches on secrets. At `-O1`, the `Boolean` result of the internal tag check was tested with a branch (validity checks); at `-O0`, so was the `and then` in `Verify_Truncated`. | `make opt-check` (ct-check at `-O0`, `-O1`) | #39 (`'Mod`, byte mask) |
 | Z3 | At `-O0`, the `aesni` cipher left round keys on the stack: each was converted into a vector by an `Unchecked_Conversion` function, and the `xor` went through halves. | `make opt-check` (stack test at `-O0`) | #39 (overlay, `pxor` intrinsic) |
+| M4 | `CTR_DRBG.Initialize` and `Reseed` checked the length of the entropy only in their preconditions: in release builds, a generator seeded with no entropy at all was initialized and gave predictable output. | audit against this checklist | #41 |
+| Z7 | `AES_GCM.Files` left the GHASH state (with the hash key H, which allows forging tags) on the stack when an I/O error ended encryption or decryption; `AES_CMAC.Files` likewise the chaining value and buffer. | audit against this checklist | #41 |
+| Z2 | `AES_CMAC` cleared the state of a message by assignment only; callers keep it in a local that is not read again, so the clearing could be removed when inlined. | audit against this checklist | #41 |
+| R3 | The checklist said that copied generators (`fork`, snapshots) were documented as a limitation; they were not. | audit against this checklist | #41 |

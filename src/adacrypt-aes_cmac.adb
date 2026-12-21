@@ -193,7 +193,9 @@ is
       Clear (Last);
       pragma Warnings (GNATprove, On, "statement has no effect");
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
-      St := (others => <>);
+      --  Erase, not an assignment: callers keep St in a local variable that
+      --  is not read again, and the assignment alone may be removed.
+      Erase (St);
    end Final;
 
    --------------

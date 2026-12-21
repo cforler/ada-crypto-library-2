@@ -184,6 +184,10 @@ is
          if Created then
             Remove (Temp);
          end if;
+         --  An error in the middle of a segment leaves the state of
+         --  GHASH, with the hash key H, which allows forging tags.
+         St := (others => <>);
+         pragma Inspection_Point (St);
          Memory.Wipe (Plain);
          raise;
    end File_Encrypt;
@@ -361,6 +365,10 @@ is
          if Created then
             Remove (Temp);
          end if;
+         --  An error in the middle of a segment leaves the state of
+         --  GHASH, with the hash key H, which allows forging tags.
+         St := (others => <>);
+         pragma Inspection_Point (St);
          Memory.Wipe (Plain);
          raise;
    end File_Decrypt;
