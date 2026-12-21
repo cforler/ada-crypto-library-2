@@ -79,15 +79,16 @@ procedure Test_Stack_Scrub is
 
    --  The copies of the two runs, allocated once, so that no pointer to
    --  the copy of the current run is kept in a register that a call could
-   --  save on the stack.
-   Copy_A : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
-   Copy_B : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
+   --  save on the stack. Snapshot always copies to Current; the caller
+   --  then moves it to Copy_A or Copy_B, heap to heap.
+   Current : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
+   Copy_A  : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
+   Copy_B  : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
 
-   --  Copies the stack area below the caller to Copy (on the heap).
-   generic
-      Copy : Bytes_Access;
+   --  Copies the stack area below the caller to Current (on the heap).
    procedure Snapshot
    with No_Inline;
+   pragma Machine_Attribute (Snapshot, "noipa");
 
    procedure Snapshot is
       --  Never assigned on purpose: it reads what earlier calls left.
@@ -97,14 +98,9 @@ procedure Test_Stack_Scrub is
       pragma Warnings (On, "variable ""Area"" is read but never assigned");
    begin
       for I in Area'Range loop
-         Copy (I) := Area (I);
+         Current (I) := Area (I);
       end loop;
    end Snapshot;
-
-   procedure Snapshot_A is new Snapshot (Copy_A);
-   procedure Snapshot_B is new Snapshot (Copy_B);
-   pragma Machine_Attribute (Snapshot_A, "noipa");
-   pragma Machine_Attribute (Snapshot_B, "noipa");
 
    --  The aligned 8 bytes around Copy (I), most significant first, in hex
    --  (to tell an address from data in a report).
@@ -145,17 +141,18 @@ procedure Test_Stack_Scrub is
 
       Differences : Natural := 0;
    begin
-      --  One loop, so that both runs call from the same places: return
-      --  addresses saved on the stack (ARM64 saves them at the bottom of
-      --  a frame, inside the area) are then the same.
+      --  One loop with one call of each helper, so that both runs call
+      --  from the same places: return addresses saved on the stack are
+      --  then the same (ARM64 saves them inside the area).
       for Run in 1 .. 2 loop
          Select_Key (Run = 2);
          Clear_Stack;
          Deep_Operate;
+         Snapshot;
          if Run = 1 then
-            Snapshot_A;
+            Copy_A.all := Current.all;
          else
-            Snapshot_B;
+            Copy_B.all := Current.all;
          end if;
       end loop;
 
