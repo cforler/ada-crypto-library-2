@@ -112,7 +112,7 @@ hard to misuse.
 | B2 | Code that assumes a byte order, word size or CPU feature states it, and fails safely elsewhere (`aesni` assumes little-endian x86-64 and stops with an illegal instruction on CPUs without AES-NI). | review |
 | B3 | The light runtime and the high-integrity profile still build: no new dependency on the full runtime in the core. | auto: `make embedded`, `make high-integrity` |
 | B4 | `release` builds (assertions off) are tested as much as `dev` builds. | auto |
-| B5 | No C dependencies; new dependencies, tools and CI actions are justified. CI actions are pinned to major versions and updated by Dependabot (not to commit hashes yet). | review |
+| B5 | No C dependencies; new dependencies, tools and CI actions are justified. CI actions of other repositories are pinned to full commit hashes, with the version in a comment (`uses: owner/repo@<sha> # v1.2.3`): a tag or branch can be moved to other code, which would then run in CI and could report false results. Dependabot updates the hashes. | auto: CI step "Actions pinned to commit hashes"; review of new dependencies |
 
 ## T: Tests that can fail
 
@@ -149,3 +149,4 @@ item above if none fits.
 | Z4, Z5 | Every operation left 50 to 290 bytes on the stack that depend on the key, in forms the stored-form scan cannot recognize: intermediate values, key words, registers saved by later calls. | `Test_Stack_Scrub` (differential) | #42 (`Memory.Scrub_Stack`, optional `ADACRYPT_STRUB=all`) |
 | Z7 | `AES_CMAC.Files.File_Verify` left the expected tag of the file (a valid tag for possibly forged content) on the stack. | review while adding scrubbing | #42 |
 | T2 | `Test_Stack_Scrub` first reported differences that came from the test itself: return addresses of two call sites, a loop counter and pointers in callee-saved registers (on ARM64), and differing public results. Now both runs differ in the key only. | CI on ARM64 (failures that x86-64 did not show) | #42 |
+| B5 | CI actions were referenced by movable tags and, for `alire-project/setup-alire@v6`, by a branch, which follows every new commit. | review (question about B5) | #44 |

@@ -1,3 +1,5 @@
+# Actions are pinned to commit hashes (see CONTRIBUTING); Dependabot
+# updates the hash and the version comment together.
 version: 2
 updates:
   - package-ecosystem: github-actions

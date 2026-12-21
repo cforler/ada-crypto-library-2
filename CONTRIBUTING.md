@@ -49,6 +49,8 @@ the result under the project's licence.
   `Memory.Scrub_Stack` (also before re-raising in an exception handler)
   and is added to `Test_Stack_Scrub`; every type that holds secrets has a
   `Wipe` and is added to `Test_Wipe` and `Test_Wipe_Stack`.
+- A new CI action is pinned to a full commit hash with its version in a
+  comment (`uses: owner/repo@<sha> # v1.2.3`); CI rejects anything else.
 - The change is reviewed against the
   [security checklist](docs/security-checklist.md); the pull request
   names the items it touches and how each was checked. A new kind of
