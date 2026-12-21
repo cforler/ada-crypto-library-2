@@ -22,7 +22,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench ct-check opt-check examples clean
+.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench ct-check opt-check hardening-check examples clean
 
 all: build test prove
 
@@ -86,6 +86,13 @@ opt-check:
 	  echo "== OPT=$$o"; \
 	  $(MAKE) --no-print-directory test-release ct-check OPT=$$o || exit 1; \
 	done
+
+# The hardening of the compiled library (ADACRYPT_HARDENING): control-flow
+# integrity marks on every object and stack canaries.
+hardening-check:
+	@cd tests && $(ALR) printenv | grep ADACRYPT_HARDENING || echo 'ADACRYPT_HARDENING not set by Alire (default: generic)'
+	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=release -s
+	tools/hardening_check.sh lib/*/$(ARCH)-linux-full-release/libadacrypt.a
 
 examples:
 	cd tests && $(ALR) exec -- gprbuild -q -P ../examples/adacrypt_examples.gpr $(X)

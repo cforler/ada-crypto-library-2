@@ -21,3 +21,13 @@ ADACRYPT_RANDOM = ["linux", "none"]
 ADACRYPT_PROFILE = ["full", "high_integrity"]
 ADACRYPT_ARCH = ["64", "32", "portable", "aesni"]
 ADACRYPT_BUILD_MODE = ["dev", "release"]
+ADACRYPT_HARDENING = ["x86_64", "aarch64", "generic", "none"]
+ADACRYPT_STACK_SCRUB = ["on", "off"]
+ADACRYPT_STRUB = ["off", "all"]
+
+# Hardening of the compiled code against attacks on the program that uses
+# the library (see adacrypt.gpr): chosen by the architecture.
+[gpr-set-externals.'case(host-arch)']
+x86-64 = { ADACRYPT_HARDENING = "x86_64" }
+aarch64 = { ADACRYPT_HARDENING = "aarch64" }
+'...' = { ADACRYPT_HARDENING = "generic" }
