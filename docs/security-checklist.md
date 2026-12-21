@@ -84,7 +84,7 @@ hard to misuse.
 | R3 | A copied process (`fork`) repeats neither generator output nor nonces: every object with state records the process generation (`Adacrypt.Fork`) and refuses in a copy. Copies of a virtual machine (snapshots) are not detected; `Random.Entropy` keeps no state and is safe from them (documented). | auto: `Test_Fork` (forks for real); snapshots: open, documented |
 | R4 | Backtracking resistance: old output cannot be computed from the current state (fast key erasure, key update after every CTR_DRBG request). | design; tests |
 | R5 | No modulo bias when random bytes are mapped to a range. | review |
-| R6 | An entropy source that delivers bad data, rather than failing outright, is detected: health tests on its output (SP 800-90B repetition count and adaptive proportion tests), above all for hardware sources on embedded targets. | planned |
+| R6 | An entropy source that delivers bad data, rather than failing outright, is detected: health tests on its output (SP 800-90B repetition count and adaptive proportion tests), above all for hardware sources on embedded targets. Constant time; only the result is public. | auto: `Test_Self_Test` (cutoffs, reference implementation on weak sources), `make ct-check` |
 
 ## A: Arithmetic and bounds
 
@@ -117,7 +117,7 @@ hard to misuse.
 | B4 | `release` builds (assertions off) are tested as much as `dev` builds. | auto |
 | B5 | No C dependencies; new dependencies, tools and CI actions are justified. CI actions of other repositories are pinned to full commit hashes, with the version in a comment (`uses: owner/repo@<sha> # v1.2.3`): a tag or branch can be moved to other code, which would then run in CI and could report false results. Dependabot updates the hashes. | auto: CI step "Actions pinned to commit hashes"; review of new dependencies |
 | B6 | The compiled library is hardened against attacks on the program that uses it: stack canaries, stack-clash probes, control-flow integrity (x86-64: CET, `-fcf-protection=full`; ARM64: PAC/BTI, `-mbranch-protection=standard`). Every object carries the control-flow marks (a program is protected only if all its objects are). | auto: `make hardening-check` on x86-64 and ARM64 |
-| B7 | Wrong results from damaged code or faulty hardware are detected before keys are used: known-answer self-tests of every primitive at start. | planned |
+| B7 | Wrong results from damaged code or faulty hardware are detected before keys are used: known-answer self-tests of every primitive at start (`Self_Test.Run`, called by the application). | auto: `Test_Self_Test`; review: each expected value changed in turn must make it fail |
 
 ## P: Physical attacks
 
@@ -168,3 +168,5 @@ item above if none fits.
 | B5 | CI actions were referenced by movable tags and, for `alire-project/setup-alire@v6`, by a branch, which follows every new commit. | review (question about B5) | #44 |
 | R3, M1 | After `fork`, not only generators but also AES-GCM encryption contexts (counter and random nonces) were copied: parent and child would have encrypted with the same nonces under the same key. Now refused in the child. | question about R3 | #47 |
 | B6 | The library was compiled without the hardening distributions apply (stack canaries, stack-clash probes, CET or PAC/BTI); programs using it could not enable control-flow integrity fully. | comparison with BoringSSL and similar libraries | #48 |
+| R6 | `Random.Entropy` passed on whatever the platform source delivered: a stuck or degraded source (above all a hardware generator) went unnoticed and produced predictable keys. | comparison with BoringSSL and similar libraries | #49 |
+| B7 | Nothing checked at start that the primitives compute correctly: damaged code or a faulty AES unit would have produced wrong keys or accepted forged tags unnoticed. | comparison with BoringSSL and similar libraries | #49 |
