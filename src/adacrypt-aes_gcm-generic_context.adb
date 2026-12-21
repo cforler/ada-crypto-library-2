@@ -8,10 +8,13 @@ package body Adacrypt.AES_GCM.Generic_Context
   with SPARK_Mode
 is
 
+   use type Fork.Generation;
+
    procedure Initialize (Ctx : out Context; Key : AES.Key_128) is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.Initialized := True;
+      Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
@@ -19,6 +22,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.Initialized := True;
+      Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
@@ -26,6 +30,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.Initialized := True;
+      Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
@@ -40,12 +45,20 @@ is
       Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
    is
-      N : Nonce;
+      N   : Nonce;
+      Now : Fork.Generation;
    begin
       --  Unreachable in proved callers (precondition); a guard against
       --  nonce reuse when assertions are disabled.
       if not Can_Encrypt (Ctx, Source) then
          raise Program_Error with "Generic_Context.Encrypt: context cannot encrypt";
+      end if;
+
+      --  Set up before a fork: the source is likely shared with the parent.
+      Fork.Current (Now);
+      if Now /= Ctx.Fork_Gen then
+         raise Program_Error with
+           "Generic_Context.Encrypt: context copied by fork; set up a new one in this process";
       end if;
 
       Next (Source, N);
@@ -61,6 +74,7 @@ is
    begin
       AES.Wipe (Ctx.Schedule);
       Ctx.Initialized := False;
+      Ctx.Fork_Gen    := 0;
    end Wipe;
 
 end Adacrypt.AES_GCM.Generic_Context;

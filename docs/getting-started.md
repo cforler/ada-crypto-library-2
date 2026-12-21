@@ -169,6 +169,26 @@ Either use a new key per run, random nonces
 (`Initialize (Ctx, Key, Random_Seed => Seed)`), or keep the counter in
 non-volatile memory with `Nonce_Counters.Persistent`.
 
+### Setting up before `fork`
+
+```ada
+--  WRONG: the context is set up before fork; parent and child would
+--  use the same nonces under the same key.
+AES_GCM.Initialize (Ctx, Key, Random_Seed => Seed);
+Pid := Fork;
+AES_GCM.Encrypt (Ctx, ...);         --  raises Program_Error in the child
+
+--  RIGHT: set up in the process that uses it.
+Pid := Fork;
+AES_GCM.Initialize (Ctx, Key, Random_Seed => Seed);
+AES_GCM.Encrypt (Ctx, ...);
+```
+
+ACL 2.0 detects copies made by `fork` and refuses them (see the README,
+"Fork"); a generator copied this way needs `Random.Entropy.Initialize`
+again. Snapshots of a virtual machine are not detected: there, take
+random bytes from `Random.Entropy`.
+
 ### Tags that are too short
 
 A tag of N bytes is guessed with probability 2^(-8·N) per try. 16 bytes
@@ -195,6 +215,7 @@ ACL 2.0 reports failures in three ways:
 | Expected outcome of a check          | `Ok`, `Success`, `Valid`, `Result` (an enumeration) | tag wrong, file changed |
 | Failure of the environment           | an exception                                        | file missing (`Name_Error`), no entropy (`Random_Error`), flash write failed (`Nonce_Storage_Error`) |
 | Wrong use of the API                 | a precondition                                      | `Encrypt` before `Initialize` |
+| Object copied by `fork`              | `Program_Error` (contexts), failure or `Reseed_Required` (generators) | `Encrypt` in the child with a context set up in the parent |
 
 Preconditions are part of the contract of every operation. With
 assertions enabled (`-gnata`, the `dev` build), a violated precondition

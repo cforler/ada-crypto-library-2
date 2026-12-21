@@ -25,7 +25,7 @@ with Interfaces;
 with Adacrypt.GF128;
 
 private package Adacrypt.AES_GCM.Engine
-  with SPARK_Mode, Pure
+  with SPARK_Mode, Preelaborate
 is
 
    --  An element of GF(2^128) in the bit order of SP 800-38D:

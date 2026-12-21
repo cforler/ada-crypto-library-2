@@ -11,10 +11,11 @@
 
 with Interfaces;
 with Adacrypt.AES;
+with Adacrypt.Fork;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 
 private package Adacrypt.Nonces
-  with SPARK_Mode, Pure
+  with SPARK_Mode, Preelaborate
 is
 
    use type Interfaces.Unsigned_64;
@@ -34,10 +35,15 @@ is
    function Remaining (Src : Random_Source) return Interfaces.Unsigned_64;
 
    procedure Initialize (Src : out Random_Source; Key : AES.Key_256)
-   with Post => Can_Next (Src);
+   with
+     Global => (Input => Fork.State),
+     Post   => Can_Next (Src);
 
    procedure Next (Src : in out Random_Source; N : out Nonce_96)
-   with Pre => Can_Next (Src);
+   with
+     Global            => (Input => Fork.State),
+     Exceptional_Cases => (Program_Error => True),
+     Pre               => Can_Next (Src);
 
    procedure Wipe (Src : out Random_Source)
    with Post => not Can_Next (Src);

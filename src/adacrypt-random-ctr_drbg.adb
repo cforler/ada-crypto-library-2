@@ -7,6 +7,8 @@ package body Adacrypt.Random.CTR_DRBG
   with SPARK_Mode
 is
 
+   use type Fork.Generation;
+
    use Interfaces;
 
    Seed_Length : constant := 48;  --  key length + block length
@@ -235,12 +237,14 @@ is
       Generator.V            := [others => 0];
       Generator.Counter      := 0;
       Generator.Initialized := False;
+      Generator.Fork_Gen     := 0;
 
       Derive (Entropy, Nonce, Personalization, Seed);
       Update (Generator, Seed);
 
       Generator.Counter      := 1;
       Generator.Initialized := True;
+      Fork.Current (Generator.Fork_Gen);
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the seed");
@@ -276,6 +280,8 @@ is
       Derive (Entropy, Additional, No_Bytes, Seed);
       Update (Generator, Seed);
       Generator.Counter := 1;
+      --  Fresh entropy in each process separates copies made by fork.
+      Fork.Current (Generator.Fork_Gen);
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the seed");
@@ -302,13 +308,20 @@ is
       Done   : Natural := 0;    --  blocks generated
       Count  : Natural;         --  blocks in this chunk
       Base   : Natural;
+      Now    : Fork.Generation;
    begin
       Output := [others => 0];
+      Fork.Current (Now);
 
       if not Generator.Initialized then
          Result := Not_Initialized;
          return;
       elsif Generator.Counter > Reseed_Interval then
+         Result := Reseed_Required;
+         return;
+      elsif Now /= Generator.Fork_Gen then
+         --  Copied by fork: parent and child hold the same state and would
+         --  produce the same output until each reseeds with its own entropy.
          Result := Reseed_Required;
          return;
       end if;
@@ -432,6 +445,7 @@ is
       Generator.V            := [others => 0];
       Generator.Counter      := 0;
       Generator.Initialized := False;
+      Generator.Fork_Gen     := 0;
       pragma Inspection_Point (Generator);
    end Wipe;
 

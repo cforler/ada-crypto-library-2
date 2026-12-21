@@ -19,6 +19,7 @@
 --     Random.Entropy.Initialize (R);
 
 with Adacrypt.AES;
+with Adacrypt.Fork;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_768;
@@ -80,14 +81,14 @@ is
      (Gen     : out Fast_Key_Erasure.RNG_256.Generator;
       Success : out Boolean)
    with
-     Global => (Input => Source),
+     Global => (Input => (Source, Fork.State)),
      Post   => Success = Fast_Key_Erasure.RNG_256.Is_Initialized (Gen);
 
    procedure Initialize
      (Gen     : out Fast_Key_Erasure.RNG_768.Generator;
       Success : out Boolean)
    with
-     Global => (Input => Source),
+     Global => (Input => (Source, Fork.State)),
      Post   => Success = Fast_Key_Erasure.RNG_768.Is_Initialized (Gen);
 
    --  CTR_DRBG: entropy input and nonce from this source (SP 800-90A,
@@ -97,20 +98,20 @@ is
       Success         : out Boolean;
       Personalization : Byte_Array := No_Bytes)
    with
-     Global => (Input => Source),
+     Global => (Input => (Source, Fork.State)),
      Pre    => Personalization'Length <= CTR_DRBG.Max_Input_Length,
      Post   => Success = CTR_DRBG.Is_Initialized (Generator);
 
    --  The same; raise Random_Error if the source fails.
    procedure Initialize (Gen : out Fast_Key_Erasure.RNG_256.Generator)
    with
-     Global            => (Input => Source),
+     Global            => (Input => (Source, Fork.State)),
      Post              => Fast_Key_Erasure.RNG_256.Is_Initialized (Gen),
      Exceptional_Cases => (Random_Error => True);
 
    procedure Initialize (Gen : out Fast_Key_Erasure.RNG_768.Generator)
    with
-     Global            => (Input => Source),
+     Global            => (Input => (Source, Fork.State)),
      Post              => Fast_Key_Erasure.RNG_768.Is_Initialized (Gen),
      Exceptional_Cases => (Random_Error => True);
 
@@ -118,7 +119,7 @@ is
      (Generator       : out CTR_DRBG.State;
       Personalization : Byte_Array := No_Bytes)
    with
-     Global            => (Input => Source),
+     Global            => (Input => (Source, Fork.State)),
      Pre               => Personalization'Length <= CTR_DRBG.Max_Input_Length,
      Post              => CTR_DRBG.Is_Initialized (Generator),
      Exceptional_Cases => (Random_Error => True);

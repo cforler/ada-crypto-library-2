@@ -9,6 +9,8 @@ is
 
    subtype Block is AES.Block;
 
+   use type Fork.Generation;
+
    function Counter_Block (I : Natural) return Block
    with Pre => I < 256;
    --  The 128-bit big-endian counter block with value I.
@@ -61,6 +63,7 @@ is
       Gen.Buffer   := [others => 0];
       Gen.Position := Buffer_Length;
       Gen.Initialized   := True;
+      Fork.Current (Gen.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
@@ -71,7 +74,15 @@ is
    procedure Reseed (Gen : in out Generator; Entropy : AES.Key_256) is
       Next_Key : AES.Key_256 := [others => 0];
       Blk      : Block;
+      Now      : Fork.Generation;
    begin
+      --  A copy made by fork holds the parent's state: start afresh from
+      --  the new entropy alone.
+      Fork.Current (Now);
+      if Gen.Initialized and then Now /= Gen.Fork_Gen then
+         Wipe (Gen);
+      end if;
+
       if not Gen.Initialized then
          Initialize (Gen, Entropy);
          return;
@@ -88,6 +99,7 @@ is
       AES.Initialize (Gen.Cipher, Next_Key);
       Gen.Buffer   := [others => 0];
       Gen.Position := Buffer_Length;
+      Gen.Fork_Gen := Now;
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the next key");
@@ -103,8 +115,17 @@ is
    ----------------
 
    procedure Get_Random (Gen : in out Generator; X : out Byte_Array; Success : out Boolean) is
+      Now : Fork.Generation;
    begin
       X := [others => 0];
+
+      --  Copied by fork: the parent holds the same state and hands out the
+      --  same bytes. The copy erases it and refuses until it is set up
+      --  again.
+      Fork.Current (Now);
+      if Gen.Initialized and then Now /= Gen.Fork_Gen then
+         Wipe (Gen);
+      end if;
 
       if not Gen.Initialized then
          Success := False;
@@ -176,6 +197,7 @@ is
       Gen.Buffer   := [others => 0];
       Gen.Position := Buffer_Length;
       Gen.Initialized   := False;
+      Gen.Fork_Gen := 0;
       pragma Inspection_Point (Gen);
    end Wipe;
 

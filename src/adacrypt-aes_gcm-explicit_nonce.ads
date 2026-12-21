@@ -12,7 +12,7 @@
 --  AES_GCM.Encrypt_Context.
 
 package Adacrypt.AES_GCM.Explicit_Nonce
-  with SPARK_Mode, Pure
+  with SPARK_Mode, Preelaborate
 is
 
    type Context is limited private;
