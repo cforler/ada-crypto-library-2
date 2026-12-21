@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.local/share/alire
@@ -75,7 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.local/share/alire
@@ -106,7 +106,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.local/share/alire
@@ -135,7 +135,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.local/share/alire
@@ -178,7 +178,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.local/share/alire
@@ -196,7 +196,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.local/share/alire
@@ -221,7 +221,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: |
             ~/.local/share/alire
