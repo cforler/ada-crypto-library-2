@@ -7,6 +7,8 @@ with Adacrypt.Constant_Time;
 with Adacrypt.File_IO;         use Adacrypt.File_IO;
 with Adacrypt.Memory;
 
+with Adacrypt.Memory.Scrub_Stack;
+
 package body Adacrypt.AES_GCM.Files
   with SPARK_Mode => Off
 is
@@ -177,6 +179,7 @@ is
       Memory.Wipe (Plain);
       Result := Success;
 
+      Memory.Scrub_Stack;
    exception
       when others =>
          Close (Input);
@@ -189,6 +192,7 @@ is
          St := (others => <>);
          pragma Inspection_Point (St);
          Memory.Wipe (Plain);
+         Memory.Scrub_Stack;
          raise;
    end File_Encrypt;
 
@@ -358,6 +362,7 @@ is
       Rename (Temp, Output_Path);
       Result := Success;
 
+      Memory.Scrub_Stack;
    exception
       when others =>
          Close (Input);
@@ -370,6 +375,7 @@ is
          St := (others => <>);
          pragma Inspection_Point (St);
          Memory.Wipe (Plain);
+         Memory.Scrub_Stack;
          raise;
    end File_Decrypt;
 

@@ -11,17 +11,21 @@
 --    Afterwards the area is copied. A byte that differs between the two
 --    copies depends on the secret, whatever form it has.
 --
---  Inputs, outputs and objects live on the heap, so the only stack frames
---  in the area are the library's own (and those of a small caller that
---  holds only pointers). The library is compiled with stack scrubbing
---  (strub) and with call-used registers cleared on return, which leaves
---  both copies equal. A canary that leaves a key-dependent array on the
---  stack must show differences first.
+--  Inputs, outputs and objects live on the heap, and both runs use the
+--  same objects: the key of the run is copied into one fixed key object
+--  first, by a procedure that clears its registers. So the two runs
+--  differ in the key and nothing else, and the only frames in the area
+--  are the library's own and those of a small caller that holds only
+--  pointers. Every public operation ends with Memory.Scrub_Stack, which
+--  leaves both copies equal. A canary that leaves a key-dependent array
+--  on the stack must show differences first.
 
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
+with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.Memory.Scrub_Stack;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 with Test_Support;                     use Test_Support;
@@ -39,8 +43,18 @@ procedure Test_Stack_Scrub is
    Data  : constant Bytes_Access := new Byte_Array'([for I in 1 .. 100 => Byte (I * 7 mod 256)]);
    Output : constant Bytes_Access := new Byte_Array (1 .. 100 + AES_GCM.Overhead);
 
-   function Key (Variant : Boolean) return Key_Access is
-     (if Variant then Key_B else Key_A);
+   --  The key of the current run.
+   Key : constant Key_Access := new AES.Key_256;
+
+   procedure Select_Key (Variant : Boolean)
+   with No_Inline;
+   pragma Machine_Attribute (Select_Key, "noipa");
+   pragma Machine_Attribute (Select_Key, "zero_call_used_regs", "all");
+
+   procedure Select_Key (Variant : Boolean) is
+   begin
+      Key.all := (if Variant then Key_B.all else Key_A.all);
+   end Select_Key;
 
    --  Bytes below the caller's frame that are cleared and compared.
    Area_Length : constant := 32_768;
@@ -79,23 +93,23 @@ procedure Test_Stack_Scrub is
    end Snapshot;
 
    generic
-      with procedure Operate (Variant : Boolean);
+      with procedure Operate;
    procedure Check_Scrub (Name : String; Canary : Boolean := False);
 
    procedure Check_Scrub (Name : String; Canary : Boolean := False) is
 
       --  Runs Operate with its frame well inside the area (see
       --  Test_Wipe_Stack, Deep_Scope).
-      procedure Deep_Operate (Variant : Boolean)
+      procedure Deep_Operate
       with No_Inline;
       pragma Machine_Attribute (Deep_Operate, "noipa");
 
-      procedure Deep_Operate (Variant : Boolean) is
+      procedure Deep_Operate is
          Pad : Byte_Array (1 .. 1_024)
          with Volatile;
       begin
          Pad (Pad'First) := 0;
-         Operate (Variant);
+         Operate;
          Pad (Pad'Last) := Pad (Pad'First);
       end Deep_Operate;
 
@@ -103,12 +117,14 @@ procedure Test_Stack_Scrub is
       Copy_B : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
       Differences : Natural := 0;
    begin
+      Select_Key (False);
       Clear_Stack;
-      Deep_Operate (False);
+      Deep_Operate;
       Snapshot (Copy_A);
 
+      Select_Key (True);
       Clear_Stack;
-      Deep_Operate (True);
+      Deep_Operate;
       Snapshot (Copy_B);
 
       for I in Copy_A'Range loop
@@ -127,66 +143,132 @@ procedure Test_Stack_Scrub is
    end Check_Scrub;
 
    --  Leaves the key on the stack, as a library without scrubbing would.
-   procedure Operate_Canary (Variant : Boolean)
+   procedure Operate_Canary
    with No_Inline;
    pragma Machine_Attribute (Operate_Canary, "noipa");
 
-   procedure Operate_Canary (Variant : Boolean) is
+   procedure Operate_Canary is
       Copy : AES.Key_256
       with Volatile;
    begin
       for I in Copy'Range loop
-         Copy (I) := Key (Variant) (I);
+         Copy (I) := Key (I);
       end loop;
    end Operate_Canary;
 
-   procedure Operate_AES (Variant : Boolean);
-   procedure Operate_CMAC (Variant : Boolean);
-   procedure Operate_GCM (Variant : Boolean);
-   procedure Operate_DRBG (Variant : Boolean);
-   procedure Operate_RNG (Variant : Boolean);
+   procedure Operate_AES;
+   procedure Operate_CMAC;
+   procedure Operate_GCM;
+   procedure Operate_CMAC_Verify;
+   procedure Operate_CMAC_Stream;
+   procedure Operate_GCM_Decrypt;
+   procedure Operate_GCM_Explicit;
+   procedure Operate_DRBG;
+   procedure Operate_RNG;
 
    type Schedule_Access is access AES.Key_Schedule;
    Schedule : constant Schedule_Access := new AES.Key_Schedule;
 
-   procedure Operate_AES (Variant : Boolean) is
+   procedure Operate_AES is
    begin
-      AES.Initialize (Schedule.all, Key (Variant).all);
+      AES.Initialize (Schedule.all, Key.all);
       AES.Encrypt_Blocks (Schedule.all, Output (1 .. 96));
       AES.Wipe (Schedule.all);
+      --  The block primitives do not scrub (they are called once per
+      --  block); code that uses them directly scrubs when it is done.
+      Memory.Scrub_Stack;
    end Operate_AES;
 
    type CMAC_Access is access AES_CMAC.Context;
    CMAC : constant CMAC_Access := new AES_CMAC.Context;
 
    type Tag_Access is access AES_CMAC.Tag;
-   Tag : constant Tag_Access := new AES_CMAC.Tag;
+   Tag : constant Tag_Access := new AES_CMAC.Tag'([others => 16#33#]);
 
-   procedure Operate_CMAC (Variant : Boolean) is
+   Valid : Boolean := False
+   with Volatile;
+
+   procedure Operate_CMAC is
    begin
-      AES_CMAC.Initialize (CMAC.all, Key (Variant).all);
+      AES_CMAC.Initialize (CMAC.all, Key.all);
       AES_CMAC.Generate (CMAC.all, Data.all, Tag.all);
       AES_CMAC.Wipe (CMAC.all);
    end Operate_CMAC;
 
+   --  Verification compares with a tag computed from the key: it is secret
+   --  until the comparison is done. Each run verifies its own valid tag,
+   --  so that the result (public) is the same in both runs.
+   procedure Operate_CMAC_Verify is
+   begin
+      AES_CMAC.Initialize (CMAC.all, Key.all);
+      AES_CMAC.Generate (CMAC.all, Data.all, Tag.all);
+      Valid := AES_CMAC.Verify (CMAC.all, Data.all, Tag.all);
+      Valid := AES_CMAC.Verify_Truncated (CMAC.all, Data.all, Tag (0 .. 7));
+      AES_CMAC.Wipe (CMAC.all);
+   end Operate_CMAC_Verify;
+
+   procedure Operate_CMAC_Stream is
+   begin
+      AES_CMAC.Initialize (CMAC.all, Key.all);
+      AES_CMAC.Generate (CMAC.all, Data.all, Tag.all);
+      AES_CMAC.Start (CMAC.all);
+      AES_CMAC.Update (CMAC.all, Data (1 .. 37));
+      AES_CMAC.Update (CMAC.all, Data (38 .. 100));
+      AES_CMAC.Finish_Verify (CMAC.all, Tag.all, Valid);
+      AES_CMAC.Start (CMAC.all);
+      AES_CMAC.Update (CMAC.all, Data.all);
+      AES_CMAC.Finish (CMAC.all, Tag.all);
+      AES_CMAC.Wipe (CMAC.all);
+   end Operate_CMAC_Stream;
+
    type GCM_Access is access AES_GCM.Encrypt_Context;
    GCM : constant GCM_Access := new AES_GCM.Encrypt_Context;
 
-   procedure Operate_GCM (Variant : Boolean) is
+   procedure Operate_GCM is
    begin
-      AES_GCM.Initialize (GCM.all, Key (Variant).all, Fixed => [1, 2, 3, 4]);
+      AES_GCM.Initialize (GCM.all, Key.all, Fixed => [1, 2, 3, 4]);
       AES_GCM.Encrypt (GCM.all, No_Bytes, Data.all, Output.all);
       AES_GCM.Wipe (GCM.all);
    end Operate_GCM;
 
+   type Decrypt_Access is access AES_GCM.Decrypt_Context;
+   Decrypt : constant Decrypt_Access := new AES_GCM.Decrypt_Context;
+
+   --  A fixed ciphertext of its own (Output holds a valid one from the
+   --  test before): under either key the tag check fails, which must not
+   --  leave the expected tag behind, and the result is the same.
+   Forged : constant Bytes_Access :=
+     new Byte_Array'([for I in 1 .. 100 + AES_GCM.Overhead => Byte (I mod 251)]);
+
+   procedure Operate_GCM_Decrypt is
+   begin
+      AES_GCM.Initialize (Decrypt.all, Key.all);
+      AES_GCM.Decrypt (Decrypt.all, No_Bytes, Forged.all, Output (1 .. 100), Valid);
+      AES_GCM.Wipe (Decrypt.all);
+   end Operate_GCM_Decrypt;
+
+   type Explicit_Access is access AES_GCM.Explicit_Nonce.Context;
+   Explicit : constant Explicit_Access := new AES_GCM.Explicit_Nonce.Context;
+
+   procedure Operate_GCM_Explicit is
+   begin
+      AES_GCM.Explicit_Nonce.Initialize (Explicit.all, Key.all);
+      AES_GCM.Explicit_Nonce.Encrypt
+        (Explicit.all, [others => 7], No_Bytes, Data.all,
+         Output (1 .. Data'Length), Tag.all);
+      AES_GCM.Explicit_Nonce.Wipe (Explicit.all);
+   end Operate_GCM_Explicit;
+
    type DRBG_Access is access Random.CTR_DRBG.State;
    DRBG : constant DRBG_Access := new Random.CTR_DRBG.State;
 
-   procedure Operate_DRBG (Variant : Boolean) is
+   procedure Operate_DRBG is
    begin
       Random.CTR_DRBG.Initialize
-        (DRBG.all, Entropy => Byte_Array (Key (Variant).all), Nonce => Data (1 .. 16));
+        (DRBG.all, Entropy => Byte_Array (Key.all), Nonce => Data (1 .. 16));
       Random.CTR_DRBG.Get_Random (DRBG.all, Output (1 .. 64));
+      Random.CTR_DRBG.Reseed (DRBG.all, Entropy => Byte_Array (Key.all));
+      Random.CTR_DRBG.Get_Random (DRBG.all, Output (1 .. 16));
       Random.CTR_DRBG.Wipe (DRBG.all);
    end Operate_DRBG;
 
@@ -194,10 +276,12 @@ procedure Test_Stack_Scrub is
    type RNG_Access is access RNG_256.Generator;
    RNG : constant RNG_Access := new RNG_256.Generator;
 
-   procedure Operate_RNG (Variant : Boolean) is
+   procedure Operate_RNG is
    begin
-      RNG_256.Initialize (RNG.all, Key (Variant).all);
+      RNG_256.Initialize (RNG.all, Key.all);
       RNG_256.Get_Random (RNG.all, Output (1 .. 64));
+      RNG_256.Reseed (RNG.all, Key.all);
+      RNG_256.Get_Random (RNG.all, Output (1 .. 16));
       RNG_256.Wipe (RNG.all);
    end Operate_RNG;
 
@@ -205,14 +289,22 @@ procedure Test_Stack_Scrub is
    procedure Check_AES is new Check_Scrub (Operate_AES);
    procedure Check_CMAC is new Check_Scrub (Operate_CMAC);
    procedure Check_GCM is new Check_Scrub (Operate_GCM);
+   procedure Check_CMAC_Verify is new Check_Scrub (Operate_CMAC_Verify);
+   procedure Check_CMAC_Stream is new Check_Scrub (Operate_CMAC_Stream);
+   procedure Check_GCM_Decrypt is new Check_Scrub (Operate_GCM_Decrypt);
+   procedure Check_GCM_Explicit is new Check_Scrub (Operate_GCM_Explicit);
    procedure Check_DRBG is new Check_Scrub (Operate_DRBG);
    procedure Check_RNG is new Check_Scrub (Operate_RNG);
 
 begin
    Check_Canary ("Scrub", Canary => True);
-   Check_AES ("Scrub: AES key expansion and encryption");
+   Check_AES ("Scrub: AES key expansion, block encryption, then Scrub_Stack");
    Check_CMAC ("Scrub: AES-CMAC");
+   Check_CMAC_Verify ("Scrub: AES-CMAC verification");
+   Check_CMAC_Stream ("Scrub: AES-CMAC incremental");
    Check_GCM ("Scrub: AES-GCM encryption");
+   Check_GCM_Decrypt ("Scrub: AES-GCM decryption (tag check fails)");
+   Check_GCM_Explicit ("Scrub: AES-GCM explicit nonce");
    Check_DRBG ("Scrub: CTR_DRBG");
    Check_RNG ("Scrub: fast-key-erasure generator");
 end Test_Stack_Scrub;

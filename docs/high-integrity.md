@@ -157,10 +157,70 @@ saves registers on the stack, round keys included (seen with `aesni` at
 `-O1`). That binary is not the product; the stack test runs on the real
 builds at every optimization level.
 
-Not covered: registers, and copies in a form other than the stored one
-(for example intermediate values of the cipher). Clearing those needs
-compiler support (`-fzero-call-used-regs`, stack scrubbing), which is
-planned.
+### Traces in the library's own stack frames
+
+`Test_Wipe_Stack` only recognizes secrets in the form in which an object
+stores them. `Test_Stack_Scrub` recognizes every form, by difference: it
+runs each operation twice, with two different keys and on a cleared
+stack, and compares the stack afterwards byte by byte. A byte that
+differs depends on the key, whatever form it has: a key word, a
+bitsliced plane, an intermediate state, a register saved by a later
+call. Without countermeasures, every operation left 50 to 290 such
+bytes.
+
+Every public operation that handles secrets therefore ends with
+`Adacrypt.Memory.Scrub_Stack`:
+
+- It clears 8 KiB of stack below the caller's frame, where the frames of
+  the operation's callees were. The deepest operation uses about 3.2 KiB
+  (CTR_DRBG, variant `64`, `dev` build), so the area has a margin of more
+  than two.
+- When it returns, the compiler clears every call-used register (GCC
+  attribute `zero_call_used_regs ("all")`). Callee-saved registers are
+  restored to the caller's values by every function anyway.
+
+With it, `Test_Stack_Scrub` finds no key-dependent byte, in every
+variant, at every optimization level and with `-flto`; without it (build
+with `ADACRYPT_STACK_SCRUB=off`), every operation fails the test. The
+test also covers verification (the expected tag is secret until the
+comparison) and failed decryption.
+
+Cost, measured with `make bench`: a fixed 50 to 100 ns per call. For
+AES-GCM with `aesni`: 64-byte messages 15 % slower, 1 KiB 2 to 5 %,
+1 MiB no difference; 16-byte keys from `Random.Default` about 40 %.
+
+Limits:
+
+- `AES.Encrypt_Block` and `AES.Encrypt_Blocks` do not scrub: they are
+  called once per block, and scrubbing would make `aesni` many times
+  slower. Code that uses them directly calls
+  `Adacrypt.Memory.Scrub_Stack` when it is done.
+- The frame of the public operation itself lies above the cleared area.
+  The operations are thin: their frames hold parameters and pointers,
+  and the test confirms that nothing key-dependent stays there.
+- Clearing memory below the stack pointer is outside the Ada standard;
+  `Test_Stack_Scrub` is what shows that it works with a given compiler
+  and optimization level. It runs in CI on x86-64 and ARM64, at every
+  level.
+- On targets whose stacks have less than 8 KiB to spare, build with
+  `ADACRYPT_STACK_SCRUB=off`; registers are still cleared.
+
+### Stack scrubbing by the compiler
+
+`ADACRYPT_STRUB=all` (or `make STRUB=all`) compiles the library with
+`-fstrub=all -fzero-call-used-regs=all` (GCC 14 or later): every
+function clears its own stack frame and its call-used registers when it
+returns. This is guaranteed by the compiler rather than only checked by
+the tests, and it covers `AES.Encrypt_Block` too. It costs 20 to 40 % of
+throughput and 20 % of code size. CI runs the tests and the
+constant-time check with it. The cheaper strub mode for single
+functions (`internal`) does not help here: it clears only the frame of
+the marked function, not those of the functions it calls, where most
+traces are.
+
+Not covered by either: copies the operating system makes (swap, core
+dumps, hibernation); lock or exclude such memory with the means of the
+platform.
 
 ## Coverage
 

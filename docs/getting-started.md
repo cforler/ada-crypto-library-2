@@ -100,7 +100,10 @@ must be independent.
 
 **Erase keys** when they are no longer needed: `AES.Wipe (Key)`, and
 `Wipe` on every context that holds one. `Wipe` is written so that the
-compiler keeps the erasure (`pragma Inspection_Point`).
+compiler keeps the erasure (`pragma Inspection_Point`). Copies that an
+operation leaves on the stack are cleared by the operation itself; only
+if you use `AES.Encrypt_Block` directly, call
+`Adacrypt.Memory.Scrub_Stack` when you are done.
 
 How keys reach the other side (key agreement, provisioning in the
 factory, a key management system) is outside this library.

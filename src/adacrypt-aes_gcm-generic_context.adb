@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt.AES_GCM.Engine;
+with Adacrypt.Memory.Scrub_Stack;
 
 package body Adacrypt.AES_GCM.Generic_Context
   with SPARK_Mode
@@ -11,18 +12,21 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.Initialized := True;
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize (Ctx : out Context; Key : AES.Key_192) is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.Initialized := True;
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize (Ctx : out Context; Key : AES.Key_256) is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.Initialized := True;
+      Memory.Scrub_Stack;
    end Initialize;
 
    -------------
@@ -46,6 +50,7 @@ is
 
       Next (Source, N);
       Engine.Seal_Packed (Ctx.Schedule, N, Associated_Data, Message, Ciphertext);
+      Memory.Scrub_Stack;
    end Encrypt;
 
    ----------

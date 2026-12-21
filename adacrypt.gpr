@@ -42,6 +42,37 @@ library project Adacrypt is
          null;
    end case;
 
+   --  Clearing the stack after every public operation (see
+   --  Adacrypt.Memory.Scrub_Stack): "on" clears 8 KiB below the caller,
+   --  "off" is for targets whose stacks have less than that to spare.
+   type Stack_Scrub_Kind is ("on", "off");
+   Stack_Scrub : Stack_Scrub_Kind := external ("ADACRYPT_STACK_SCRUB", "on");
+
+   --  Stack scrubbing by the compiler (GCC 14 or later): "all" makes every
+   --  function of the library clear its own stack frame when it returns,
+   --  and every call-used register. Guaranteed by the compiler, not only
+   --  checked by the tests, but 20 to 40 % slower. "off" by default.
+   type Strub_Kind is ("off", "all");
+   Strub : Strub_Kind := external ("ADACRYPT_STRUB", "off");
+
+   Strub_Switches := ();
+   Strub_Suffix   := "";
+   case Strub is
+      when "all" =>
+         Strub_Switches := ("-fstrub=all", "-fzero-call-used-regs=all");
+         Strub_Suffix   := "-strub";
+      when "off" =>
+         null;
+   end case;
+
+   Scrub_Suffix := "";
+   case Stack_Scrub is
+      when "off" =>
+         Scrub_Suffix := "-noscrub";
+      when "on" =>
+         null;
+   end case;
+
    type Build_Mode_Kind is ("dev", "release");
    Build_Mode : Build_Mode_Kind := external ("ADACRYPT_BUILD_MODE", "dev");
 
@@ -50,14 +81,16 @@ library project Adacrypt is
       when "full" =>
          for Source_Dirs use
            ("src", "src/arch/" & Arch, "src/aes/" & AES_Impl,
-            "src/random/" & Random, "src/full");
+            "src/random/" & Random, "src/scrub/" & Stack_Scrub, "src/full");
       when "high_integrity" =>
          for Source_Dirs use
-           ("src", "src/arch/" & Arch, "src/aes/" & AES_Impl, "src/random/" & Random);
+           ("src", "src/arch/" & Arch, "src/aes/" & AES_Impl, "src/random/" & Random,
+            "src/scrub/" & Stack_Scrub);
    end case;
 
    Variant :=
-     Adacrypt'Target & "/" & Arch & "-" & Random & "-" & Profile & "-" & Build_Mode;
+     Adacrypt'Target & "/" & Arch & "-" & Random & "-" & Profile & "-" & Build_Mode
+     & Scrub_Suffix & Strub_Suffix;
 
    for Object_Dir use "obj/" & Variant;
    for Library_Dir use "lib/" & Variant;
@@ -85,10 +118,10 @@ library project Adacrypt is
 
       case Build_Mode is
          when "dev" =>
-            for Default_Switches ("Ada") use Common_Switches & CPU_Switches &
+            for Default_Switches ("Ada") use Common_Switches & CPU_Switches & Strub_Switches &
               ("-gnatwe", "-gnata", "-g", "-O1");
          when "release" =>
-            for Default_Switches ("Ada") use Common_Switches & CPU_Switches &
+            for Default_Switches ("Ada") use Common_Switches & CPU_Switches & Strub_Switches &
               ("-O2", "-gnatn");
       end case;
    end Compiler;

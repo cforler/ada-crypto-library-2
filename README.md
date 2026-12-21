@@ -268,7 +268,8 @@ make examples         # build and run the programs in examples/
 ```
 
 Every target takes `ARCH=portable|32|64|aesni` for another variant (default
-`portable`), e.g. `make ARCH=64 bench`.
+`portable`), e.g. `make ARCH=64 bench`, and `STRUB=all` for stack
+scrubbing by the compiler (see below).
 
 Scenario variables of `adacrypt.gpr`:
 
@@ -278,6 +279,8 @@ Scenario variables of `adacrypt.gpr`:
 | `ADACRYPT_PROFILE`    | `full` \| `high_integrity` | `high_integrity`: the core only (see below)          |
 | `ADACRYPT_ARCH`       | `64` \| `32` \| `portable` | bodies tuned for a kind of CPU (see below)          |
 | `ADACRYPT_BUILD_MODE` | `dev` \| `release`         | `dev` treats warnings as errors                      |
+| `ADACRYPT_STACK_SCRUB`| `on` \| `off`              | clear 8 KiB of stack after every operation (see below) |
+| `ADACRYPT_STRUB`      | `off` \| `all`             | stack scrubbing by the compiler, GCC 14+ (see below) |
 
 `ADACRYPT_ARCH` picks the bodies of AES and GHASH. All variants compute
 the same results and pass the same tests and proofs; they differ in speed
@@ -304,7 +307,23 @@ AMD since 2011); on others it stops with an illegal instruction.
 On embedded targets, build with `ADACRYPT_RANDOM=none` and
 `ADACRYPT_PROFILE=high_integrity`, and provide your own body of
 `Adacrypt.Random.Entropy.Platform` (one procedure, `Fill`) that reads the
-hardware random number generator; see `src/random/` for examples.
+hardware random number generator; see `src/random/` for examples. If a
+stack has less than 8 KiB to spare, add `ADACRYPT_STACK_SCRUB=off`.
+
+**Traces on the stack.** `Wipe` erases the secrets in an object. An
+operation also leaves copies in its own stack frames (intermediate
+values, key words, registers saved by calls), which `Wipe` cannot reach.
+So every public operation that handles secrets ends by clearing 8 KiB of
+stack below it and every call-used register
+(`Adacrypt.Memory.Scrub_Stack`). The cost is a fixed 50 to 100 ns per
+call: about 15 % for 64-byte messages, a few percent at 1 KiB, nothing
+at 1 MiB. Not scrubbed are `AES.Encrypt_Block` and `Encrypt_Blocks`,
+which are called once per block; code that uses them directly calls
+`Adacrypt.Memory.Scrub_Stack` itself when it is done. With
+`ADACRYPT_STRUB=all`, the compiler also clears every stack frame of the
+library when its function returns: guaranteed by the compiler rather
+than only checked by the tests, and 20 to 40 % slower. See
+[High integrity](docs/high-integrity.md#zeroization).
 
 ## High-integrity use
 

@@ -45,6 +45,10 @@ the result under the project's licence.
   outside exempted regions; a new exemption needs a justification (see
   `docs/high-integrity.md`).
 - No branches, memory accesses or divisions that depend on secret data.
+- A public operation that handles secrets ends with
+  `Memory.Scrub_Stack` (also before re-raising in an exception handler)
+  and is added to `Test_Stack_Scrub`; every type that holds secrets has a
+  `Wipe` and is added to `Test_Wipe` and `Test_Wipe_Stack`.
 - The change is reviewed against the
   [security checklist](docs/security-checklist.md); the pull request
   names the items it touches and how each was checked. A new kind of

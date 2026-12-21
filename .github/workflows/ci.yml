@@ -119,6 +119,9 @@ jobs:
       - name: Tests and constant time at -O0, -O1, -O3 and with -flto
         run: make ARCH=${{ matrix.arch }} opt-check
 
+      - name: Tests and constant time with stack scrubbing by the compiler
+        run: make ARCH=${{ matrix.arch }} STRUB=all test-release ct-check
+
   arm64:
     name: ARM64 (${{ matrix.arch }})
     needs: changes

@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt.AES_GCM.Engine;
+with Adacrypt.Memory.Scrub_Stack;
 
 package body Adacrypt.AES_GCM
   with SPARK_Mode
@@ -18,6 +19,7 @@ is
    is
    begin
       Initialize (Ctx, Key, Initial => Fixed & [0, 0, 0, 0, 0, 0, 0, 0], Counter_Bytes => 8);
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize
@@ -31,6 +33,7 @@ is
       Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize
@@ -40,6 +43,7 @@ is
    is
    begin
       Initialize (Ctx, Key, Initial => Fixed & [0, 0, 0, 0, 0, 0, 0, 0], Counter_Bytes => 8);
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize
@@ -53,6 +57,7 @@ is
       Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize
@@ -62,6 +67,7 @@ is
    is
    begin
       Initialize (Ctx, Key, Initial => Fixed & [0, 0, 0, 0, 0, 0, 0, 0], Counter_Bytes => 8);
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize
@@ -75,6 +81,7 @@ is
       Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize
@@ -87,6 +94,7 @@ is
       Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize
@@ -99,6 +107,7 @@ is
       Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize
@@ -111,6 +120,7 @@ is
       Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
+      Memory.Scrub_Stack;
    end Initialize;
 
    ----------------
@@ -151,6 +161,7 @@ is
 
       Next_Nonce (Ctx, N);
       Engine.Seal_Packed (Ctx.Schedule, N, Associated_Data, Message, Ciphertext);
+      Memory.Scrub_Stack;
    end Encrypt;
 
    ----------
@@ -173,18 +184,21 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.Initialized := True;
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize (Ctx : out Decrypt_Context; Key : AES.Key_192) is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.Initialized := True;
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize (Ctx : out Decrypt_Context; Key : AES.Key_256) is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Ctx.Initialized := True;
+      Memory.Scrub_Stack;
    end Initialize;
 
    -------------
@@ -204,6 +218,7 @@ is
       end if;
 
       Engine.Open_Packed (Ctx.Schedule, Associated_Data, Ciphertext, Message, Success);
+      Memory.Scrub_Stack;
    end Decrypt;
 
    ----------

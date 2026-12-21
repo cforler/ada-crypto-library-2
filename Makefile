@@ -4,7 +4,9 @@ ALR ?= alr -n
 
 # Architecture variant (ADACRYPT_ARCH, see adacrypt.gpr): portable | 32 | 64 | aesni
 ARCH ?= portable
-X := -XADACRYPT_ARCH=$(ARCH)
+# Stack scrubbing by the compiler (ADACRYPT_STRUB in adacrypt.gpr): off or all.
+STRUB ?= off
+X := -XADACRYPT_ARCH=$(ARCH) -XADACRYPT_STRUB=$(STRUB)
 
 # Optimization of test-release and ct-check, for the library and the test
 # program alike: empty (the switches of adacrypt.gpr, -O2), a GCC switch
@@ -55,10 +57,18 @@ coverage:
 # with the secrets marked undefined (tests/ct/). First a canary that
 # branches on a secret on purpose, which Valgrind must report; then the
 # library, which must produce no report.
+# With STRUB=all, the compiler clears the stack below the stack pointer
+# when a function returns; Valgrind would report those writes as invalid
+# (4096 bytes is the largest range it accepts, and enough here).
+VALGRIND := valgrind -q --error-exitcode=1
+ifeq ($(STRUB),all)
+  VALGRIND += --ignore-range-below-sp=4096-1
+endif
+
 ct-check:
 	cd tests && $(ALR) exec -- gprbuild -q -P ct/ct_check.gpr $(X) -XADACRYPT_BUILD_MODE=release $(O)
-	! valgrind -q --error-exitcode=1 tests/ct/bin/$(ARCH)/ct_main canary > /dev/null 2>&1
-	valgrind -q --error-exitcode=1 tests/ct/bin/$(ARCH)/ct_main
+	! $(VALGRIND) tests/ct/bin/$(ARCH)/ct_main canary > /dev/null 2>&1
+	$(VALGRIND) tests/ct/bin/$(ARCH)/ct_main
 
 # The programs in examples/, built and run in examples/run/; each checks
 # its own results and fails otherwise.
@@ -85,7 +95,7 @@ examples:
 # Throughput of the main operations, release build. Compare runs on the
 # same machine only.
 bench:
-	cd tests && $(ALR) exec -- gprbuild -q -P ../bench/adacrypt_bench.gpr $(X) \
+	cd tests && $(ALR) exec -- gprbuild -q -s -P ../bench/adacrypt_bench.gpr $(X) \
 	  -XADACRYPT_BUILD_MODE=release && ../bench/bin/$(ARCH)/bench_main
 
 clean:

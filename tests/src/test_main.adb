@@ -21,6 +21,7 @@ with Test_Nonce_Counters;
 with Test_Support;
 with Test_Wipe;
 with Test_Wipe_Stack;
+with Test_Stack_Scrub;
 
 procedure Test_Main is
 begin
@@ -46,6 +47,15 @@ begin
       Ada.Text_IO.Put_Line ("Test_Wipe_Stack skipped: instrumented build");
    else
       Test_Wipe_Stack;
+
+      --  Needs the library built with ADACRYPT_STACK_SCRUB=on (default).
+      if Ada.Environment_Variables.Exists ("ADACRYPT_STACK_SCRUB")
+        and then Ada.Environment_Variables.Value ("ADACRYPT_STACK_SCRUB") = "off"
+      then
+         Ada.Text_IO.Put_Line ("Test_Stack_Scrub skipped: ADACRYPT_STACK_SCRUB=off");
+      else
+         Test_Stack_Scrub;
+      end if;
    end if;
 
    Ada.Text_IO.Put_Line
