@@ -110,9 +110,11 @@ is
       16#35#, 16#18#, 16#2C#, 16#91#, 16#99#, 16#D2#, 16#43#, 16#56#, 16#53#, 16#28#, 16#81#,
       16#60#, 16#2F#, 16#80#, 16#9E#, 16#B3#, 16#83#, 16#C5#, 16#FF#, 16#5D#, 16#56#];
 
-   function AES_Passes return Boolean;
-   function GCM_Passes return Boolean;
-   function CMAC_Passes return Boolean;
+   --  Procedures, not functions: the AES key setup of some variants is not
+   --  proved to terminate, which functions must be.
+   procedure AES_Passes (Ok : out Boolean);
+   procedure GCM_Passes (Ok : out Boolean);
+   procedure CMAC_Passes (Ok : out Boolean);
    procedure DRBG_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
    procedure Generator_Passes (Ok : out Boolean)
@@ -122,7 +124,7 @@ is
    -- AES_Passes --
    ----------------
 
-   function AES_Passes return Boolean is
+   procedure AES_Passes (Ok : out Boolean) is
       S      : AES.Key_Schedule;
       Out_1  : AES.Block;
       Out_2  : AES.Block;
@@ -137,7 +139,7 @@ is
       AES.Encrypt_Block (S, AES_Plaintext, Out_2);
       AES.Initialize (S, Key_256);
       AES.Encrypt_Block (S, AES_Plaintext, Out_3);
-      return Out_1 = AES_128_Expected
+      Ok := Out_1 = AES_128_Expected
         and Out_2 = AES_192_Expected
         and Out_3 = AES_256_Expected;
    end AES_Passes;
@@ -146,7 +148,7 @@ is
    -- GCM_Passes --
    ----------------
 
-   function GCM_Passes return Boolean is
+   procedure GCM_Passes (Ok : out Boolean) is
       Ctx     : AES_GCM.Explicit_Nonce.Context;
       Zero    : constant Byte_Array (0 .. 15) := [others => 0];
       C       : Byte_Array (0 .. 15);
@@ -166,7 +168,7 @@ is
       AES_GCM.Explicit_Nonce.Decrypt
         (Ctx, [others => 0], No_Bytes, GCM_Ciphertext, Changed, M, Forged);
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
-      return C = GCM_Ciphertext and T = GCM_Tag and Opened and not Forged
+      Ok := C = GCM_Ciphertext and T = GCM_Tag and Opened and not Forged
         and M = Zero;
    end GCM_Passes;
 
@@ -176,13 +178,13 @@ is
 
    --  Verify computes the tag and compares it in constant time; a changed
    --  tag must be rejected.
-   function CMAC_Passes return Boolean is
+   procedure CMAC_Passes (Ok : out Boolean) is
       Ctx     : AES_CMAC.Context;
       Changed : AES_CMAC.Tag := CMAC_Expected;
    begin
       AES_CMAC.Initialize (Ctx, CMAC_Key);
       Changed (15) := Changed (15) xor 16#80#;
-      return AES_CMAC.Verify (Ctx, CMAC_Message, CMAC_Expected)
+      Ok := AES_CMAC.Verify (Ctx, CMAC_Message, CMAC_Expected)
         and not AES_CMAC.Verify (Ctx, CMAC_Message, Changed);
    end CMAC_Passes;
 
@@ -234,19 +236,33 @@ is
       pragma Annotate
         (Xcov, Exempt_On, "Failure is reached only with faulty code or hardware; "
                           & "checked by changing each expected value in turn");
-      if not AES_Passes then
+      Result := Passed;
+      AES_Passes (Ok);
+      if not Ok then
          Result := AES_Failed;
-      elsif not GCM_Passes then
-         Result := GCM_Failed;
-      elsif not CMAC_Passes then
-         Result := CMAC_Failed;
-      else
+      end if;
+      if Result = Passed then
+         GCM_Passes (Ok);
+         if not Ok then
+            Result := GCM_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         CMAC_Passes (Ok);
+         if not Ok then
+            Result := CMAC_Failed;
+         end if;
+      end if;
+      if Result = Passed then
          DRBG_Passes (Ok);
          if not Ok then
             Result := CTR_DRBG_Failed;
-         else
-            Generator_Passes (Ok);
-            Result := (if Ok then Passed else Generator_Failed);
+         end if;
+      end if;
+      if Result = Passed then
+         Generator_Passes (Ok);
+         if not Ok then
+            Result := Generator_Failed;
          end if;
       end if;
       pragma Annotate (Xcov, Exempt_Off);
