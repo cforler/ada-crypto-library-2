@@ -130,7 +130,11 @@ back end apply, but the binary is not checked.
 control-flow integrity (CET on x86-64, PAC/BTI on ARM64) to the library
 (see the README). `make hardening-check` checks every object of the
 library for the control-flow marks and for stack canaries; CI runs it on
-x86-64 and ARM64. The canaries compare a random value that is not secret,
+x86-64 and ARM64. On x86-64 the mark is the GNU property note for IBT and
+SHSTK. On ARM64, GCC 15 and later record BTI and PAC as AArch64 build
+attributes, which readelf does not show for object files (the linker turns
+them into the note of the program); there the check accepts the note or
+landing pads (`bti`, `paciasp`) in the code of every object. The canaries compare a random value that is not secret,
 so the constant-time check is unaffected (CI checks both together). On
 certified targets, the switches may be part of the qualified compiler
 configuration; set `ADACRYPT_HARDENING=none` if they are not, and nothing
