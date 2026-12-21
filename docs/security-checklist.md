@@ -148,3 +148,4 @@ item above if none fits.
 | R3 | The checklist said that copied generators (`fork`, snapshots) were documented as a limitation; they were not. | audit against this checklist | #41 |
 | Z4, Z5 | Every operation left 50 to 290 bytes on the stack that depend on the key, in forms the stored-form scan cannot recognize: intermediate values, key words, registers saved by later calls. | `Test_Stack_Scrub` (differential) | #42 (`Memory.Scrub_Stack`, optional `ADACRYPT_STRUB=all`) |
 | Z7 | `AES_CMAC.Files.File_Verify` left the expected tag of the file (a valid tag for possibly forged content) on the stack. | review while adding scrubbing | #42 |
+| T2 | `Test_Stack_Scrub` first reported differences that came from the test itself: return addresses of two call sites, a loop counter and pointers in callee-saved registers (on ARM64), and differing public results. Now both runs differ in the key only. | CI on ARM64 (failures that x86-64 did not show) | #42 |

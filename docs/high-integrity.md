@@ -179,6 +179,17 @@ Every public operation that handles secrets therefore ends with
   attribute `zero_call_used_regs ("all")`). Callee-saved registers are
   restored to the caller's values by every function anyway.
 
+The test is only meaningful if the two runs differ in the key and in
+nothing else. Anything else that differs ends up on the stack too and
+looks like a leak: a return address (two call sites for the two runs;
+ARM64 saves return addresses inside the area), a loop counter or pointer
+held in a callee-saved register (saved by the next prologue), a public
+result such as a successful or failed tag check. So the run is chosen
+by a variable in memory, both runs go through the same code and call
+sites, all objects are allocated once, and both runs give the same
+public results. On failure, the test reports where the differing bytes
+are and the 8-byte word around them, which tells an address from data.
+
 With it, `Test_Stack_Scrub` finds no key-dependent byte, in every
 variant, at every optimization level and with `-flto`; without it (build
 with `ADACRYPT_STACK_SCRUB=off`), every operation fails the test. The
