@@ -77,12 +77,20 @@ procedure Test_Stack_Scrub is
       end loop;
    end Clear_Stack;
 
-   --  Copies the stack area below the caller to Copy (on the heap).
-   procedure Snapshot (Copy : Bytes_Access)
-   with No_Inline;
-   pragma Machine_Attribute (Snapshot, "noipa");
+   --  The copies of the two runs, allocated once: if each check allocated
+   --  its own, the compiler could keep the pointer of the current run in
+   --  a callee-saved register, which a call saves on the stack, and the
+   --  copies would differ in that pointer (seen on ARM64).
+   Copy_A : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
+   Copy_B : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
 
-   procedure Snapshot (Copy : Bytes_Access) is
+   --  Copies the stack area below the caller to Copy (on the heap).
+   generic
+      Copy : Bytes_Access;
+   procedure Snapshot
+   with No_Inline;
+
+   procedure Snapshot is
       --  Never assigned on purpose: it reads what earlier calls left.
       pragma Warnings (Off, "variable ""Area"" is read but never assigned");
       Area : Byte_Array (1 .. Area_Length)
@@ -93,6 +101,11 @@ procedure Test_Stack_Scrub is
          Copy (I) := Area (I);
       end loop;
    end Snapshot;
+
+   procedure Snapshot_A is new Snapshot (Copy_A);
+   procedure Snapshot_B is new Snapshot (Copy_B);
+   pragma Machine_Attribute (Snapshot_A, "noipa");
+   pragma Machine_Attribute (Snapshot_B, "noipa");
 
    generic
       with procedure Operate;
@@ -115,19 +128,17 @@ procedure Test_Stack_Scrub is
          Pad (Pad'Last) := Pad (Pad'First);
       end Deep_Operate;
 
-      Copy_A : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
-      Copy_B : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
       Differences : Natural := 0;
    begin
       Select_Key (False);
       Clear_Stack;
       Deep_Operate;
-      Snapshot (Copy_A);
+      Snapshot_A;
 
       Select_Key (True);
       Clear_Stack;
       Deep_Operate;
-      Snapshot (Copy_B);
+      Snapshot_B;
 
       for I in Copy_A'Range loop
          if Copy_A (I) /= Copy_B (I) then
