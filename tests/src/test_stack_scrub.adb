@@ -77,10 +77,9 @@ procedure Test_Stack_Scrub is
       end loop;
    end Clear_Stack;
 
-   --  The copies of the two runs, allocated once: if each check allocated
-   --  its own, the compiler could keep the pointer of the current run in
-   --  a callee-saved register, which a call saves on the stack, and the
-   --  copies would differ in that pointer (seen on ARM64).
+   --  The copies of the two runs, allocated once, so that no pointer to
+   --  the copy of the current run is kept in a register that a call could
+   --  save on the stack.
    Copy_A : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
    Copy_B : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
 
@@ -130,15 +129,19 @@ procedure Test_Stack_Scrub is
 
       Differences : Natural := 0;
    begin
-      Select_Key (False);
-      Clear_Stack;
-      Deep_Operate;
-      Snapshot_A;
-
-      Select_Key (True);
-      Clear_Stack;
-      Deep_Operate;
-      Snapshot_B;
+      --  One loop, so that both runs call from the same places: return
+      --  addresses saved on the stack (ARM64 saves them at the bottom of
+      --  a frame, inside the area) are then the same.
+      for Run in 1 .. 2 loop
+         Select_Key (Run = 2);
+         Clear_Stack;
+         Deep_Operate;
+         if Run = 1 then
+            Snapshot_A;
+         else
+            Snapshot_B;
+         end if;
+      end loop;
 
       for I in Copy_A'Range loop
          if Copy_A (I) /= Copy_B (I) then
