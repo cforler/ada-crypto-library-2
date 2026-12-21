@@ -104,6 +104,9 @@ jobs:
       - name: Constant time in the binary
         run: make ARCH=${{ matrix.arch }} ct-check
 
+      - name: Hardening of the compiled library (CET, stack canaries)
+        run: make ARCH=${{ matrix.arch }} hardening-check
+
       - name: Prove
         run: make ARCH=${{ matrix.arch }} prove
 
@@ -165,6 +168,9 @@ jobs:
       # memory accesses on secrets must be absent here too.
       - name: Constant time in the binary, at every optimization level
         run: make ARCH=${{ matrix.arch }} ct-check opt-check
+
+      - name: Hardening of the compiled library (PAC/BTI, stack canaries)
+        run: make ARCH=${{ matrix.arch }} hardening-check
 
   native:
     name: Build, test and prove (Linux)

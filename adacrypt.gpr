@@ -73,6 +73,43 @@ library project Adacrypt is
          null;
    end case;
 
+   --  Hardening of the compiled code against attacks on the program that
+   --  uses the library, as distributions build their packages: stack
+   --  canaries (-fstack-protector-strong), probes so that the stack
+   --  cannot jump over guard pages (-fstack-clash-protection), and
+   --  control-flow integrity: on x86-64 shadow stacks and indirect-branch
+   --  tracking (CET, -fcf-protection=full), on ARM64 pointer
+   --  authentication and branch target identification (PAC/BTI,
+   --  -mbranch-protection=standard). Alire chooses the value by the
+   --  architecture; "generic" has the first two only; "none" for
+   --  toolchains without them. Without an operating system
+   --  (ADACRYPT_RANDOM = none) there is no runtime support for them, and
+   --  nothing is added.
+   type Hardening_Kind is ("x86_64", "aarch64", "generic", "none");
+   Hardening : Hardening_Kind := external ("ADACRYPT_HARDENING", "generic");
+
+   Hardening_Switches := ();
+   case Random is
+      when "linux" =>
+         case Hardening is
+            when "x86_64" =>
+               Hardening_Switches :=
+                 ("-fstack-protector-strong", "-fstack-clash-protection",
+                  "-fcf-protection=full");
+            when "aarch64" =>
+               Hardening_Switches :=
+                 ("-fstack-protector-strong", "-fstack-clash-protection",
+                  "-mbranch-protection=standard");
+            when "generic" =>
+               Hardening_Switches :=
+                 ("-fstack-protector-strong", "-fstack-clash-protection");
+            when "none" =>
+               null;
+         end case;
+      when "none" =>
+         null;
+   end case;
+
    type Build_Mode_Kind is ("dev", "release");
    Build_Mode : Build_Mode_Kind := external ("ADACRYPT_BUILD_MODE", "dev");
 
@@ -118,10 +155,10 @@ library project Adacrypt is
 
       case Build_Mode is
          when "dev" =>
-            for Default_Switches ("Ada") use Common_Switches & CPU_Switches & Strub_Switches &
+            for Default_Switches ("Ada") use Common_Switches & CPU_Switches & Strub_Switches & Hardening_Switches &
               ("-gnatwe", "-gnata", "-g", "-O1");
          when "release" =>
-            for Default_Switches ("Ada") use Common_Switches & CPU_Switches & Strub_Switches &
+            for Default_Switches ("Ada") use Common_Switches & CPU_Switches & Strub_Switches & Hardening_Switches &
               ("-O2", "-gnatn");
       end case;
    end Compiler;

@@ -287,6 +287,7 @@ make coverage         # statement, decision and MC/DC coverage (needs gnatcov)
 make bench            # throughput in MB/s (release build; compare on one machine)
 make ct-check         # constant time in the compiled code (needs Valgrind)
 make opt-check        # tests and ct-check at -O0, -O1, -O3 and with -flto
+make hardening-check  # control-flow integrity and stack canaries in the library
 make examples         # build and run the programs in examples/
 ```
 
@@ -304,6 +305,7 @@ Scenario variables of `adacrypt.gpr`:
 | `ADACRYPT_BUILD_MODE` | `dev` \| `release`         | `dev` treats warnings as errors                      |
 | `ADACRYPT_STACK_SCRUB`| `on` \| `off`              | clear 8 KiB of stack after every operation (see below) |
 | `ADACRYPT_STRUB`      | `off` \| `all`             | stack scrubbing by the compiler, GCC 14+ (see below) |
+| `ADACRYPT_HARDENING`  | `x86_64` \| `aarch64` \| `generic` \| `none` | stack canaries, stack-clash probes, control-flow integrity; Alire chooses by architecture (see below) |
 
 `ADACRYPT_ARCH` picks the bodies of AES and GHASH. All variants compute
 the same results and pass the same tests and proofs; they differ in speed
@@ -332,6 +334,20 @@ On embedded targets, build with `ADACRYPT_RANDOM=none` and
 `Adacrypt.Random.Entropy.Platform` (one procedure, `Fill`) that reads the
 hardware random number generator; see `src/random/` for examples. If a
 stack has less than 8 KiB to spare, add `ADACRYPT_STACK_SCRUB=off`.
+
+**Hardening.** The library is compiled the way distributions build their
+packages: stack canaries (`-fstack-protector-strong`), stack-clash probes,
+and control-flow integrity, CET on x86-64 (`-fcf-protection=full`: shadow
+stacks, indirect-branch tracking) and PAC/BTI on ARM64
+(`-mbranch-protection=standard`). They protect the program that uses the
+library against attacks that redirect its control flow. Alire sets
+`ADACRYPT_HARDENING` by architecture; with plain gprbuild the default
+`generic` has canaries and probes only. Control-flow integrity takes
+effect only if the whole program (runtime and your code too) is built
+with it. `make hardening-check` checks the marks on every object of the
+library. No measurable cost. Without an operating system
+(`ADACRYPT_RANDOM=none`) nothing is added: those runtimes lack the
+support.
 
 **Traces on the stack.** `Wipe` erases the secrets in an object. An
 operation also leaves copies in its own stack frames (intermediate

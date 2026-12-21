@@ -37,9 +37,8 @@ tags under verification) can reveal them, also over a network.
 | C6 | Only lengths, nonces, ciphertexts and the final yes/no of a check are public. Anything else that ends up in a branch or index is a secret. | review |
 | C7 | The checks still hold at other optimization levels and with link-time optimization. | auto: `make opt-check` (`-O0`, `-O1`, `-O3`, `-flto`) |
 
-Not covered: power and electromagnetic analysis, fault injection,
-speculative execution (Spectre). Say so in the documentation, not
-nothing.
+Not covered: speculative execution (Spectre). Physical attacks are in
+section P. Say so in the documentation, not nothing.
 
 ## Z: Secrets in memory
 
@@ -56,6 +55,7 @@ core dump, swap or a debugger.
 | Z6 | No secret on the secondary stack or the heap (functions returning unconstrained arrays, string concatenation, allocators). | auto: `make high-integrity` (`No_Secondary_Stack`, `No_Allocators` in the core); review for `src/full` |
 | Z7 | Exceptions do not carry secrets in their message, and an exception does not skip a `Wipe` that must happen: every handler that re-raises clears the secret locals of its frame (states, buffers). | review |
 | Z8 | Output buffers of failed operations hold no partial result: zeros on failure (decryption, generators). | proof (postconditions) |
+| Z9 | Copies the operating system makes are kept out: swap, core dumps, hibernation (`mlock`, `MADV_DONTDUMP` for memory holding keys). | open: documented as not covered |
 
 ## M: Misuse of the API
 
@@ -73,6 +73,7 @@ hard to misuse.
 | M7 | Keys of the wrong size are rejected by the compiler (distinct key types); a key cannot be copied by accident (limited types for schedules and contexts). | design |
 | M8 | The common case is safe by default: a default that is insecure (short tag, explicit nonce, no entropy) needs an explicit choice. | review |
 | M9 | Results the caller must check (`Success`, `Valid`, `Result`) cannot be ignored silently where that matters: in SPARK, unused `out` values are reported; documentation shows the check. | review |
+| M10 | A repeated nonce does not break confidentiality and authenticity (nonce-misuse resistance, AES-GCM-SIV), for systems where counters can go wrong (restarts, restored states). | open: AES-GCM-SIV planned |
 
 ## R: Randomness
 
@@ -83,6 +84,7 @@ hard to misuse.
 | R3 | A copied process (`fork`) repeats neither generator output nor nonces: every object with state records the process generation (`Adacrypt.Fork`) and refuses in a copy. Copies of a virtual machine (snapshots) are not detected; `Random.Entropy` keeps no state and is safe from them (documented). | auto: `Test_Fork` (forks for real); snapshots: open, documented |
 | R4 | Backtracking resistance: old output cannot be computed from the current state (fast key erasure, key update after every CTR_DRBG request). | design; tests |
 | R5 | No modulo bias when random bytes are mapped to a range. | review |
+| R6 | An entropy source that delivers bad data, rather than failing outright, is detected: health tests on its output (SP 800-90B repetition count and adaptive proportion tests), above all for hardware sources on embedded targets. | planned |
 
 ## A: Arithmetic and bounds
 
@@ -102,7 +104,8 @@ hard to misuse.
 | F2 | Truncation, reordering, duplication and splicing of segments from other files are detected. | auto: file tests |
 | F3 | Errors do not reveal more than intended: distinguishing "invalid format" from "authentication failed" is fine only for data that is public anyway (the header); no message-dependent error detail. | review |
 | F4 | Time of check to time of use: a file is not verified and then used from disk again; partial output is never left under the final name. | design (`.part` + rename); documented for users |
-| F5 | Domain separation: one key for one purpose; different uses of one primitive cannot be confused (associated data includes the context). | design; review |
+| F5 | Domain separation: one key for one purpose; different uses of one primitive cannot be confused (associated data includes the context). Separate keys can be derived from one master key (SP 800-108). | design; review; key derivation planned |
+| F6 | A ciphertext can be decrypted under one key only (key commitment): AES-GCM is not committing, which allows partitioning-oracle attacks where the key is one of many (passwords). | open: documented as a limitation of AES-GCM |
 
 ## B: Build, platform, variants
 
@@ -113,6 +116,19 @@ hard to misuse.
 | B3 | The light runtime and the high-integrity profile still build: no new dependency on the full runtime in the core. | auto: `make embedded`, `make high-integrity` |
 | B4 | `release` builds (assertions off) are tested as much as `dev` builds. | auto |
 | B5 | No C dependencies; new dependencies, tools and CI actions are justified. CI actions of other repositories are pinned to full commit hashes, with the version in a comment (`uses: owner/repo@<sha> # v1.2.3`): a tag or branch can be moved to other code, which would then run in CI and could report false results. Dependabot updates the hashes. | auto: CI step "Actions pinned to commit hashes"; review of new dependencies |
+| B6 | The compiled library is hardened against attacks on the program that uses it: stack canaries, stack-clash probes, control-flow integrity (x86-64: CET, `-fcf-protection=full`; ARM64: PAC/BTI, `-mbranch-protection=standard`). Every object carries the control-flow marks (a program is protected only if all its objects are). | auto: `make hardening-check` on x86-64 and ARM64 |
+| B7 | Wrong results from damaged code or faulty hardware are detected before keys are used: known-answer self-tests of every primitive at start. | planned |
+
+## P: Physical attacks
+
+On embedded devices an attacker may hold the device: measure its power
+consumption or electromagnetic emanation, or inject faults (voltage or
+clock glitches, laser) to skip an instruction.
+
+| ID | Question | Guard |
+|----|----------|-------|
+| P1 | A single skipped or flipped instruction cannot turn a failed check into a pass (tag verification, length checks): redundant checks, results encoded with distance (not one bit), checks repeated before release. | open: needs target hardware to test |
+| P2 | Power and electromagnetic analysis (DPA, CPA): masking of the cipher. | out of scope: depends on the hardware; documented |
 
 ## T: Tests that can fail
 
@@ -151,3 +167,4 @@ item above if none fits.
 | T2 | `Test_Stack_Scrub` first reported differences that came from the test itself: return addresses of two call sites, a loop counter and pointers in callee-saved registers (on ARM64), and differing public results. Now both runs differ in the key only. | CI on ARM64 (failures that x86-64 did not show) | #42 |
 | B5 | CI actions were referenced by movable tags and, for `alire-project/setup-alire@v6`, by a branch, which follows every new commit. | review (question about B5) | #44 |
 | R3, M1 | After `fork`, not only generators but also AES-GCM encryption contexts (counter and random nonces) were copied: parent and child would have encrypted with the same nonces under the same key. Now refused in the child. | question about R3 | #47 |
+| B6 | The library was compiled without the hardening distributions apply (stack canaries, stack-clash probes, CET or PAC/BTI); programs using it could not enable control-flow integrity fully. | comparison with BoringSSL and similar libraries | #48 |

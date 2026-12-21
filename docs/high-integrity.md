@@ -124,6 +124,19 @@ multiplication on some CPUs (see the architecture variants), and targets
 Valgrind does not run on (Cortex-M); there the same source and compiler
 back end apply, but the binary is not checked.
 
+## Hardening of the compiled code
+
+`ADACRYPT_HARDENING` adds stack canaries, stack-clash probes and
+control-flow integrity (CET on x86-64, PAC/BTI on ARM64) to the library
+(see the README). `make hardening-check` checks every object of the
+library for the control-flow marks and for stack canaries; CI runs it on
+x86-64 and ARM64. The canaries compare a random value that is not secret,
+so the constant-time check is unaffected (CI checks both together). On
+certified targets, the switches may be part of the qualified compiler
+configuration; set `ADACRYPT_HARDENING=none` if they are not, and nothing
+else changes. Light and embedded runtimes (`ADACRYPT_RANDOM=none`) get
+none of them.
+
 ## Fork detection and SPARK contracts
 
 Generators and AES-GCM encryption contexts record the generation of the
