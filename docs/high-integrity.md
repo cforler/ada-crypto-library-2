@@ -124,6 +124,38 @@ multiplication on some CPUs (see the architecture variants), and targets
 Valgrind does not run on (Cortex-M); there the same source and compiler
 back end apply, but the binary is not checked.
 
+## Fork detection and SPARK contracts
+
+Generators and AES-GCM encryption contexts record the generation of the
+process (`Adacrypt.Fork`) when they are set up, and compare it when they
+are used: copies made by `fork` refuse to work (see the README, "Fork").
+The generation is state outside the program, written by the operating
+system. SPARK must know about it, so it appears as `Fork.State` (an
+abstract state with `External => Async_Writers`) in the contracts:
+
+- `Initialize`, `Reseed`, `Get_Random`, `Generate` of every generator,
+  `Random.Entropy.Initialize`, and `Initialize` and `Encrypt` of
+  `AES_GCM.Encrypt_Context` and `Generic_Context` have
+  `Global => (Input => Fork.State)` (with `Random.Entropy.Source` where
+  that was there before). SPARK code that calls them and states its own
+  `Global` contracts must list `Adacrypt.Fork.State` too.
+- `AES_GCM.Encrypt` may raise `Program_Error` (`Exceptional_Cases`):
+  that is how a copied context refuses. Generic_Context.Encrypt already
+  allowed every exception of the nonce source.
+- Units that depend on this state cannot be `Pure`: `AES_GCM` with its
+  children, `Random.CTR_DRBG`, `Random.Fast_Key_Erasure.Generic_RNG` and
+  its instances are `Preelaborate` now. They can no longer be used by
+  units that are `Pure` themselves.
+
+On targets without an operating system (`ADACRYPT_RANDOM=none`), the
+generation never changes; the checks cost a call and a comparison.
+
+`Test_Fork` forks for real and checks every kind of object in the child
+and in a grandchild, and that the parent's objects go on working. With
+detection disabled, it fails. The fallback for kernels without
+`MADV_WIPEONFORK` (comparing process IDs) was checked once by disabling
+`MADV_WIPEONFORK`; CI runners have newer kernels, so CI tests the page.
+
 ## Zeroization
 
 Every `Wipe` ends with `pragma Inspection_Point` (Ada RM H.3.2), so the

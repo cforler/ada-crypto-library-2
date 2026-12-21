@@ -83,7 +83,7 @@ is
    procedure Initialize
      (Gen     : out Fast_Key_Erasure.RNG_256.Generator;
       Success : out Boolean)
-     with Refined_Global => (Input => Platform.State)
+     with Refined_Global => (Input => (Platform.State, Fork.State))
    is
       Seed : AES.Key_256;
    begin
@@ -108,7 +108,7 @@ is
    procedure Initialize
      (Gen     : out Fast_Key_Erasure.RNG_768.Generator;
       Success : out Boolean)
-     with Refined_Global => (Input => Platform.State)
+     with Refined_Global => (Input => (Platform.State, Fork.State))
    is
       Seed : AES.Key_256;
    begin
@@ -134,7 +134,7 @@ is
      (Generator       : out CTR_DRBG.State;
       Success         : out Boolean;
       Personalization : Byte_Array := No_Bytes)
-     with Refined_Global => (Input => Platform.State)
+     with Refined_Global => (Input => (Platform.State, Fork.State))
    is
       Seed : Byte_Array (0 .. CTR_DRBG.Min_Entropy_Length + CTR_DRBG.Min_Nonce_Length - 1);
    begin
@@ -161,7 +161,7 @@ is
    end Initialize;
 
    procedure Initialize (Gen : out Fast_Key_Erasure.RNG_256.Generator)
-     with Refined_Global => (Input => Platform.State)
+     with Refined_Global => (Input => (Platform.State, Fork.State))
    is
       Success : Boolean;
    begin
@@ -175,7 +175,7 @@ is
    end Initialize;
 
    procedure Initialize (Gen : out Fast_Key_Erasure.RNG_768.Generator)
-     with Refined_Global => (Input => Platform.State)
+     with Refined_Global => (Input => (Platform.State, Fork.State))
    is
       Success : Boolean;
    begin
@@ -191,7 +191,7 @@ is
    procedure Initialize
      (Generator       : out CTR_DRBG.State;
       Personalization : Byte_Array := No_Bytes)
-     with Refined_Global => (Input => Platform.State)
+     with Refined_Global => (Input => (Platform.State, Fork.State))
    is
       Success : Boolean;
    begin

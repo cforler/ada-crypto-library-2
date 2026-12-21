@@ -19,6 +19,7 @@ with Test_CMAC_Files;
 with Test_GCM_Files;
 with Test_Nonce_Counters;
 with Test_Support;
+with Test_Fork;
 with Test_Wipe;
 with Test_Wipe_Stack;
 with Test_Stack_Scrub;
@@ -36,6 +37,7 @@ begin
    Test_CMAC_Files;
    Test_Nonce_Counters;
    Adacrypt.Test_Nonces;
+   Test_Fork;
    Test_Wipe;
 
    --  The coverage build (tools/coverage.sh) puts a call into every

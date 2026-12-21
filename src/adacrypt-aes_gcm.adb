@@ -8,6 +8,8 @@ package body Adacrypt.AES_GCM
   with SPARK_Mode
 is
 
+   use type Fork.Generation;
+
    ----------------
    -- Initialize --
    ----------------
@@ -33,6 +35,7 @@ is
       Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
+      Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
@@ -57,6 +60,7 @@ is
       Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
+      Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
@@ -81,6 +85,7 @@ is
       Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
+      Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
@@ -94,6 +99,7 @@ is
       Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
+      Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
@@ -107,6 +113,7 @@ is
       Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
+      Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
@@ -120,12 +127,25 @@ is
       Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
+      Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
    end Initialize;
 
    ----------------
    -- Next_Nonce --
    ----------------
+
+   procedure Refuse_If_Copied (Ctx : Encrypt_Context) is
+      Now : Fork.Generation;
+   begin
+      --  Copied by fork: parent and child hold the same nonce source and
+      --  would encrypt with the same nonces under the same key.
+      Fork.Current (Now);
+      if Now /= Ctx.Fork_Gen then
+         raise Program_Error with
+           "AES_GCM: context copied by fork; set up a new one in this process";
+      end if;
+   end Refuse_If_Copied;
 
    procedure Next_Nonce (Ctx : in out Encrypt_Context; N : out Nonce) is
    begin
@@ -159,6 +179,8 @@ is
          raise Program_Error with "AES_GCM.Encrypt: context cannot encrypt";
       end if;
 
+      Refuse_If_Copied (Ctx);
+
       Next_Nonce (Ctx, N);
       Engine.Seal_Packed (Ctx.Schedule, N, Associated_Data, Message, Ciphertext);
       Memory.Scrub_Stack;
@@ -174,6 +196,7 @@ is
       Nonce_Counters.Wipe (Ctx.Counter);
       Nonces.Wipe (Ctx.Random);
       Ctx.Kind := No_Source;
+      Ctx.Fork_Gen := 0;
    end Wipe;
 
    ----------------

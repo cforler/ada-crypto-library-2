@@ -25,10 +25,14 @@ with SPARK and what has not. In particular:
   not guaranteed by the language; `ADACRYPT_STRUB=all` makes the
   compiler guarantee it (see docs/high-integrity.md, Zeroization).
   Copies the operating system makes (swap, core dumps) are not covered.
-- Generators (`Random.Default`, `CTR_DRBG`) do not notice that they were
-  copied by `fork` or by restoring a snapshot of a virtual machine; both
-  copies then produce the same output. Reseed after such an event (see
-  `Adacrypt.Random`).
+- Copies of a process by `fork` are detected on Linux: generators and
+  AES-GCM encryption contexts set up before the fork refuse to work in
+  the child until they are set up again (see the README, "Fork"). Not
+  detected are snapshots of a virtual machine and states saved and loaded
+  again: generators and contexts restored that way repeat their output
+  and nonces. `Random.Entropy` keeps no state and is safe from such
+  copies. The fallback for kernels before Linux 4.14 (comparing process
+  IDs) misses a grandchild that gets the process ID of its grandparent.
 
 ## Reporting a vulnerability
 

@@ -25,11 +25,18 @@
 --  Random.Entropy.Initialize sets up a generator from the platform source.
 --  Wipe erases the state of every generator.
 --
---  Copies: a generator does not notice that it was copied, by fork or by
---  restoring a snapshot of a virtual machine or a saved state. Both
---  copies then produce the same output. Reseed every generator after
---  such an event, or take random numbers that must differ between copies
---  from Random.Entropy directly.
+--  Copies by fork (Linux): a generator notices that the process was
+--  copied (see Adacrypt.Fork) and refuses in the copy, which would
+--  otherwise produce the same output as the parent: Fast_Key_Erasure
+--  generators (Random.Default) wipe themselves and fail (Success False,
+--  or Random_Error); CTR_DRBG reports Reseed_Required. Reseed or
+--  Initialize the generator with fresh entropy in each process; for
+--  Random.Default, Random.Entropy.Initialize (Gen) again.
+--
+--  Copies not detected: snapshots of a virtual machine, and states saved
+--  and loaded again. Random.Entropy keeps no state (it reads the kernel's
+--  generator every time) and is safe from those; use it where such copies
+--  can happen.
 --
 --  Which generator: Random.Default unless there is a reason for another
 --  (see Random.Default).

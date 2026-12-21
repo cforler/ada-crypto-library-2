@@ -80,7 +80,7 @@ hard to misuse.
 |----|----------|-------|
 | R1 | Failure of the entropy source is reported (`Success` or `Random_Error`), never replaced by weaker randomness; output on failure is zeros. | proof; tests (no entropy build) |
 | R2 | Generators are seeded from a real entropy source with enough bytes (32), and their state is never stored or restored. | design; review of docs |
-| R3 | A copied process or virtual machine (`fork`, snapshot) does not repeat generator output. | open: not handled; documented as a limitation (SECURITY.md, `Adacrypt.Random`) |
+| R3 | A copied process (`fork`) repeats neither generator output nor nonces: every object with state records the process generation (`Adacrypt.Fork`) and refuses in a copy. Copies of a virtual machine (snapshots) are not detected; `Random.Entropy` keeps no state and is safe from them (documented). | auto: `Test_Fork` (forks for real); snapshots: open, documented |
 | R4 | Backtracking resistance: old output cannot be computed from the current state (fast key erasure, key update after every CTR_DRBG request). | design; tests |
 | R5 | No modulo bias when random bytes are mapped to a range. | review |
 
@@ -150,3 +150,4 @@ item above if none fits.
 | Z7 | `AES_CMAC.Files.File_Verify` left the expected tag of the file (a valid tag for possibly forged content) on the stack. | review while adding scrubbing | #42 |
 | T2 | `Test_Stack_Scrub` first reported differences that came from the test itself: return addresses of two call sites, a loop counter and pointers in callee-saved registers (on ARM64), and differing public results. Now both runs differ in the key only. | CI on ARM64 (failures that x86-64 did not show) | #42 |
 | B5 | CI actions were referenced by movable tags and, for `alire-project/setup-alire@v6`, by a branch, which follows every new commit. | review (question about B5) | #44 |
+| R3, M1 | After `fork`, not only generators but also AES-GCM encryption contexts (counter and random nonces) were copied: parent and child would have encrypted with the same nonces under the same key. Now refused in the child. | question about R3 | #45 |

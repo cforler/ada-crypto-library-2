@@ -250,6 +250,29 @@ On light runtimes, `Random_Error` ends in the last-chance handler, which
 normally resets the device. Use `Get_Random (X, Success)` to handle the
 failure yourself.
 
+**Fork.** After `fork`, parent and child hold copies of every generator
+and every AES-GCM encryption context. The copies would produce the same
+random bytes, and encrypt with the same nonces under the same key, which
+breaks AES-GCM. ACL 2.0 detects the copy (Linux, see `Adacrypt.Fork`)
+and refuses to go on in the child:
+
+| Object | In the child, after fork | What to do in the child |
+|--------|--------------------------|-------------------------|
+| `Random.Default`, `Fast_Key_Erasure` generators | wiped; `Get_Random` fails (`Success = False`, or `Random_Error`) | `Random.Entropy.Initialize (Gen)` or `Reseed` |
+| `CTR_DRBG` | `Generate` reports `Reseed_Required` | `Reseed` with fresh entropy |
+| `AES_GCM.Encrypt_Context`, `Generic_Context` | `Encrypt` raises `Program_Error` | set up a new context |
+| `AES_GCM.Files.File_Encrypt` | raises `Program_Error` | set up a new context |
+
+`AES_GCM.Explicit_Nonce` keeps no nonce state (the caller chooses each
+nonce), so there is nothing to detect: a protocol that forks must give
+each process its own nonce space. Decryption and AES-CMAC keep nothing
+that must not repeat. Objects set up in a process are not affected there;
+the parent goes on as before. Best practice: set up random sources and encryption contexts
+after forking, in the process that uses them. Not detected: snapshots of
+a virtual machine; there, take random bytes from `Random.Entropy`, which
+keeps no state. Without an operating system (`ADACRYPT_RANDOM=none`)
+there is no fork and no check.
+
 ## Building
 
 Requires [Alire](https://alire.ada.dev).

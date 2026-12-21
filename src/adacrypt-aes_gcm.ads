@@ -51,11 +51,12 @@
 
 with Interfaces;
 with Adacrypt.AES;
+with Adacrypt.Fork;
 with Adacrypt.Nonce_Counters;
 private with Adacrypt.Nonces;
 
 package Adacrypt.AES_GCM
-  with SPARK_Mode, Pure
+  with SPARK_Mode, Preelaborate
 is
 
    use type Byte;
@@ -95,19 +96,25 @@ is
      (Ctx   : out Encrypt_Context;
       Key   : AES.Key_128;
       Fixed : Fixed_Field)
-   with Post => Can_Encrypt (Ctx);
+   with
+     Global => (Input => Fork.State),
+     Post   => Can_Encrypt (Ctx);
 
    procedure Initialize
      (Ctx   : out Encrypt_Context;
       Key   : AES.Key_192;
       Fixed : Fixed_Field)
-   with Post => Can_Encrypt (Ctx);
+   with
+     Global => (Input => Fork.State),
+     Post   => Can_Encrypt (Ctx);
 
    procedure Initialize
      (Ctx   : out Encrypt_Context;
       Key   : AES.Key_256;
       Fixed : Fixed_Field)
-   with Post => Can_Encrypt (Ctx);
+   with
+     Global => (Input => Fork.State),
+     Post   => Can_Encrypt (Ctx);
 
    --  Counter nonces starting at Initial, of which the last Counter_Bytes
    --  bytes count (see Adacrypt.Nonce_Counters; All_Bytes for all 12).
@@ -118,8 +125,9 @@ is
       Initial       : Nonce;
       Counter_Bytes : Natural)
    with
-     Pre  => Counter_Bytes <= Nonce_Length,
-     Post => Can_Encrypt (Ctx);
+     Pre    => Counter_Bytes <= Nonce_Length,
+     Global => (Input => Fork.State),
+     Post   => Can_Encrypt (Ctx);
 
    procedure Initialize
      (Ctx           : out Encrypt_Context;
@@ -127,8 +135,9 @@ is
       Initial       : Nonce;
       Counter_Bytes : Natural)
    with
-     Pre  => Counter_Bytes <= Nonce_Length,
-     Post => Can_Encrypt (Ctx);
+     Pre    => Counter_Bytes <= Nonce_Length,
+     Global => (Input => Fork.State),
+     Post   => Can_Encrypt (Ctx);
 
    procedure Initialize
      (Ctx           : out Encrypt_Context;
@@ -136,8 +145,9 @@ is
       Initial       : Nonce;
       Counter_Bytes : Natural)
    with
-     Pre  => Counter_Bytes <= Nonce_Length,
-     Post => Can_Encrypt (Ctx);
+     Pre    => Counter_Bytes <= Nonce_Length,
+     Global => (Input => Fork.State),
+     Post   => Can_Encrypt (Ctx);
 
    --  Random nonces from a generator seeded with Random_Seed, 32 bytes of
    --  real entropy (for example from Adacrypt.Random.Entropy).
@@ -145,31 +155,43 @@ is
      (Ctx         : out Encrypt_Context;
       Key         : AES.Key_128;
       Random_Seed : AES.Key_256)
-   with Post => Can_Encrypt (Ctx);
+   with
+     Global => (Input => Fork.State),
+     Post   => Can_Encrypt (Ctx);
 
    procedure Initialize
      (Ctx         : out Encrypt_Context;
       Key         : AES.Key_192;
       Random_Seed : AES.Key_256)
-   with Post => Can_Encrypt (Ctx);
+   with
+     Global => (Input => Fork.State),
+     Post   => Can_Encrypt (Ctx);
 
    procedure Initialize
      (Ctx         : out Encrypt_Context;
       Key         : AES.Key_256;
       Random_Seed : AES.Key_256)
-   with Post => Can_Encrypt (Ctx);
+   with
+     Global => (Input => Fork.State),
+     Post   => Can_Encrypt (Ctx);
 
    --  Encrypts Message with the next nonce and authenticates it
    --  together with Associated_Data. Ciphertext is the nonce, the
    --  encrypted message and the tag. Raises Program_Error instead of
    --  reusing a nonce if the precondition is violated with assertions
    --  disabled.
+   --  Raises Program_Error if Ctx was copied by fork (see Adacrypt.Fork):
+   --  parent and child would otherwise encrypt with the same nonces under
+   --  the same key. Set up a new context, with a new key or random nonces,
+   --  in the process that uses it.
    procedure Encrypt
      (Ctx             : in out Encrypt_Context;
       Associated_Data : Byte_Array;
       Message         : Byte_Array;
       Ciphertext      : out Byte_Array)
    with
+     Global            => (Input => Fork.State),
+     Exceptional_Cases => (Program_Error => True),
      Pre =>
        Can_Encrypt (Ctx)
          and then Message'Length <= Max_Message_Length
@@ -225,6 +247,7 @@ private
       Kind     : Source_Kind := No_Source;
       Counter  : Nonce_Counters.Nonce_Counter (Nonce_Length);
       Random   : Nonces.Random_Source;
+      Fork_Gen : Fork.Generation := 0;  --  of the process at Initialize
    end record;
 
    function Can_Encrypt (Ctx : Encrypt_Context) return Boolean is
@@ -239,10 +262,19 @@ private
         when Counter   => Nonce_Counters.Remaining (Ctx.Counter),
         when Random    => Nonces.Remaining (Ctx.Random));
 
+   --  Raises Program_Error if Ctx was copied by fork. For Encrypt and for
+   --  the child packages (AES_GCM.Files), before they take a nonce.
+   procedure Refuse_If_Copied (Ctx : Encrypt_Context)
+   with
+     Global            => (Input => Fork.State),
+     Exceptional_Cases => (Program_Error => True);
+
    --  Takes the next nonce from the context's source. For Encrypt and for
    --  the child packages (AES_GCM.Files).
    procedure Next_Nonce (Ctx : in out Encrypt_Context; N : out Nonce)
    with
+     Global            => (Input => Fork.State),
+     Exceptional_Cases => (Program_Error => True),
      Pre  => Can_Encrypt (Ctx),
      Post => Ctx.Kind = Ctx.Kind'Old;
 

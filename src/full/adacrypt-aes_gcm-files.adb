@@ -107,6 +107,7 @@ is
       if not Can_Encrypt (Ctx) then
          raise Program_Error with "AES_GCM.Files.File_Encrypt: context cannot encrypt";
       end if;
+      Refuse_If_Copied (Ctx);
 
       Temp (1 .. Output_Path'Length) := Output_Path;
       Temp (Output_Path'Length + 1 .. Temp'Last) := Part;

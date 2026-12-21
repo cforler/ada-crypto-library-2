@@ -49,6 +49,9 @@ the result under the project's licence.
   `Memory.Scrub_Stack` (also before re-raising in an exception handler)
   and is added to `Test_Stack_Scrub`; every type that holds secrets has a
   `Wipe` and is added to `Test_Wipe` and `Test_Wipe_Stack`.
+- A new object with state that must not repeat (a generator, a nonce
+  source) records `Fork.Current` when it is set up, refuses in a copy
+  made by fork, and is added to `Test_Fork`.
 - A new CI action is pinned to a full commit hash with its version in a
   comment (`uses: owner/repo@<sha> # v1.2.3`); CI rejects anything else.
 - The change is reviewed against the

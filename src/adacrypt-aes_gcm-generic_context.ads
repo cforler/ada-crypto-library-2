@@ -25,6 +25,16 @@
 --  with. Pass the same source to every Encrypt of a context. Exceptions
 --  of Next (Nonce_Storage_Error) propagate. The binding is static (no
 --  dispatching), as required by many high-integrity coding standards.
+--
+--  Fork: Encrypt raises Program_Error if Ctx was set up before a fork of
+--  the process (see Adacrypt.Fork), since a source set up then is shared
+--  with the parent too. A source set up before the fork and passed to a
+--  context set up after it is not detected: set up the source in the
+--  process that uses it. (A persistent counter reserves its blocks in
+--  storage, which parent and child share; each process must Start its
+--  own counter.)
+
+with Adacrypt.Fork;
 
 generic
    type Source_Type is limited private;
@@ -42,15 +52,22 @@ is
      (Is_Initialized (Ctx) and then Can_Next (Source));
 
    procedure Initialize (Ctx : out Context; Key : AES.Key_128)
-   with Post => Is_Initialized (Ctx);
+   with
+     Global => (Input => Fork.State),
+     Post   => Is_Initialized (Ctx);
 
    procedure Initialize (Ctx : out Context; Key : AES.Key_192)
-   with Post => Is_Initialized (Ctx);
+   with
+     Global => (Input => Fork.State),
+     Post   => Is_Initialized (Ctx);
 
    procedure Initialize (Ctx : out Context; Key : AES.Key_256)
-   with Post => Is_Initialized (Ctx);
+   with
+     Global => (Input => Fork.State),
+     Post   => Is_Initialized (Ctx);
 
-   --  As AES_GCM.Encrypt, with the nonce from Next.
+   --  As AES_GCM.Encrypt, with the nonce from Next. Raises Program_Error
+   --  if Ctx was set up before a fork of the process.
    procedure Encrypt
      (Ctx             : Context;
       Source          : in out Source_Type;
@@ -72,6 +89,7 @@ private
    type Context is limited record
       Schedule    : AES.Key_Schedule;
       Initialized : Boolean := False;
+      Fork_Gen    : Fork.Generation := 0;  --  of the process at Initialize
    end record;
 
    function Is_Initialized (Ctx : Context) return Boolean is (Ctx.Initialized);

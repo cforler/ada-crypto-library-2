@@ -20,9 +20,10 @@
 
 with Interfaces;
 with Adacrypt.AES;
+with Adacrypt.Fork;
 
 package Adacrypt.Random.CTR_DRBG
-  with SPARK_Mode, Pure
+  with SPARK_Mode, Preelaborate
 is
 
    use type Byte;
@@ -48,7 +49,8 @@ is
    type Status is
      (Success,
       Not_Initialized,  --  Initialize has not been called, or Wipe was
-      Reseed_Required); --  Reseed_Interval requests since the last seed
+      Reseed_Required); --  Reseed_Interval requests since the last seed, or
+                        --  the generator was copied by fork (see Generate)
 
    function Is_Initialized (Generator : State) return Boolean;
 
@@ -63,7 +65,8 @@ is
        Entropy'Length in Min_Entropy_Length .. Max_Input_Length
          and then Nonce'Length in Min_Nonce_Length .. Max_Input_Length
          and then Personalization'Length <= Max_Input_Length,
-     Post => Is_Initialized (Generator);
+     Global => (Input => Fork.State),
+     Post   => Is_Initialized (Generator);
 
    --  Mixes fresh entropy into the state and resets the request counter.
    procedure Reseed
@@ -73,7 +76,8 @@ is
    with
      Pre =>
        Entropy'Length in Min_Entropy_Length .. Max_Input_Length
-         and then Additional'Length <= Max_Input_Length;
+         and then Additional'Length <= Max_Input_Length,
+     Global => (Input => Fork.State);
 
    --  Fills Output with random bytes. If Result is not Success, Output
    --  is all zeros and must not be used.
@@ -86,6 +90,7 @@ is
      Pre =>
        Output'Length <= Max_Request_Length
          and then Additional'Length <= Max_Input_Length,
+     Global => (Input => Fork.State),
      Post =>
        (if Result /= Success then (for all I in Output'Range => Output (I) = 0));
 
@@ -96,30 +101,46 @@ is
    --  then all zeros.
 
    procedure Get_Random (Generator : in out State; X : out Byte_Array; Success : out Boolean)
-   with Post => (if not Success then (for all I in X'Range => X (I) = 0));
+   with
+     Global => (Input => Fork.State),
+     Post   => (if not Success then (for all I in X'Range => X (I) = 0));
 
    procedure Get_Random (Generator : in out State; X : out AES.Key_128; Success : out Boolean)
-   with Post => (if not Success then (for all I in X'Range => X (I) = 0));
+   with
+     Global => (Input => Fork.State),
+     Post   => (if not Success then (for all I in X'Range => X (I) = 0));
 
    procedure Get_Random (Generator : in out State; X : out AES.Key_192; Success : out Boolean)
-   with Post => (if not Success then (for all I in X'Range => X (I) = 0));
+   with
+     Global => (Input => Fork.State),
+     Post   => (if not Success then (for all I in X'Range => X (I) = 0));
 
    procedure Get_Random (Generator : in out State; X : out AES.Key_256; Success : out Boolean)
-   with Post => (if not Success then (for all I in X'Range => X (I) = 0));
+   with
+     Global => (Input => Fork.State),
+     Post   => (if not Success then (for all I in X'Range => X (I) = 0));
 
    --  As above, but raises Random_Error on failure.
 
    procedure Get_Random (Generator : in out State; X : out Byte_Array)
-   with Exceptional_Cases => (Random_Error => True);
+   with
+     Global            => (Input => Fork.State),
+     Exceptional_Cases => (Random_Error => True);
 
    procedure Get_Random (Generator : in out State; X : out AES.Key_128)
-   with Exceptional_Cases => (Random_Error => True);
+   with
+     Global            => (Input => Fork.State),
+     Exceptional_Cases => (Random_Error => True);
 
    procedure Get_Random (Generator : in out State; X : out AES.Key_192)
-   with Exceptional_Cases => (Random_Error => True);
+   with
+     Global            => (Input => Fork.State),
+     Exceptional_Cases => (Random_Error => True);
 
    procedure Get_Random (Generator : in out State; X : out AES.Key_256)
-   with Exceptional_Cases => (Random_Error => True);
+   with
+     Global            => (Input => Fork.State),
+     Exceptional_Cases => (Random_Error => True);
 
    --  Erases the state. Generate then reports Not_Initialized.
    procedure Wipe (Generator : out State)
@@ -132,6 +153,7 @@ private
       V            : AES.Block := [others => 0];
       Counter      : Interfaces.Unsigned_64 := 0;
       Initialized  : Boolean := False;
+      Fork_Gen     : Fork.Generation := 0;  --  of the process at the last seed
    end record;
 
    function Is_Initialized (Generator : State) return Boolean is (Generator.Initialized);
