@@ -119,16 +119,48 @@ jobs:
       - name: Tests and constant time at -O0, -O1, -O3 and with -flto
         run: make ARCH=${{ matrix.arch }} opt-check
 
+  arm64:
+    name: ARM64 (${{ matrix.arch }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        # aesni is x86-64 only.
+        arch: [portable, '32', '64']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: alire-project/setup-alire@v6
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/alire.toml') }}
+
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+
+      - name: Test
+        run: make ARCH=${{ matrix.arch }} test
+
+      # Another instruction set, another compiler back end: branches and
+      # memory accesses on secrets must be absent here too.
+      - name: Constant time in the binary, at every optimization level
+        run: make ARCH=${{ matrix.arch }} ct-check opt-check
+
   native:
     name: Build, test and prove (Linux)
-    needs: [changes, builds, variant, optimization]
+    needs: [changes, builds, variant, optimization, arm64]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: All builds and variants passed (or were skipped)
         run: |
           for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
-                        "${{ needs.variant.result }}" "${{ needs.optimization.result }}"; do
+                        "${{ needs.variant.result }}" "${{ needs.optimization.result }}" \
+                        "${{ needs.arm64.result }}"; do
             case "$result" in
               success|skipped) ;;
               *) echo "a job ended with: $result"; exit 1 ;;
