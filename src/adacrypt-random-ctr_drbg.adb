@@ -219,6 +219,16 @@ is
    is
       Seed : Seed_Material;
    begin
+      --  The precondition again, for builds without assertions: with too
+      --  little entropy (even none) the generator would otherwise be
+      --  initialized and give predictable output.
+      if Entropy'Length not in Min_Entropy_Length .. Max_Input_Length
+        or else Nonce'Length not in Min_Nonce_Length .. Max_Input_Length
+        or else Personalization'Length > Max_Input_Length
+      then
+         raise Program_Error with "CTR_DRBG.Initialize: input length out of range";
+      end if;
+
       AES.Initialize (Generator.Cipher, AES.Key_256'[others => 0]);
       Generator.V            := [others => 0];
       Generator.Counter      := 0;
@@ -248,6 +258,14 @@ is
    is
       Seed : Seed_Material;
    begin
+      --  The precondition again, for builds without assertions: a reseed
+      --  without entropy would reset the request counter for nothing.
+      if Entropy'Length not in Min_Entropy_Length .. Max_Input_Length
+        or else Additional'Length > Max_Input_Length
+      then
+         raise Program_Error with "CTR_DRBG.Reseed: input length out of range";
+      end if;
+
       if not Generator.Initialized then
          return;
       end if;

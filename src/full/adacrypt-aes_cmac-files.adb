@@ -53,6 +53,11 @@ is
    exception
       when others =>
          Close (Input);
+         --  An error in the middle of the file leaves the chaining value
+         --  and buffered bytes of the message.
+         St := (others => <>);
+         Buffer := [others => 0];
+         pragma Inspection_Point (St, Buffer);
          raise;
    end Tag_Of_File;
 

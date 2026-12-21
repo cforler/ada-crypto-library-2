@@ -10,6 +10,7 @@
 --  3. Status handling: Not_Initialized before Initialize and after Wipe,
 --     Reseed_Required after Reseed_Interval requests.
 
+with Ada.Assertions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
@@ -275,8 +276,93 @@ procedure Test_CTR_DRBG is
       CTR_DRBG.Wipe (Seed_B);
    end Test_Get_Random;
 
+   --  Too little entropy is rejected also without assertions (release),
+   --  where the precondition is not checked: the body repeats it.
+   procedure Test_Misuse;
+
+   procedure Test_Misuse is
+      Gen     : CTR_DRBG.State;
+      Entropy : constant Byte_Array (1 .. CTR_DRBG.Min_Entropy_Length) := [others => 16#5A#];
+      Nonce   : constant Byte_Array (1 .. CTR_DRBG.Min_Nonce_Length) := [others => 16#A5#];
+      Raised  : Boolean;
+   begin
+      Raised := False;
+      begin
+         CTR_DRBG.Initialize (Gen, Entropy => No_Bytes, Nonce => Nonce);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("CTR_DRBG: Initialize without entropy is rejected",
+             Raised and then not CTR_DRBG.Is_Initialized (Gen));
+
+      Raised := False;
+      begin
+         CTR_DRBG.Initialize (Gen, Entropy => Entropy (1 .. Entropy'Last - 1), Nonce => Nonce);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("CTR_DRBG: Initialize with one byte of entropy too few is rejected", Raised);
+
+      Raised := False;
+      begin
+         CTR_DRBG.Initialize (Gen, Entropy => Entropy, Nonce => Nonce (1 .. Nonce'Last - 1));
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("CTR_DRBG: Initialize with a short nonce is rejected", Raised);
+
+      declare
+         Too_Long : constant Byte_Array (1 .. CTR_DRBG.Max_Input_Length + 1) := [others => 1];
+      begin
+         Raised := False;
+         begin
+            CTR_DRBG.Initialize (Gen, Entropy => Too_Long, Nonce => Nonce);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Check ("CTR_DRBG: Initialize with too much entropy is rejected", Raised);
+
+         Raised := False;
+         begin
+            CTR_DRBG.Initialize (Gen, Entropy => Entropy, Nonce => Too_Long);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Check ("CTR_DRBG: Initialize with too long a nonce is rejected", Raised);
+
+         Raised := False;
+         begin
+            CTR_DRBG.Initialize (Gen, Entropy => Entropy, Nonce => Nonce,
+                                 Personalization => Too_Long);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Check ("CTR_DRBG: Initialize with too long a personalization is rejected", Raised);
+
+         CTR_DRBG.Initialize (Gen, Entropy => Entropy, Nonce => Nonce);
+         Raised := False;
+         begin
+            CTR_DRBG.Reseed (Gen, Entropy => Entropy, Additional => Too_Long);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Check ("CTR_DRBG: Reseed with too long additional input is rejected", Raised);
+      end;
+
+      CTR_DRBG.Initialize (Gen, Entropy => Entropy, Nonce => Nonce);
+      Raised := False;
+      begin
+         CTR_DRBG.Reseed (Gen, Entropy => No_Bytes);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("CTR_DRBG: Reseed without entropy is rejected", Raised);
+      CTR_DRBG.Wipe (Gen);
+   end Test_Misuse;
+
 begin
    Run_File;
+   Test_Misuse;
    Test_Get_Random;
    Test_Edge_Cases;
    Test_Status;

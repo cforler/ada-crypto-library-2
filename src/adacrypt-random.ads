@@ -25,6 +25,12 @@
 --  Random.Entropy.Initialize sets up a generator from the platform source.
 --  Wipe erases the state of every generator.
 --
+--  Copies: a generator does not notice that it was copied, by fork or by
+--  restoring a snapshot of a virtual machine or a saved state. Both
+--  copies then produce the same output. Reseed every generator after
+--  such an event, or take random numbers that must differ between copies
+--  from Random.Entropy directly.
+--
 --  Which generator: Random.Default unless there is a reason for another
 --  (see Random.Default).
 
