@@ -106,6 +106,20 @@ procedure Test_Stack_Scrub is
    pragma Machine_Attribute (Snapshot_A, "noipa");
    pragma Machine_Attribute (Snapshot_B, "noipa");
 
+   --  The aligned 8 bytes around Copy (I), most significant first, in hex
+   --  (to tell an address from data in a report).
+   function Word_Image (Copy : Byte_Array; I : Positive) return String is
+      Hex   : constant String := "0123456789abcdef";
+      First : constant Positive := I - (I - Copy'First) mod 8;
+      Image : String (1 .. 16);
+   begin
+      for K in 0 .. 7 loop
+         Image (2 * (7 - K) + 1) := Hex (Natural (Copy (First + K) / 16) + 1);
+         Image (2 * (7 - K) + 2) := Hex (Natural (Copy (First + K) mod 16) + 1);
+      end loop;
+      return Image;
+   end Word_Image;
+
    generic
       with procedure Operate;
    procedure Check_Scrub (Name : String; Canary : Boolean := False);
@@ -150,7 +164,9 @@ procedure Test_Stack_Scrub is
             if not Canary and then Differences <= 8 then
                Ada.Text_IO.Put_Line
                  ("  " & Name & ": byte" & Natural'Image (Area_Length - I + 1)
-                  & " below the caller differs:" & Copy_A (I)'Image & " /" & Copy_B (I)'Image);
+                  & " below the caller differs:" & Copy_A (I)'Image & " /" & Copy_B (I)'Image
+                  & "; 8-byte word: " & Word_Image (Copy_A.all, I)
+                  & " / " & Word_Image (Copy_B.all, I));
             end if;
          end if;
       end loop;
