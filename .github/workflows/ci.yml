@@ -25,9 +25,22 @@ jobs:
     outputs:
       code: ${{ steps.filter.outputs.code }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Every action of another repository is pinned to a full commit hash:
+      # a tag or branch (v7) can be moved to other code at any time, which
+      # would then run here unreviewed and could report false results.
+      - name: Actions pinned to commit hashes
+        run: |
+          if grep -rnE '^\s*(-\s+)?uses:' .github/workflows \
+             | grep -vE 'uses:\s+\./' \
+             | grep -vE '@[0-9a-f]{40}(\s|$)'; then
+            echo "::error::Pin these actions to a full commit hash (uses: owner/repo@<sha> # vX.Y.Z)"
+            exit 1
+          fi
+
       - id: filter
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         with:
           predicate-quantifier: every
           filters: |
@@ -42,9 +55,9 @@ jobs:
     if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             ~/.local/share/alire
@@ -73,9 +86,9 @@ jobs:
       matrix:
         arch: [portable, '32', '64', aesni]
     steps:
-      - uses: actions/checkout@v7
-      - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             ~/.local/share/alire
@@ -104,9 +117,9 @@ jobs:
       matrix:
         arch: [portable, '32', '64', aesni]
     steps:
-      - uses: actions/checkout@v7
-      - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             ~/.local/share/alire
@@ -133,9 +146,9 @@ jobs:
         # aesni is x86-64 only.
         arch: [portable, '32', '64']
     steps:
-      - uses: actions/checkout@v7
-      - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             ~/.local/share/alire
@@ -176,9 +189,9 @@ jobs:
     if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             ~/.local/share/alire
@@ -194,9 +207,9 @@ jobs:
     if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             ~/.local/share/alire
@@ -219,9 +232,9 @@ jobs:
       matrix:
         arch: [portable, '32', '64', aesni]
     steps:
-      - uses: actions/checkout@v7
-      - uses: alire-project/setup-alire@v6
-      - uses: actions/cache@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             ~/.local/share/alire
@@ -246,7 +259,7 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: coverage-${{ matrix.arch }}
