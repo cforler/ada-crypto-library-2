@@ -108,6 +108,8 @@ procedure Test_Stack_Scrub is
 
    --  The aligned 8 bytes around Copy (I), most significant first, in hex
    --  (to tell an address from data in a report).
+   function Word_Image (Copy : Byte_Array; I : Positive) return String;
+
    function Word_Image (Copy : Byte_Array; I : Positive) return String is
       Hex   : constant String := "0123456789abcdef";
       First : constant Positive := I - (I - Copy'First) mod 8;
