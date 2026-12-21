@@ -25,6 +25,10 @@ with SPARK and what has not. In particular:
   not guaranteed by the language; `ADACRYPT_STRUB=all` makes the
   compiler guarantee it (see docs/high-integrity.md, Zeroization).
   Copies the operating system makes (swap, core dumps) are not covered.
+- `Random.Entropy` applies the health tests of SP 800-90B to every
+  request, and `Self_Test.Run` checks all primitives against test
+  vectors; both detect faults, not weaknesses by design. The application
+  must call `Self_Test.Run` at start; the library does not.
 - Copies of a process by `fork` are detected on Linux: generators and
   AES-GCM encryption contexts set up before the fork refuse to work in
   the child until they are set up again (see the README, "Fork"). Not

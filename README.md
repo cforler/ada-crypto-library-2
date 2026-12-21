@@ -250,6 +250,39 @@ On light runtimes, `Random_Error` ends in the last-chance handler, which
 normally resets the device. Use `Get_Random (X, Success)` to handle the
 failure yourself.
 
+**Health tests.** `Random.Entropy` checks every request with the health
+tests of NIST SP 800-90B (`Adacrypt.Random.Health`): a source stuck at a
+value, or delivering far less entropy than claimed, makes the request
+fail like an unavailable source (`Success = False`, output all zeros, or
+`Random_Error`). The tests assume full entropy (8 bits per byte), as from
+`getrandom` or a conditioned hardware generator; a good source fails with
+probability 2**(-40) per byte. Feed a raw, unconditioned noise source
+through `CTR_DRBG` instead. They run in constant time.
+
+### Self-tests
+
+`Adacrypt.Self_Test.Run` checks the library once at start, before it
+uses keys: every primitive computes a test vector of its standard (FIPS
+197, the GCM specification, RFC 4493, NIST ACVP, the fast-key-erasure
+reference), AES-GCM and AES-CMAC must reject a changed tag, and 1024
+bytes from `Random.Entropy` must pass the health tests. This detects
+damaged code and faulty hardware before they produce wrong keys or accept
+forged messages, as FIPS 140-3 and certification of high-integrity
+systems expect. It takes about 0.2 ms (portable) or 0.03 ms (`aesni`) on
+a desktop CPU.
+
+```ada
+Result : Self_Test.Outcome;
+
+Self_Test.Run (Result);                        --  Passed, AES_Failed, ..., Entropy_Failed
+if Result /= Self_Test.Passed then
+   ...                                         --  do not use the library: stop or reset
+end if;
+```
+
+`Self_Test.Known_Answers` runs only the known-answer tests (no entropy
+needed), `Self_Test.Entropy_Source` only the entropy test.
+
 **Fork.** After `fork`, parent and child hold copies of every generator
 and every AES-GCM encryption context. The copies would produce the same
 random bytes, and encrypt with the same nonces under the same key, which

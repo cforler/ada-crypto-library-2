@@ -17,6 +17,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
+with Adacrypt.Self_Test;
 
 procedure Bench_Main is
 
@@ -175,6 +176,28 @@ procedure Bench_Main is
       Free (Out_64K);
    end Bench_Random;
 
+   --  Time of one run of the self-tests (not a throughput).
+   procedure Bench_Self_Test is
+      use type Adacrypt.Self_Test.Outcome;
+      Result : Self_Test.Outcome;
+      Best   : Duration := Duration'Last;
+   begin
+      for R in 1 .. 100 loop
+         declare
+            Start : constant Time := Clock;
+         begin
+            Self_Test.Run (Result);
+            Best := Duration'Min (Best, To_Duration (Clock - Start));
+         end;
+         if Result /= Self_Test.Passed then
+            Put_Line ("Self_Test.Run failed: " & Result'Image);
+            return;
+         end if;
+      end loop;
+      Put_Line ("Self_Test.Run" & [1 .. 21 => ' ']
+                & Integer'Image (Integer (Float (Best) * 1.0E6)) & " us");
+   end Bench_Self_Test;
+
 begin
    Bench_AES;
    Bench_GCM (64, "64 B");
@@ -183,4 +206,5 @@ begin
    Bench_CMAC (16, "16 B");
    Bench_CMAC (1_048_576, "1 MiB");
    Bench_Random;
+   Bench_Self_Test;
 end Bench_Main;

@@ -28,6 +28,7 @@ with Adacrypt.Constant_Time;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_768;
+with Adacrypt.Random.Health;
 
 procedure CT_Main is
 
@@ -240,6 +241,19 @@ procedure CT_Main is
       Constant_Time.Apply_Mask (A, Constant_Time.Equal_Mask (A, B));
    end Check_Compare;
 
+   --  The entropy health tests read secret samples; only the result is
+   --  public. Samples with runs and repeated values take the same path.
+   procedure Check_Health;
+   procedure Check_Health is
+      S    : Byte_Array (0 .. 1023) := [for I in 0 .. 1023 => Byte (I mod 251)];
+      Pass : Boolean;
+   begin
+      S (100 .. 110) := [others => 0];
+      Secret (S);
+      Pass := Random.Health.Passes (S);
+      Public_Flag (Pass);
+   end Check_Health;
+
    --  A deliberate branch on a secret: shows that the check works. Run
    --  with the argument "canary"; Valgrind must report it.
    procedure Canary is
@@ -266,4 +280,5 @@ begin
    Check_CMAC;
    Check_Random;
    Check_Compare;
+   Check_Health;
 end CT_Main;
