@@ -48,14 +48,23 @@ procedure Test_Stack_Scrub is
    --  The key of the current run.
    Key : constant Key_Access := new AES.Key_256;
 
-   procedure Select_Key (Variant : Boolean)
+   --  Which run (0 or 1) is under way. In memory, never in a register
+   --  across a call: a callee-saved register that held it would be saved
+   --  on the stack by the prologue of a test procedure inside the area,
+   --  and the two runs would differ there (seen on ARM64). For the same
+   --  reason both runs go through the same code and the same call sites
+   --  (return addresses are saved on the stack too).
+   Run : Natural := 0
+   with Volatile;
+
+   procedure Select_Key
    with No_Inline;
    pragma Machine_Attribute (Select_Key, "noipa");
    pragma Machine_Attribute (Select_Key, "zero_call_used_regs", "all");
 
-   procedure Select_Key (Variant : Boolean) is
+   procedure Select_Key is
    begin
-      Key.all := (if Variant then Key_B.all else Key_A.all);
+      Key.all := (if Run = 1 then Key_B.all else Key_A.all);
    end Select_Key;
 
    --  Bytes below the caller's frame that are cleared and compared.
@@ -77,10 +86,8 @@ procedure Test_Stack_Scrub is
       end loop;
    end Clear_Stack;
 
-   --  The copies of the two runs, allocated once, so that no pointer to
-   --  the copy of the current run is kept in a register that a call could
-   --  save on the stack. Snapshot always copies to Current; the caller
-   --  then moves it to Copy_A or Copy_B, heap to heap.
+   --  The copies of the two runs, allocated once. Snapshot always copies
+   --  to Current; Run_Once then moves it to Copy_A or Copy_B, heap to heap.
    Current : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
    Copy_A  : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
    Copy_B  : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
@@ -139,21 +146,31 @@ procedure Test_Stack_Scrub is
          Pad (Pad'Last) := Pad (Pad'First);
       end Deep_Operate;
 
-      Differences : Natural := 0;
-   begin
-      --  One loop with one call of each helper, so that both runs call
-      --  from the same places: return addresses saved on the stack are
-      --  then the same (ARM64 saves them inside the area).
-      for Run in 1 .. 2 loop
-         Select_Key (Run = 2);
+      --  One run: everything that depends on the run is read from Run.
+      procedure Run_Once
+      with No_Inline;
+      pragma Machine_Attribute (Run_Once, "noipa");
+
+      procedure Run_Once is
+      begin
+         Select_Key;
          Clear_Stack;
          Deep_Operate;
          Snapshot;
-         if Run = 1 then
+         if Run = 0 then
             Copy_A.all := Current.all;
          else
             Copy_B.all := Current.all;
          end if;
+      end Run_Once;
+
+      Differences : Natural := 0;
+   begin
+      Run := 0;
+      loop
+         Run_Once;
+         Run := Run + 1;
+         exit when Run = 2;
       end loop;
 
       for I in Copy_A'Range loop
