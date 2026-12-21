@@ -17,10 +17,14 @@ with SPARK and what has not. In particular:
 - "Constant-time" means that the source code contains no branches, memory
   accesses or divisions that depend on secret data. A compiler or CPU may
   still introduce timing differences.
-- Zeroization (`Wipe`) cannot erase copies the compiler made on its own,
-  for example in registers or spilled temporaries. The tests check that
-  wiped objects and the library's stack frames hold no stored secrets
-  (see docs/high-integrity.md, Zeroization).
+- `Wipe` erases the secrets in an object. Copies in the library's own
+  stack frames and in registers are cleared by every public operation
+  when it ends (8 KiB of stack, call-used registers), except by the
+  block primitives `AES.Encrypt_Block` and `Encrypt_Blocks`. The tests
+  check this in every variant and at every optimization level, but it is
+  not guaranteed by the language; `ADACRYPT_STRUB=all` makes the
+  compiler guarantee it (see docs/high-integrity.md, Zeroization).
+  Copies the operating system makes (swap, core dumps) are not covered.
 - Generators (`Random.Default`, `CTR_DRBG`) do not notice that they were
   copied by `fork` or by restoring a snapshot of a virtual machine; both
   copies then produce the same output. Reseed after such an event (see

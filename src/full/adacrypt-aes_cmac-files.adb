@@ -6,6 +6,8 @@ with Interfaces;
 with Adacrypt.Constant_Time;
 with Adacrypt.File_IO;         use Adacrypt.File_IO;
 
+with Adacrypt.Memory.Scrub_Stack;
+
 package body Adacrypt.AES_CMAC.Files
   with SPARK_Mode => Off
 is
@@ -99,6 +101,7 @@ is
             Remove (Temp);
             raise;
       end;
+      Memory.Scrub_Stack;
    end File_Generate;
 
    -----------------
@@ -136,6 +139,11 @@ is
       Result :=
         (if Constant_Time.Equal_Mask (Expected, Stored (5 .. 20)) = 16#FF#
          then Success else Authentication_Failed);
+      --  The tag of the file as it is now: a valid tag for what may be
+      --  forged content.
+      Expected := [others => 0];
+      pragma Inspection_Point (Expected);
+      Memory.Scrub_Stack;
    end File_Verify;
 
 end Adacrypt.AES_CMAC.Files;

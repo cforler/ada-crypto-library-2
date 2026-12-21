@@ -4,6 +4,7 @@
 with Interfaces;
 
 with Adacrypt.Constant_Time;
+with Adacrypt.Memory.Scrub_Stack;
 
 package body Adacrypt.AES_CMAC
   with SPARK_Mode
@@ -105,16 +106,19 @@ is
    procedure Initialize (Ctx : out Context; Key : AES.Key_128) is
    begin
       Set_Up (Ctx, Byte_Array (Key));
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize (Ctx : out Context; Key : AES.Key_192) is
    begin
       Set_Up (Ctx, Byte_Array (Key));
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize (Ctx : out Context; Key : AES.Key_256) is
    begin
       Set_Up (Ctx, Byte_Array (Key));
+      Memory.Scrub_Stack;
    end Initialize;
 
    ------------
@@ -230,6 +234,7 @@ is
       end if;
 
       Full_Tag (Ctx, Message, Auth_Tag);
+      Memory.Scrub_Stack;
    end Generate;
 
    ------------
@@ -275,7 +280,13 @@ is
      (Ctx      : Context;
       Message  : Byte_Array;
       Auth_Tag : Tag) return Boolean
-   is (Verify_Mask (Ctx, Message, Auth_Tag) = 16#FF#);
+   is
+      Valid : Boolean;
+   begin
+      Valid := Verify_Mask (Ctx, Message, Auth_Tag) = 16#FF#;
+      Memory.Scrub_Stack;
+      return Valid;
+   end Verify;
 
    --  The length check repeats the precondition for builds that do not
    --  check it: an empty tag would otherwise compare equal to anything.
@@ -284,13 +295,16 @@ is
       Message  : Byte_Array;
       Auth_Tag : Byte_Array) return Boolean
    is
+      Valid : Boolean;
    begin
       --  A separate statement, not "and then": at -O0 the short circuit
       --  becomes a branch on the comparison of secrets.
       if Auth_Tag'Length not in Min_Truncated_Length .. Tag_Length then
          return False;
       end if;
-      return Verify_Mask (Ctx, Message, Auth_Tag) = 16#FF#;
+      Valid := Verify_Mask (Ctx, Message, Auth_Tag) = 16#FF#;
+      Memory.Scrub_Stack;
+      return Valid;
    end Verify_Truncated;
 
    -----------
@@ -329,6 +343,7 @@ is
       Erase (St);
       pragma Warnings (GNATprove, On, "statement has no effect");
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      Memory.Scrub_Stack;
    end Update;
 
    ------------
@@ -367,6 +382,7 @@ is
          raise Program_Error with "AES_CMAC.Finish: no message started";
       end if;
       Finish_Any (Ctx, Auth_Tag);
+      Memory.Scrub_Stack;
    end Finish;
 
    -------------------
@@ -417,6 +433,7 @@ is
          raise Program_Error with "AES_CMAC.Finish_Verify: no message started";
       end if;
       Finish_Verify_Any (Ctx, Auth_Tag, Valid);
+      Memory.Scrub_Stack;
    end Finish_Verify;
 
    procedure Finish_Verify_Truncated
@@ -440,6 +457,7 @@ is
          pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
          Valid := False;
       end if;
+      Memory.Scrub_Stack;
    end Finish_Verify_Truncated;
 
    ----------

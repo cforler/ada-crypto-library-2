@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt.AES_Core;
+with Adacrypt.Memory.Scrub_Stack;
 with Adacrypt.AES_Core.Rounds;
 
 package body Adacrypt.AES
@@ -56,16 +57,19 @@ is
    procedure Initialize (Schedule : out Key_Schedule; Key : Key_128) is
    begin
       Expand_Key (Schedule, Byte_Array (Key));
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize (Schedule : out Key_Schedule; Key : Key_192) is
    begin
       Expand_Key (Schedule, Byte_Array (Key));
+      Memory.Scrub_Stack;
    end Initialize;
 
    procedure Initialize (Schedule : out Key_Schedule; Key : Key_256) is
    begin
       Expand_Key (Schedule, Byte_Array (Key));
+      Memory.Scrub_Stack;
    end Initialize;
 
    ------------

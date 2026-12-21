@@ -1,6 +1,8 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
+with Adacrypt.Memory.Scrub_Stack;
+
 package body Adacrypt.Random.CTR_DRBG
   with SPARK_Mode
 is
@@ -245,6 +247,7 @@ is
       Seed := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (Seed);
+      Memory.Scrub_Stack;
    end Initialize;
 
    ------------
@@ -279,6 +282,7 @@ is
       Seed := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (Seed);
+      Memory.Scrub_Stack;
    end Reseed;
 
    --------------
@@ -344,6 +348,7 @@ is
       Stream := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (Add, Stream);
+      Memory.Scrub_Stack;
    end Generate;
 
    ----------------
@@ -375,6 +380,7 @@ is
       if not Success then
          X := [others => 0];
       end if;
+      Memory.Scrub_Stack;
    end Get_Random;
 
    procedure Get_Random (Generator : in out State; X : out AES.Key_128; Success : out Boolean) is

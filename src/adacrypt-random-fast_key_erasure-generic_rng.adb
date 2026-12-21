@@ -1,6 +1,8 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
+with Adacrypt.Memory.Scrub_Stack;
+
 package body Adacrypt.Random.Fast_Key_Erasure.Generic_RNG
   with SPARK_Mode
 is
@@ -59,6 +61,7 @@ is
       Gen.Buffer   := [others => 0];
       Gen.Position := Buffer_Length;
       Gen.Initialized   := True;
+      Memory.Scrub_Stack;
    end Initialize;
 
    ------------
@@ -92,6 +95,7 @@ is
       Blk      := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (Next_Key, Blk);
+      Memory.Scrub_Stack;
    end Reseed;
 
    ----------------
@@ -120,6 +124,7 @@ is
       end loop;
 
       Success := True;
+      Memory.Scrub_Stack;
    end Get_Random;
 
    procedure Get_Random (Gen : in out Generator; X : out AES.Key_128; Success : out Boolean) is
