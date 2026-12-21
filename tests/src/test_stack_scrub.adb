@@ -20,6 +20,8 @@
 --  leaves both copies equal. A canary that leaves a key-dependent array
 --  on the stack must show differences first.
 
+with Ada.Text_IO;
+
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
@@ -130,6 +132,12 @@ procedure Test_Stack_Scrub is
       for I in Copy_A'Range loop
          if Copy_A (I) /= Copy_B (I) then
             Differences := Differences + 1;
+            --  Where, to find the frame it belongs to (the first few).
+            if not Canary and then Differences <= 8 then
+               Ada.Text_IO.Put_Line
+                 ("  " & Name & ": byte" & Natural'Image (Area_Length - I + 1)
+                  & " below the caller differs:" & Copy_A (I)'Image & " /" & Copy_B (I)'Image);
+            end if;
          end if;
       end loop;
 
