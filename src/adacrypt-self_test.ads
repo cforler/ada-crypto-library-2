@@ -1,0 +1,58 @@
+--  Ada Crypto Library 2.0
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  Self-tests, to run once when a program starts and before it uses keys
+--  (as FIPS 140-3 and ISO/IEC 19790 require of cryptographic modules, and
+--  as certification of high-integrity systems often expects):
+--
+--    Known_Answers: every primitive computes a test vector of its standard
+--    (FIPS 197, the GCM specification, RFC 4493, NIST ACVP) and must give
+--    the published answer; AES-GCM must also reject a changed tag. This
+--    detects damaged code and faulty hardware (a defective AES unit, a
+--    broken multiplier) before they produce wrong keys or accept forged
+--    messages.
+--
+--    Entropy_Source: draws 1024 bytes from Random.Entropy and applies the
+--    health tests of Random.Health to them (SP 800-90B start-up tests).
+--
+--    Run: both.
+--
+--  On failure, do not use the library: stop, or reset the device. The
+--  tests take well under a millisecond on a desktop CPU and a few
+--  milliseconds on a microcontroller.
+--
+--    Adacrypt.Self_Test.Run (Result);
+--    if Result /= Adacrypt.Self_Test.Passed then
+--       ...  --  stop
+--    end if;
+
+with Adacrypt.Fork;
+with Adacrypt.Random.Entropy;
+
+package Adacrypt.Self_Test
+  with SPARK_Mode
+is
+
+   type Outcome is
+     (Passed,
+      AES_Failed,         --  FIPS 197, AES-128, AES-192, AES-256
+      GCM_Failed,         --  AES-GCM, encryption, decryption, tag check
+      CMAC_Failed,        --  RFC 4493
+      CTR_DRBG_Failed,    --  NIST ACVP
+      Generator_Failed,   --  fast-key-erasure generator
+      Entropy_Failed);    --  entropy source unavailable or failed its health tests
+
+   procedure Known_Answers (Result : out Outcome)
+   with
+     Global => (Input => Fork.State),
+     Post   => Result in Passed .. Generator_Failed;
+
+   procedure Entropy_Source (Result : out Outcome)
+   with
+     Global => (Input => Random.Entropy.Source),
+     Post   => Result in Passed | Entropy_Failed;
+
+   procedure Run (Result : out Outcome)
+   with Global => (Input => (Fork.State, Random.Entropy.Source));
+
+end Adacrypt.Self_Test;

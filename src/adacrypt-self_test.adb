@@ -1,0 +1,308 @@
+--  Ada Crypto Library 2.0
+--  SPDX-License-Identifier: Apache-2.0
+
+with Adacrypt.AES;
+with Adacrypt.AES_CMAC;
+with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.Memory;
+with Adacrypt.Random.CTR_DRBG;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
+with Adacrypt.Random.Health;
+
+--  The known-answer tests work on published test vectors only, so their
+--  keys and outputs are not wiped. The samples of the entropy test are.
+
+package body Adacrypt.Self_Test
+  with SPARK_Mode
+is
+
+   use type Random.CTR_DRBG.Status;
+   use type Byte;
+
+   --  FIPS 197, appendix C: the same plaintext under three keys.
+   AES_Plaintext : constant AES.Block :=
+     [16#00#, 16#11#, 16#22#, 16#33#, 16#44#, 16#55#, 16#66#, 16#77#,
+      16#88#, 16#99#, 16#AA#, 16#BB#, 16#CC#, 16#DD#, 16#EE#, 16#FF#];
+   AES_128_Expected : constant AES.Block :=
+     [16#69#, 16#C4#, 16#E0#, 16#D8#, 16#6A#, 16#7B#, 16#04#, 16#30#,
+      16#D8#, 16#CD#, 16#B7#, 16#80#, 16#70#, 16#B4#, 16#C5#, 16#5A#];
+   AES_192_Expected : constant AES.Block :=
+     [16#DD#, 16#A9#, 16#7C#, 16#A4#, 16#86#, 16#4C#, 16#DF#, 16#E0#,
+      16#6E#, 16#AF#, 16#70#, 16#A0#, 16#EC#, 16#0D#, 16#71#, 16#91#];
+   AES_256_Expected : constant AES.Block :=
+     [16#8E#, 16#A2#, 16#B7#, 16#CA#, 16#51#, 16#67#, 16#45#, 16#BF#,
+      16#EA#, 16#FC#, 16#49#, 16#90#, 16#4B#, 16#49#, 16#60#, 16#89#];
+
+   --  The GCM specification (McGrew, Viega), test case 2: zero key, zero
+   --  nonce, one zero block.
+   GCM_Ciphertext : constant Byte_Array (0 .. 15) :=
+     [16#03#, 16#88#, 16#DA#, 16#CE#, 16#60#, 16#B6#, 16#A3#, 16#92#,
+      16#F3#, 16#28#, 16#C2#, 16#B9#, 16#71#, 16#B2#, 16#FE#, 16#78#];
+   GCM_Tag : constant AES_GCM.Tag :=
+     [16#AB#, 16#6E#, 16#47#, 16#D4#, 16#2C#, 16#EC#, 16#13#, 16#BD#,
+      16#F5#, 16#3A#, 16#67#, 16#B2#, 16#12#, 16#57#, 16#BD#, 16#DF#];
+
+   --  RFC 4493, example 2: one block.
+   CMAC_Key : constant AES.Key_128 :=
+     [16#2B#, 16#7E#, 16#15#, 16#16#, 16#28#, 16#AE#, 16#D2#, 16#A6#,
+      16#AB#, 16#F7#, 16#15#, 16#88#, 16#09#, 16#CF#, 16#4F#, 16#3C#];
+   CMAC_Message : constant Byte_Array (0 .. 15) :=
+     [16#6B#, 16#C1#, 16#BE#, 16#E2#, 16#2E#, 16#40#, 16#9F#, 16#96#,
+      16#E9#, 16#3D#, 16#7E#, 16#11#, 16#73#, 16#93#, 16#17#, 16#2A#];
+   CMAC_Expected : constant AES_CMAC.Tag :=
+     [16#07#, 16#0A#, 16#16#, 16#B4#, 16#6B#, 16#4D#, 16#41#, 16#44#,
+      16#F7#, 16#9B#, 16#DD#, 16#9D#, 16#D0#, 16#4A#, 16#28#, 16#7C#];
+
+   --  NIST ACVP, CTR_DRBG AES-256 with derivation function, test case 151:
+   --  Instantiate, Reseed, Generate, Generate; the output of the second
+   --  Generate (512 bytes) starts with DRBG_Expected.
+   DRBG_Entropy : constant Byte_Array (0 .. 47) :=
+     [16#14#, 16#1A#, 16#43#, 16#7D#, 16#AE#, 16#61#, 16#ED#, 16#F0#, 16#AD#, 16#6C#, 16#FC#,
+      16#79#, 16#F4#, 16#2F#, 16#CA#, 16#1C#, 16#B4#, 16#81#, 16#D2#, 16#72#, 16#8E#, 16#D5#,
+      16#3B#, 16#29#, 16#72#, 16#CB#, 16#38#, 16#34#, 16#91#, 16#CF#, 16#04#, 16#13#, 16#CA#,
+      16#48#, 16#8B#, 16#14#, 16#DC#, 16#E0#, 16#40#, 16#8E#, 16#78#, 16#D7#, 16#DC#, 16#CE#,
+      16#B3#, 16#35#, 16#5C#, 16#75#];
+   DRBG_Nonce : constant Byte_Array (0 .. 47) :=
+     [16#A7#, 16#A6#, 16#D9#, 16#72#, 16#B6#, 16#63#, 16#F2#, 16#DE#, 16#40#, 16#5B#, 16#D8#,
+      16#6E#, 16#04#, 16#59#, 16#C1#, 16#20#, 16#E6#, 16#F5#, 16#1D#, 16#D7#, 16#46#, 16#A1#,
+      16#22#, 16#98#, 16#16#, 16#50#, 16#53#, 16#5B#, 16#49#, 16#BF#, 16#2B#, 16#BF#, 16#BC#,
+      16#05#, 16#48#, 16#07#, 16#92#, 16#89#, 16#C2#, 16#90#, 16#3D#, 16#EB#, 16#DC#, 16#59#,
+      16#A8#, 16#63#, 16#6E#, 16#34#];
+   DRBG_Personalization : constant Byte_Array (0 .. 47) :=
+     [16#39#, 16#05#, 16#23#, 16#C8#, 16#21#, 16#E6#, 16#78#, 16#08#, 16#4F#, 16#62#, 16#A3#,
+      16#2E#, 16#32#, 16#5E#, 16#FA#, 16#7B#, 16#BF#, 16#A3#, 16#99#, 16#F0#, 16#68#, 16#6A#,
+      16#7F#, 16#D0#, 16#E6#, 16#4D#, 16#01#, 16#EF#, 16#45#, 16#71#, 16#A3#, 16#CD#, 16#73#,
+      16#65#, 16#A5#, 16#3A#, 16#37#, 16#10#, 16#4C#, 16#1D#, 16#E0#, 16#B8#, 16#D1#, 16#83#,
+      16#51#, 16#EF#, 16#A4#, 16#E8#];
+   DRBG_Reseed_Entropy : constant Byte_Array (0 .. 47) :=
+     [16#29#, 16#B3#, 16#A8#, 16#F6#, 16#EF#, 16#D2#, 16#9E#, 16#46#, 16#27#, 16#D5#, 16#3A#,
+      16#43#, 16#8F#, 16#BA#, 16#42#, 16#21#, 16#3E#, 16#DF#, 16#16#, 16#34#, 16#A2#, 16#05#,
+      16#7E#, 16#62#, 16#94#, 16#9C#, 16#B2#, 16#B8#, 16#8B#, 16#FB#, 16#15#, 16#76#, 16#2C#,
+      16#B3#, 16#C2#, 16#F2#, 16#94#, 16#83#, 16#5B#, 16#BC#, 16#CF#, 16#74#, 16#87#, 16#9B#,
+      16#7D#, 16#4C#, 16#CF#, 16#ED#];
+   DRBG_Reseed_Additional : constant Byte_Array (0 .. 47) :=
+     [16#74#, 16#A5#, 16#B8#, 16#1F#, 16#8A#, 16#5C#, 16#7F#, 16#05#, 16#97#, 16#D1#, 16#CE#,
+      16#F0#, 16#31#, 16#8E#, 16#DC#, 16#CA#, 16#B9#, 16#9D#, 16#AD#, 16#DF#, 16#1A#, 16#45#,
+      16#D3#, 16#3F#, 16#3B#, 16#E9#, 16#24#, 16#07#, 16#AF#, 16#72#, 16#44#, 16#7C#, 16#A5#,
+      16#9A#, 16#D1#, 16#81#, 16#1C#, 16#1B#, 16#B8#, 16#32#, 16#3B#, 16#3D#, 16#8A#, 16#6C#,
+      16#10#, 16#26#, 16#03#, 16#14#];
+   DRBG_Additional_1 : constant Byte_Array (0 .. 47) :=
+     [16#E2#, 16#51#, 16#38#, 16#FD#, 16#05#, 16#17#, 16#9E#, 16#BA#, 16#C7#, 16#83#, 16#EC#,
+      16#3B#, 16#B1#, 16#17#, 16#D0#, 16#2E#, 16#86#, 16#1B#, 16#5E#, 16#C7#, 16#88#, 16#AA#,
+      16#DB#, 16#72#, 16#AE#, 16#B4#, 16#69#, 16#43#, 16#A5#, 16#51#, 16#61#, 16#1A#, 16#84#,
+      16#5C#, 16#22#, 16#45#, 16#99#, 16#D0#, 16#EB#, 16#19#, 16#F0#, 16#22#, 16#03#, 16#35#,
+      16#B1#, 16#72#, 16#2D#, 16#03#];
+   DRBG_Additional_2 : constant Byte_Array (0 .. 47) :=
+     [16#20#, 16#6E#, 16#29#, 16#AD#, 16#77#, 16#38#, 16#7D#, 16#9F#, 16#2E#, 16#20#, 16#5D#,
+      16#EF#, 16#EF#, 16#65#, 16#C7#, 16#8A#, 16#3A#, 16#B0#, 16#AF#, 16#51#, 16#A5#, 16#EB#,
+      16#8A#, 16#DE#, 16#2E#, 16#49#, 16#AA#, 16#0B#, 16#74#, 16#6A#, 16#49#, 16#CF#, 16#BB#,
+      16#28#, 16#99#, 16#59#, 16#5A#, 16#3E#, 16#C4#, 16#79#, 16#99#, 16#30#, 16#FF#, 16#66#,
+      16#BE#, 16#6F#, 16#D7#, 16#22#];
+   DRBG_Output_Length : constant := 512;
+   DRBG_Expected : constant Byte_Array (0 .. 31) :=
+     [16#EA#, 16#EE#, 16#3A#, 16#50#, 16#D1#, 16#A8#, 16#C4#, 16#7A#, 16#E1#, 16#8C#, 16#E9#,
+      16#8D#, 16#2E#, 16#09#, 16#A2#, 16#C0#, 16#72#, 16#FB#, 16#DD#, 16#A2#, 16#E2#, 16#12#,
+      16#74#, 16#3F#, 16#AB#, 16#27#, 16#23#, 16#3E#, 16#93#, 16#84#, 16#A1#, 16#71#];
+   --  Fast-key-erasure generator (RNG_256), seed 00 01 .. 1F: the first 32
+   --  bytes (tools/ref_fast_key_erasure.py, an independent implementation).
+   FKE_Expected : constant Byte_Array (0 .. 31) :=
+     [16#0E#, 16#BC#, 16#B5#, 16#DE#, 16#B5#, 16#2C#, 16#83#, 16#BD#, 16#08#, 16#A8#, 16#A9#,
+      16#35#, 16#18#, 16#2C#, 16#91#, 16#99#, 16#D2#, 16#43#, 16#56#, 16#53#, 16#28#, 16#81#,
+      16#60#, 16#2F#, 16#80#, 16#9E#, 16#B3#, 16#83#, 16#C5#, 16#FF#, 16#5D#, 16#56#];
+
+   --  Procedures, not functions: the AES key setup of some variants is not
+   --  proved to terminate, which functions must be.
+   procedure AES_Passes (Ok : out Boolean);
+   procedure GCM_Passes (Ok : out Boolean);
+   procedure CMAC_Passes (Ok : out Boolean);
+   procedure DRBG_Passes (Ok : out Boolean)
+   with Global => (Input => Fork.State);
+   procedure Generator_Passes (Ok : out Boolean)
+   with Global => (Input => Fork.State);
+
+   ----------------
+   -- AES_Passes --
+   ----------------
+
+   procedure AES_Passes (Ok : out Boolean) is
+      S      : AES.Key_Schedule;
+      Out_1  : AES.Block;
+      Out_2  : AES.Block;
+      Out_3  : AES.Block;
+      Key_128 : constant AES.Key_128 := [for I in 0 .. 15 => Byte (I)];
+      Key_192 : constant AES.Key_192 := [for I in 0 .. 23 => Byte (I)];
+      Key_256 : constant AES.Key_256 := [for I in 0 .. 31 => Byte (I)];
+   begin
+      AES.Initialize (S, Key_128);
+      AES.Encrypt_Block (S, AES_Plaintext, Out_1);
+      AES.Initialize (S, Key_192);
+      AES.Encrypt_Block (S, AES_Plaintext, Out_2);
+      AES.Initialize (S, Key_256);
+      AES.Encrypt_Block (S, AES_Plaintext, Out_3);
+      Ok := Out_1 = AES_128_Expected
+        and Out_2 = AES_192_Expected
+        and Out_3 = AES_256_Expected;
+   end AES_Passes;
+
+   ----------------
+   -- GCM_Passes --
+   ----------------
+
+   procedure GCM_Passes (Ok : out Boolean) is
+      Ctx     : AES_GCM.Explicit_Nonce.Context;
+      Zero    : constant Byte_Array (0 .. 15) := [others => 0];
+      C       : Byte_Array (0 .. 15);
+      T       : AES_GCM.Tag;
+      M       : Byte_Array (0 .. 15);
+      Changed : AES_GCM.Tag := GCM_Tag;
+      Opened  : Boolean;
+      Forged  : Boolean;
+   begin
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "only the success of the decryptions is checked");
+      AES_GCM.Explicit_Nonce.Initialize (Ctx, AES.Key_128'[others => 0]);
+      AES_GCM.Explicit_Nonce.Encrypt (Ctx, [others => 0], No_Bytes, Zero, C, T);
+      AES_GCM.Explicit_Nonce.Decrypt
+        (Ctx, [others => 0], No_Bytes, GCM_Ciphertext, GCM_Tag, M, Opened);
+      Changed (0) := Changed (0) xor 1;
+      AES_GCM.Explicit_Nonce.Decrypt
+        (Ctx, [others => 0], No_Bytes, GCM_Ciphertext, Changed, M, Forged);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      Ok := C = GCM_Ciphertext and T = GCM_Tag and Opened and not Forged
+        and M = Zero;
+   end GCM_Passes;
+
+   -----------------
+   -- CMAC_Passes --
+   -----------------
+
+   --  Verify computes the tag and compares it in constant time; a changed
+   --  tag must be rejected.
+   procedure CMAC_Passes (Ok : out Boolean) is
+      Ctx     : AES_CMAC.Context;
+      Changed : AES_CMAC.Tag := CMAC_Expected;
+   begin
+      AES_CMAC.Initialize (Ctx, CMAC_Key);
+      Changed (15) := Changed (15) xor 16#80#;
+      Ok := AES_CMAC.Verify (Ctx, CMAC_Message, CMAC_Expected)
+        and not AES_CMAC.Verify (Ctx, CMAC_Message, Changed);
+   end CMAC_Passes;
+
+   -----------------
+   -- DRBG_Passes --
+   -----------------
+
+   procedure DRBG_Passes (Ok : out Boolean) is
+      Gen    : Random.CTR_DRBG.State;
+      Output : Byte_Array (0 .. DRBG_Output_Length - 1);
+      R1, R2 : Random.CTR_DRBG.Status;
+   begin
+      Random.CTR_DRBG.Initialize (Gen, DRBG_Entropy, DRBG_Nonce, DRBG_Personalization);
+      Random.CTR_DRBG.Reseed (Gen, DRBG_Reseed_Entropy, DRBG_Reseed_Additional);
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "the test vector checks the second output only, "
+                                 & "and the generator is not used afterwards");
+      Random.CTR_DRBG.Generate (Gen, Output, R1, DRBG_Additional_1);
+      Random.CTR_DRBG.Generate (Gen, Output, R2, DRBG_Additional_2);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      Ok := R1 = Random.CTR_DRBG.Success and R2 = Random.CTR_DRBG.Success
+        and Output (DRBG_Expected'Range) = DRBG_Expected;
+   end DRBG_Passes;
+
+   ----------------------
+   -- Generator_Passes --
+   ----------------------
+
+   procedure Generator_Passes (Ok : out Boolean) is
+      Gen    : Random.Fast_Key_Erasure.RNG_256.Generator;
+      Output : Byte_Array (FKE_Expected'Range);
+      Got    : Boolean;
+   begin
+      Random.Fast_Key_Erasure.RNG_256.Initialize (Gen, [for I in 0 .. 31 => Byte (I)]);
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "the generator is not used afterwards");
+      Random.Fast_Key_Erasure.RNG_256.Get_Random (Gen, Output, Got);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      Ok := Got and Output = FKE_Expected;
+   end Generator_Passes;
+
+   -------------------
+   -- Known_Answers --
+   -------------------
+
+   procedure Known_Answers (Result : out Outcome) is
+      Ok : Boolean;
+   begin
+      pragma Annotate
+        (Xcov, Exempt_On, "Failure is reached only with faulty code or hardware; "
+                          & "checked by changing each expected value in turn");
+      Result := Passed;
+      AES_Passes (Ok);
+      if not Ok then
+         Result := AES_Failed;
+      end if;
+      if Result = Passed then
+         GCM_Passes (Ok);
+         if not Ok then
+            Result := GCM_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         CMAC_Passes (Ok);
+         if not Ok then
+            Result := CMAC_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         DRBG_Passes (Ok);
+         if not Ok then
+            Result := CTR_DRBG_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         Generator_Passes (Ok);
+         if not Ok then
+            Result := Generator_Failed;
+         end if;
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+   end Known_Answers;
+
+   --------------------
+   -- Entropy_Source --
+   --------------------
+
+   procedure Entropy_Source (Result : out Outcome) is
+      Samples : Byte_Array (0 .. 2 * Random.Health.Window - 1);
+      Ok      : Boolean;
+   begin
+      Random.Entropy.Get_Random (Samples, Ok);
+      pragma Annotate
+        (Xcov, Exempt_On, "Only reached if the platform entropy source breaks down");
+      Result := (if Ok and then Random.Health.Passes (Samples) then Passed else Entropy_Failed);
+      pragma Annotate (Xcov, Exempt_Off);
+      pragma Warnings (GNATprove, Off, "statement has no effect", Reason => "zeroization");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization");
+      Memory.Wipe (Samples);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      pragma Warnings (GNATprove, On, "statement has no effect");
+   end Entropy_Source;
+
+   ---------
+   -- Run --
+   ---------
+
+   procedure Run (Result : out Outcome) is
+   begin
+      Known_Answers (Result);
+      pragma Annotate
+        (Xcov, Exempt_On, "Failure is reached only with faulty code or hardware; "
+                          & "checked by changing each expected value in turn");
+      if Result = Passed then
+         Entropy_Source (Result);
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+   end Run;
+
+end Adacrypt.Self_Test;

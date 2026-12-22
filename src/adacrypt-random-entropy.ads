@@ -12,6 +12,11 @@
 --  reads the hardware random number generator; everything here is built
 --  on it.
 --
+--  Every request is checked with the health tests of SP 800-90B
+--  (Random.Health): a source that has broken down makes the request fail
+--  like an unavailable one. The source must deliver full entropy (8 bits
+--  per byte); Adacrypt.Self_Test.Entropy_Source is the start-up test.
+--
 --  Initialize sets up a generator with a seed from this source; the seed
 --  never leaves this package:
 --

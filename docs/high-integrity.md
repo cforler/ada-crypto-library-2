@@ -58,7 +58,7 @@ The core never handles exceptions. It raises them in exactly these places:
 |----------------------------------------------------------|-----------------|-----------------------------------------------|
 | `Encrypt` of `AES_GCM` and `Generic_Context` without `Can_Encrypt` | `Program_Error` | no, for callers that satisfy the precondition |
 | `Decrypt` and `Explicit_Nonce` on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
-| `Get_Random (X)` of every random source                  | `Random_Error`  | yes: no entropy, or generator not seeded      |
+| `Get_Random (X)` of every random source                  | `Random_Error`  | yes: no entropy, source failed its health tests, or generator not seeded |
 | `Nonce_Counters.Persistent.Next`                         | `Nonce_Storage_Error` | yes: the application's `Write_State` failed |
 
 The `Program_Error` checks are defensive: against nonce reuse and use of
@@ -140,6 +140,55 @@ certified targets, the switches may be part of the qualified compiler
 configuration; set `ADACRYPT_HARDENING=none` if they are not, and nothing
 else changes. Light and embedded runtimes (`ADACRYPT_RANDOM=none`) get
 none of them.
+
+## Self-tests and entropy health tests
+
+`Adacrypt.Self_Test` provides the start-up tests that ISO/IEC 19790 and
+FIPS 140-3 require of a cryptographic module and that safety cases
+commonly ask for (detection of random hardware faults before use):
+
+- `Known_Answers`: AES-128/192/256 (FIPS 197, appendix C), AES-GCM
+  encryption and decryption plus rejection of a changed tag (GCM
+  specification, test case 2), AES-CMAC with a correct and a changed tag
+  (RFC 4493, example 2), CTR_DRBG with reseed and additional input (NIST
+  ACVP, test case 151), the fast-key-erasure generator (first 32 bytes
+  for seed 00..1F, from `tools/ref_fast_key_erasure.py`). No entropy is
+  needed, so it runs on bare metal before the hardware generator is set
+  up.
+- `Entropy_Source`: 1024 bytes from `Random.Entropy` must pass the
+  SP 800-90B health tests (start-up test, two windows of the adaptive
+  proportion test).
+
+The library does not run them by itself (its packages are `Pure` or
+`Preelaborate`, without elaboration code); the application calls
+`Self_Test.Run` once at start and stops on any result but `Passed`. The
+failure paths are reached only with faulty code or hardware; they are
+exempted from coverage, and their effect was checked by changing each
+expected value in turn (every change makes `Known_Answers` fail).
+
+`Adacrypt.Random.Health` implements the repetition count test (cutoff 6)
+and the adaptive proportion test (window 512, cutoff 20) of SP 800-90B,
+section 4.4, for a claimed entropy of 8 bits per byte and a false alarm
+probability of 2**(-40) per test, far below the 2**(-20) the standard
+allows. A source with 4 bits per byte fails 99.6 % of the windows of the
+proportion test. `Random.Entropy` applies them to every request; on
+failure the output is zeroed and the request fails. Limits:
+
+- The tests see each request separately: a run across two requests is
+  not counted, and the proportion test needs requests of at least 512
+  bytes (seeding requests of 32 to 48 bytes get the repetition count
+  test only). The start-up test covers both.
+- They detect a source that breaks down, not a source that is weak by
+  design or manipulated: a source with low entropy that looks uniform
+  passes. The claimed entropy must come from the source's own
+  documentation or a validation of it.
+- With `ADACRYPT_RANDOM=none`, the platform code of the device is tested
+  the same way; a raw noise source must be conditioned before (for
+  example by its hardware, or by feeding it to `CTR_DRBG`).
+
+The tests run in constant time (masks instead of branches); only the
+result is public (`make ct-check` checks this). The tests compare them
+with a plain implementation of the standard on inputs from weak sources.
 
 ## Fork detection and SPARK contracts
 
@@ -314,6 +363,8 @@ reach:
 |---|---|---|
 | `Random.Entropy.Platform` (Linux) | failure or interruption of `getrandom` | only without a kernel entropy pool, under a seccomp filter or with a signal during the call |
 | `Random.Entropy` | `Random_Error` and the uninitialized generator when the platform source fails | follows from the line above |
+| `Random.Entropy` | output that fails the health tests | only if the platform source breaks down |
+| `Self_Test` | every result but `Passed` | only with faulty code or hardware; checked by changing each expected value in turn |
 | `AES_GCM` | the `No_Source` case of `Next_Nonce` | excluded by the precondition and by the check in `Encrypt` |
 | `Nonce_Counters` | `First_Count > Length` in `Remaining` | never set by `Initialize` or `Decode`; kept because the type does not express it |
 | `AES_GCM.Files` | a short read | only if another process shortens the file while it is read |
