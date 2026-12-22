@@ -104,7 +104,7 @@ hard to misuse.
 | F2 | Truncation, reordering, duplication and splicing of segments from other files are detected. | auto: file tests |
 | F3 | Errors do not reveal more than intended: distinguishing "invalid format" from "authentication failed" is fine only for data that is public anyway (the header); no message-dependent error detail. | review |
 | F4 | Time of check to time of use: a file is not verified and then used from disk again; partial output is never left under the final name. | design (`.part` + rename); documented for users |
-| F5 | Domain separation: one key for one purpose; different uses of one primitive cannot be confused (associated data includes the context). Separate keys can be derived from one master key (SP 800-108). | design; review; key derivation planned |
+| F5 | Domain separation: one key for one purpose; different uses of one primitive cannot be confused (associated data includes the context). Separate keys are derived from one master key with `AES_CMAC.KDF` (SP 800-108r1, counter mode; Label and Context part of the derivation, output length too). | design; review; auto: `Test_KDF_CMAC` (NIST ACVP, independent implementation) |
 | F6 | A ciphertext can be decrypted under one key only (key commitment): AES-GCM is not committing, which allows partitioning-oracle attacks where the key is one of many (passwords). | open: documented as a limitation of AES-GCM |
 
 ## B: Build, platform, variants
@@ -170,3 +170,4 @@ item above if none fits.
 | B6 | The library was compiled without the hardening distributions apply (stack canaries, stack-clash probes, CET or PAC/BTI); programs using it could not enable control-flow integrity fully. | comparison with BoringSSL and similar libraries | #48 |
 | R6 | `Random.Entropy` passed on whatever the platform source delivered: a stuck or degraded source (above all a hardware generator) went unnoticed and produced predictable keys. | comparison with BoringSSL and similar libraries | #49 |
 | B7 | Nothing checked at start that the primitives compute correctly: damaged code or a faulty AES unit would have produced wrong keys or accepted forged tags unnoticed. | comparison with BoringSSL and similar libraries | #49 |
+| F5 | No key derivation: applications that needed several keys either reused one key for several purposes or wrote their own derivation. | comparison with BoringSSL and similar libraries | #50 |
