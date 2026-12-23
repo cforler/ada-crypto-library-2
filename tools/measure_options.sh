@@ -12,21 +12,22 @@ arch=${1:-portable}
 alr="alr -n"
 out=$(mktemp -d)
 
-# label|scenario variables
-configs="full profile, defaults|
-ADACRYPT_STACK_SCRUB=off|-XADACRYPT_STACK_SCRUB=off
-ADACRYPT_STRUB=all|-XADACRYPT_STRUB=all
-ADACRYPT_HARDENING=none|-XADACRYPT_HARDENING=none
-high_integrity profile, defaults|-XADACRYPT_PROFILE=high_integrity"
+# label|scenario variables|library directory (lib/<target>/<arch>-...)
+configs="full profile, defaults||linux-full-release
+ADACRYPT_STACK_SCRUB=off|-XADACRYPT_STACK_SCRUB=off|linux-full-release-noscrub
+ADACRYPT_STRUB=all|-XADACRYPT_STRUB=all|linux-full-release-strub
+ADACRYPT_HARDENING=none|-XADACRYPT_HARDENING=none|linux-full-release
+ADACRYPT_FAULT=detect|-XADACRYPT_FAULT=detect|linux-full-release-detect
+high_integrity profile, defaults|-XADACRYPT_PROFILE=high_integrity|linux-high_integrity-release-strub-detect"
 
 n=0
-echo "$configs" | while IFS='|' read -r label vars; do
+echo "$configs" | while IFS='|' read -r label vars libdir; do
   n=$((n + 1))
   # shellcheck disable=SC2086
   (cd tests && $alr exec -- gprbuild -q -s -P ../bench/adacrypt_bench.gpr \
      -XADACRYPT_ARCH="$arch" -XADACRYPT_BUILD_MODE=release $vars) >&2
   bench/bin/"$arch"/bench_main > "$out/$n.txt"
-  lib=$(ls -td lib/*/"$arch"-linux-*-release* | head -1)
+  lib=$(ls -d lib/*/"$arch-$libdir")
   size -t "$lib"/libadacrypt.a | tail -1 | awk '{print $1}' > "$out/$n.size"
   echo "$label" > "$out/$n.label"
 done
