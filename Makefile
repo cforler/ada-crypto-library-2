@@ -72,7 +72,7 @@ ct-check:
 
 # The programs in examples/, built and run in examples/run/; each checks
 # its own results and fails otherwise.
-EXAMPLES := gcm_message cmac_message gcm_file cmac_file persistent_counter
+EXAMPLES := gcm_message cmac_message gcm_file cmac_file persistent_counter derive_keys
 
 # The tests without assertions and the constant-time check at the other
 # optimization levels and with link-time optimization (the default, -O2,

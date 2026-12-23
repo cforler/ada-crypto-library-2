@@ -38,6 +38,7 @@ with System;
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
+with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.Random.CTR_DRBG;
@@ -234,9 +235,13 @@ procedure Test_Wipe_Stack is
       AES.Initialize (S, K256);
    end Use_Schedule;
 
+   --  Also derives a key (AES_CMAC.KDF): the derivation must leave no copy
+   --  of the key schedule or the subkeys in its stack frames.
    procedure Use_CMAC (Ctx : out AES_CMAC.Context) is
+      Derived : AES.Key_128;
    begin
       AES_CMAC.Initialize (Ctx, K256);
+      AES_CMAC.KDF.Derive (Ctx, Data, Data, Derived);
       AES_CMAC.Start (Ctx);
       AES_CMAC.Update (Ctx, Data);
    end Use_CMAC;

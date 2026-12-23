@@ -22,6 +22,7 @@ with Adacrypt;               use Adacrypt;
 with Interfaces;             use Interfaces;
 with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
+with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.Constant_Time;
@@ -230,6 +231,24 @@ procedure CT_Main is
       Wipe (Ctx);
    end Check_CMAC;
 
+   --  Key derivation: secret master key, public Label and Context; the
+   --  output stays secret.
+   procedure Check_KDF;
+   procedure Check_KDF is
+      Ctx   : AES_CMAC.Context;
+      K     : AES.Key_256 := [others => 3];
+      Label : constant Byte_Array (0 .. 9) := [others => 1];
+      Info  : constant Byte_Array (0 .. 20) := [others => 2];
+      Out_1 : Byte_Array (0 .. 40);
+      Out_2 : AES.Key_128;
+   begin
+      Secret (Byte_Array (K));
+      AES_CMAC.Initialize (Ctx, K);
+      AES_CMAC.KDF.Derive (Ctx, Label, Info, Out_1);
+      AES_CMAC.KDF.Derive (Ctx, Label, Info, Out_2);
+      AES_CMAC.Wipe (Ctx);
+   end Check_KDF;
+
    procedure Check_Compare is
       A, B  : Byte_Array (0 .. 15) := [others => 5];
       Equal : Boolean;
@@ -281,4 +300,5 @@ begin
    Check_Random;
    Check_Compare;
    Check_Health;
+   Check_KDF;
 end CT_Main;

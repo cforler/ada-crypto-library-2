@@ -10,6 +10,7 @@ with Ada.Text_IO;
 with Adacrypt.Test_AES;
 with Adacrypt.Test_Nonces;
 with Test_AES_CMAC;
+with Test_KDF_CMAC;
 with Test_AES_GCM;
 with Test_Base;
 with Test_CTR_DRBG;
@@ -31,6 +32,7 @@ begin
    Adacrypt.Test_AES;
    Test_AES_GCM;
    Test_AES_CMAC;
+   Test_KDF_CMAC;
    Test_CTR_DRBG;
    Test_Fast_Key_Erasure;
    Test_GCM_Context;
