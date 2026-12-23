@@ -27,7 +27,7 @@ O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 all: build test prove
 
 build:
-	$(ALR) build -- $(X)
+	$(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev
 
 # The tests run twice: with preconditions and assertions checked (dev)
 # and without (release), so the defensive checks in the bodies are
@@ -48,7 +48,7 @@ embedded:
 	cd embedded_check && $(ALR) build
 
 high-integrity:
-	$(ALR) build -- -XADACRYPT_PROFILE=high_integrity
+	$(ALR) build -- -XADACRYPT_PROFILE=high_integrity -XADACRYPT_BUILD_MODE=dev
 
 coverage:
 	ARCH=$(ARCH) tools/coverage.sh
@@ -95,7 +95,7 @@ hardening-check:
 	tools/hardening_check.sh lib/*/$(ARCH)-linux-full-release/libadacrypt.a
 
 examples:
-	cd tests && $(ALR) exec -- gprbuild -q -P ../examples/adacrypt_examples.gpr $(X)
+	cd tests && $(ALR) exec -- gprbuild -q -P ../examples/adacrypt_examples.gpr $(X) -XADACRYPT_BUILD_MODE=dev
 	mkdir -p examples/run
 	cd examples/run && for e in $(EXAMPLES); do echo "== $$e"; ../bin/$(ARCH)/$$e || exit 1; done
 
