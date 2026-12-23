@@ -149,7 +149,9 @@ commonly ask for (detection of random hardware faults before use):
 
 - `Known_Answers`: AES-128/192/256 (FIPS 197, appendix C), AES-GCM
   encryption and decryption plus rejection of a changed tag (GCM
-  specification, test case 2), AES-CMAC with a correct and a changed tag
+  specification, test case 2), AES-GCM-SIV with AES-128 and AES-256 plus
+  rejection of a changed tag (RFC 8452, appendix C.1 and C.2), AES-CMAC
+  with a correct and a changed tag
   (RFC 4493, example 2), CTR_DRBG with reseed and additional input (NIST
   ACVP, test case 151), the fast-key-erasure generator (first 32 bytes
   for seed 00..1F, from `tools/ref_fast_key_erasure.py`). No entropy is

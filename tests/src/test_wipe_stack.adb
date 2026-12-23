@@ -41,6 +41,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 with Test_Support;                     use Test_Support;
@@ -222,6 +223,7 @@ procedure Test_Wipe_Stack is
    procedure Use_GCM_Random (Ctx : out AES_GCM.Encrypt_Context);
    procedure Use_GCM_Decrypt (Ctx : out AES_GCM.Decrypt_Context);
    procedure Use_GCM_Explicit (Ctx : out AES_GCM.Explicit_Nonce.Context);
+   procedure Use_GCM_SIV (Ctx : out AES_GCM_SIV.Context);
    procedure Use_RNG (Gen : out Random.Fast_Key_Erasure.RNG_256.Generator);
    procedure Use_DRBG (Gen : out Random.CTR_DRBG.State);
 
@@ -263,6 +265,15 @@ procedure Test_Wipe_Stack is
       AES_GCM.Explicit_Nonce.Initialize (Ctx, K128);
    end Use_GCM_Explicit;
 
+   --  Encrypts too: the derived per-message keys must not stay behind.
+   procedure Use_GCM_SIV (Ctx : out AES_GCM_SIV.Context) is
+      C : Byte_Array (Data'Range);
+      T : AES_GCM_SIV.Tag;
+   begin
+      AES_GCM_SIV.Initialize (Ctx, K256);
+      AES_GCM_SIV.Encrypt (Ctx, [others => 3], Data, Data, C, T);
+   end Use_GCM_SIV;
+
    procedure Use_RNG (Gen : out Random.Fast_Key_Erasure.RNG_256.Generator) is
       X : Byte_Array (1 .. 5);
    begin
@@ -287,6 +298,8 @@ procedure Test_Wipe_Stack is
    procedure Check_GCM_Explicit is
      new Check_Stack (AES_GCM.Explicit_Nonce.Context, Use_GCM_Explicit,
                       AES_GCM.Explicit_Nonce.Wipe);
+   procedure Check_GCM_SIV is
+     new Check_Stack (AES_GCM_SIV.Context, Use_GCM_SIV, AES_GCM_SIV.Wipe);
    procedure Check_RNG is
      new Check_Stack (Random.Fast_Key_Erasure.RNG_256.Generator, Use_RNG,
                       Random.Fast_Key_Erasure.RNG_256.Wipe);
@@ -300,6 +313,7 @@ begin
    Check_GCM_Random ("Stack: AES-GCM context, random nonces");
    Check_GCM_Decrypt ("Stack: AES-GCM decrypt context");
    Check_GCM_Explicit ("Stack: AES-GCM explicit-nonce context");
+   Check_GCM_SIV ("Stack: AES-GCM-SIV context");
    Check_RNG ("Stack: fast-key-erasure generator");
    Check_DRBG ("Stack: CTR_DRBG");
 end Test_Wipe_Stack;

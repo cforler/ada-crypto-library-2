@@ -26,7 +26,9 @@ with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
+with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Memory.Scrub_Stack;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
@@ -339,7 +341,33 @@ procedure Test_Stack_Scrub is
       RNG_256.Wipe (RNG.all);
    end Operate_RNG;
 
+   type SIV_Access is access AES_GCM_SIV.Context;
+   SIV : constant SIV_Access := new AES_GCM_SIV.Context;
+
+   --  Encryption, and decryption of a forgery (rejected under either key).
+   procedure Operate_GCM_SIV;
+   procedure Operate_GCM_SIV is
+   begin
+      AES_GCM_SIV.Initialize (SIV.all, Key.all);
+      AES_GCM_SIV.Encrypt
+        (SIV.all, [others => 7], Data (1 .. 21), Data.all, Output (1 .. Data'Length), Tag.all);
+      AES_GCM_SIV.Decrypt
+        (SIV.all, [others => 7], No_Bytes, Forged (1 .. 100), [others => 5],
+         Output (1 .. 100), Valid);
+      AES_GCM_SIV.Wipe (SIV.all);
+   end Operate_GCM_SIV;
+
+   procedure Operate_KDF;
+   procedure Operate_KDF is
+   begin
+      AES_CMAC.Initialize (CMAC.all, Key.all);
+      AES_CMAC.KDF.Derive (CMAC.all, Data (1 .. 10), Data (11 .. 40), Output (1 .. 48));
+      AES_CMAC.Wipe (CMAC.all);
+   end Operate_KDF;
+
    procedure Check_Canary is new Check_Scrub (Operate_Canary);
+   procedure Check_GCM_SIV is new Check_Scrub (Operate_GCM_SIV);
+   procedure Check_KDF is new Check_Scrub (Operate_KDF);
    procedure Check_AES is new Check_Scrub (Operate_AES);
    procedure Check_CMAC is new Check_Scrub (Operate_CMAC);
    procedure Check_GCM is new Check_Scrub (Operate_GCM);
@@ -359,6 +387,8 @@ begin
    Check_GCM ("Scrub: AES-GCM encryption");
    Check_GCM_Decrypt ("Scrub: AES-GCM decryption (tag check fails)");
    Check_GCM_Explicit ("Scrub: AES-GCM explicit nonce");
+   Check_GCM_SIV ("Scrub: AES-GCM-SIV encryption and decryption (tag check fails)");
+   Check_KDF ("Scrub: AES-CMAC key derivation");
    Check_DRBG ("Scrub: CTR_DRBG");
    Check_RNG ("Scrub: fast-key-erasure generator");
 end Test_Stack_Scrub;

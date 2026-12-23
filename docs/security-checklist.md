@@ -73,7 +73,7 @@ hard to misuse.
 | M7 | Keys of the wrong size are rejected by the compiler (distinct key types); a key cannot be copied by accident (limited types for schedules and contexts). | design |
 | M8 | The common case is safe by default: a default that is insecure (short tag, explicit nonce, no entropy) needs an explicit choice. | review |
 | M9 | Results the caller must check (`Success`, `Valid`, `Result`) cannot be ignored silently where that matters: in SPARK, unused `out` values are reported; documentation shows the check. | review |
-| M10 | A repeated nonce does not break confidentiality and authenticity (nonce-misuse resistance, AES-GCM-SIV), for systems where counters can go wrong (restarts, restored states). | open: AES-GCM-SIV planned |
+| M10 | A repeated nonce does not break confidentiality and authenticity (nonce-misuse resistance, AES-GCM-SIV), for systems where counters can go wrong (restarts, restored states). | auto: `AES_GCM_SIV` (RFC 8452), `Test_AES_GCM_SIV` (Wycheproof with RFC 8452, independent implementation, repeated nonce) |
 
 ## R: Randomness
 
@@ -173,4 +173,5 @@ item above if none fits.
 | B7 | Nothing checked at start that the primitives compute correctly: damaged code or a faulty AES unit would have produced wrong keys or accepted forged tags unnoticed. | comparison with BoringSSL and similar libraries | #49 |
 | B8 | `dev` was the default: users who built the library without settings got warnings as errors (a newer GNAT could break their build) and `-O1`. | external review | #51 |
 | B6 | Alire chooses `ADACRYPT_HARDENING` by the building machine; cross-compiling for Linux on another architecture needs it set explicitly (otherwise the compiler stops). Documented. | external review | #51 |
+| M10 | Only AES-GCM was available: one repeated nonce (a counter after a restart, a restored state) broke confidentiality and authenticity. | comparison with BoringSSL and similar libraries | #52 |
 | F5 | No key derivation: applications that needed several keys either reused one key for several purposes or wrote their own derivation. | comparison with BoringSSL and similar libraries | #50 |
