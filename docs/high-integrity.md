@@ -24,6 +24,15 @@ The scenario variable `ADACRYPT_PROFILE` selects the profile:
 The core in `src/` never depends on `src/full/`; packages in `src/full/`
 may use the core.
 
+The profile `high_integrity` also switches on every protective build
+option by default: stack scrubbing by the library
+(`ADACRYPT_STACK_SCRUB=on`) and by the compiler (`ADACRYPT_STRUB=all`),
+and the hardening of the compiled code. Each can be switched off on its
+own where a target cannot afford it; [Build options](build-options.md)
+shows how and what each costs in time, stack and code, measured. Record
+the reason for every option you switch off: it belongs in the safety
+case.
+
 ## Restrictions of the core
 
 `make high-integrity` builds the core against `high_integrity.adc`; in dev
@@ -322,8 +331,10 @@ Limits:
 `-fstrub=all -fzero-call-used-regs=all` (GCC 14 or later): every
 function clears its own stack frame and its call-used registers when it
 returns. This is guaranteed by the compiler rather than only checked by
-the tests, and it covers `AES.Encrypt_Block` too. It costs 20 to 40 % of
-throughput and 20 % of code size. CI runs the tests and the
+the tests, and it covers `AES.Encrypt_Block` too. It costs 25 to 40 % of
+throughput and almost triples the code (measurements in
+[Build options](build-options.md)). It is the default in the profile
+`high_integrity`. CI runs the tests and the
 constant-time check with it. The cheaper strub mode for single
 functions (`internal`) does not help here: it clears only the frame of
 the marked function, not those of the functions it calls, where most

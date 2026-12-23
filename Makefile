@@ -47,8 +47,11 @@ prove:
 embedded:
 	cd embedded_check && $(ALR) build
 
+# The core against high_integrity.adc; the profile must switch on stack
+# scrubbing by the compiler by default (the -strub library).
 high-integrity:
 	$(ALR) build -- -XADACRYPT_PROFILE=high_integrity -XADACRYPT_BUILD_MODE=dev
+	ls -d lib/*/portable-linux-high_integrity-dev-strub > /dev/null
 
 coverage:
 	ARCH=$(ARCH) tools/coverage.sh

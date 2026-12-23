@@ -370,7 +370,7 @@ make prove            # run gnatprove (proof/ instantiates the generics)
 make embedded         # build for ARM Cortex-M4F with a light runtime
 make high-integrity   # build the high-integrity core against high_integrity.adc
 make coverage         # statement, decision and MC/DC coverage (needs gnatcov)
-make bench            # throughput in MB/s (release build; compare on one machine)
+make bench            # throughput, peak stack, object sizes (release build; compare on one machine)
 make ct-check         # constant time in the compiled code (needs Valgrind)
 make opt-check        # tests and ct-check at -O0, -O1, -O3 and with -flto
 make hardening-check  # control-flow integrity and stack canaries in the library
@@ -381,16 +381,18 @@ Every target takes `ARCH=portable|32|64|aesni` for another variant (default
 `portable`), e.g. `make ARCH=64 bench`, and `STRUB=all` for stack
 scrubbing by the compiler (see below).
 
-Scenario variables of `adacrypt.gpr`:
+Scenario variables of `adacrypt.gpr` (how to set them, what each one
+protects against and what it costs in time and memory, measured:
+[Build options](docs/build-options.md)):
 
 | Variable              | Values                     | Meaning                                              |
 |-----------------------|----------------------------|------------------------------------------------------|
 | `ADACRYPT_RANDOM`     | `linux` \| `none`          | platform entropy source; `none` for embedded targets |
 | `ADACRYPT_PROFILE`    | `full` \| `high_integrity` | `high_integrity`: the core only (see below)          |
-| `ADACRYPT_ARCH`       | `64` \| `32` \| `portable` | bodies tuned for a kind of CPU (see below)          |
+| `ADACRYPT_ARCH`       | `portable` \| `32` \| `64` \| `aesni` | bodies tuned for a kind of CPU (see below) |
 | `ADACRYPT_BUILD_MODE` | `release` \| `dev`         | `release` (default): optimized; `dev`, for work on the library: warnings are errors, contracts checked at runtime |
 | `ADACRYPT_STACK_SCRUB`| `on` \| `off`              | clear 8 KiB of stack after every operation (see below) |
-| `ADACRYPT_STRUB`      | `off` \| `all`             | stack scrubbing by the compiler, GCC 14+ (see below) |
+| `ADACRYPT_STRUB`      | `off` \| `all`             | stack scrubbing by the compiler, GCC 14+ (see below); `all` by default in `high_integrity` |
 | `ADACRYPT_HARDENING`  | `x86_64` \| `aarch64` \| `generic` \| `none` | stack canaries, stack-clash probes, control-flow integrity; Alire chooses by architecture (see below) |
 
 `ADACRYPT_ARCH` picks the bodies of AES and GHASH. All variants compute
@@ -467,7 +469,9 @@ parts:
 - the high-integrity core (`src/`, profile `high_integrity`): checked
   against `high_integrity.adc` (no heap, no secondary stack, no
   recursion, no exception handlers, no dispatching, no subprogram
-  pointers, no tasking, no floating point, no I/O), proved with SPARK;
+  pointers, no tasking, no floating point, no I/O), proved with SPARK,
+  and built with every protective option on by default (each can be
+  switched off; [Build options](docs/build-options.md) lists the costs);
 - packages for ordinary applications (`src/full/`, profile `full`, the
   default): file encryption. They may use the core, never the reverse.
 
