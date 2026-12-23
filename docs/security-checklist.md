@@ -118,6 +118,7 @@ hard to misuse.
 | B5 | No C dependencies; new dependencies, tools and CI actions are justified. CI actions of other repositories are pinned to full commit hashes, with the version in a comment (`uses: owner/repo@<sha> # v1.2.3`): a tag or branch can be moved to other code, which would then run in CI and could report false results. Dependabot updates the hashes. | auto: CI step "Actions pinned to commit hashes"; review of new dependencies |
 | B6 | The compiled library is hardened against attacks on the program that uses it: stack canaries, stack-clash probes, control-flow integrity (x86-64: CET, `-fcf-protection=full`; ARM64: PAC/BTI, `-mbranch-protection=standard`). Every object carries the control-flow marks (a program is protected only if all its objects are). | auto: `make hardening-check` on x86-64 and ARM64 |
 | B7 | Wrong results from damaged code or faulty hardware are detected before keys are used: known-answer self-tests of every primitive at start (`Self_Test.Run`, called by the application). | auto: `Test_Self_Test`; review: each expected value changed in turn must make it fail |
+| B8 | A build without any settings is the one users should get: `release` (optimized, warnings do not stop the build); the library's own builds (Makefile, CI) use `dev`, where warnings are errors. Settings chosen by the build machine (Alire's `ADACRYPT_HARDENING`) say how to set them when cross-compiling. | review |
 
 ## P: Physical attacks
 
@@ -170,4 +171,6 @@ item above if none fits.
 | B6 | The library was compiled without the hardening distributions apply (stack canaries, stack-clash probes, CET or PAC/BTI); programs using it could not enable control-flow integrity fully. | comparison with BoringSSL and similar libraries | #48 |
 | R6 | `Random.Entropy` passed on whatever the platform source delivered: a stuck or degraded source (above all a hardware generator) went unnoticed and produced predictable keys. | comparison with BoringSSL and similar libraries | #49 |
 | B7 | Nothing checked at start that the primitives compute correctly: damaged code or a faulty AES unit would have produced wrong keys or accepted forged tags unnoticed. | comparison with BoringSSL and similar libraries | #49 |
+| B8 | `dev` was the default: users who built the library without settings got warnings as errors (a newer GNAT could break their build) and `-O1`. | external review | #51 |
+| B6 | Alire chooses `ADACRYPT_HARDENING` by the building machine; cross-compiling for Linux on another architecture needs it set explicitly (otherwise the compiler stops). Documented. | external review | #51 |
 | F5 | No key derivation: applications that needed several keys either reused one key for several purposes or wrote their own derivation. | comparison with BoringSSL and similar libraries | #50 |

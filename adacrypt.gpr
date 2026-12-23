@@ -16,8 +16,12 @@
 --      64-bit: x86-64, ARMv8). "aesni" uses the AES and PCLMULQDQ
 --      instructions of x86-64 (fastest; tested, not proved). See
 --      docs/choosing-a-variant.md.
---    ADACRYPT_BUILD_MODE   dev | release
---      "dev" treats warnings as errors and enables runtime checks.
+--    ADACRYPT_BUILD_MODE   release | dev
+--      The default "release" is optimized (-O2) and does not stop on
+--      warnings, so a newer compiler with new warnings cannot break the
+--      build of programs that use the library. "dev", for work on the
+--      library itself (the Makefile and CI use it), treats warnings as
+--      errors and checks contracts and assertions at runtime.
 
 library project Adacrypt is
 
@@ -81,7 +85,9 @@ library project Adacrypt is
    --  tracking (CET, -fcf-protection=full), on ARM64 pointer
    --  authentication and branch target identification (PAC/BTI,
    --  -mbranch-protection=standard). Alire chooses the value by the
-   --  architecture; "generic" has the first two only; "none" for
+   --  architecture of the machine that builds, not of the target: set it
+   --  when cross-compiling for Linux. "generic" has the first two only;
+   --  "none" for
    --  toolchains without them. Without an operating system
    --  (ADACRYPT_RANDOM = none) there is no runtime support for them, and
    --  nothing is added.
@@ -111,7 +117,7 @@ library project Adacrypt is
    end case;
 
    type Build_Mode_Kind is ("dev", "release");
-   Build_Mode : Build_Mode_Kind := external ("ADACRYPT_BUILD_MODE", "dev");
+   Build_Mode : Build_Mode_Kind := external ("ADACRYPT_BUILD_MODE", "release");
 
    for Languages use ("Ada");
    case Profile is

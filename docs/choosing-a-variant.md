@@ -33,8 +33,10 @@ need countermeasures beyond this library.
 
 ## How ACL 2.0 keeps secrets out of the running time
 
-- **AES** is bitsliced in every variant: no tables, no memory addresses
-  and no branches that depend on keys or data.
+- **AES** is bitsliced in `portable`, `32` and `64`: no tables, no
+  memory addresses and no branches that depend on keys or data. `aesni`
+  uses the AES instructions of the CPU instead, which Intel documents as
+  running in constant time (see "The variant `aesni`" below).
 - **GHASH** (the authentication of AES-GCM) multiplies in GF(2^128). This
   is where the variants differ: bit by bit with masks (`portable`), or
   with integer multiplications (`32`, `64`), which is much faster but

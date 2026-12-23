@@ -17,3 +17,4 @@ adacrypt = { path = ".." }
 ADACRYPT_RANDOM = "none"
 ADACRYPT_PROFILE = "high_integrity"
 ADACRYPT_ARCH = "32"
+ADACRYPT_BUILD_MODE = "dev"

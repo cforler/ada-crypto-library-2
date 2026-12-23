@@ -71,7 +71,7 @@ jobs:
         run: alr -n build -- -XADACRYPT_BUILD_MODE=release
 
       - name: Build without entropy source
-        run: alr -n build -- -XADACRYPT_RANDOM=none
+        run: alr -n build -- -XADACRYPT_RANDOM=none -XADACRYPT_BUILD_MODE=dev
 
       - name: Build and run the examples
         run: make examples
@@ -226,7 +226,7 @@ jobs:
         run: make high-integrity
 
       - name: Build the core without entropy source
-        run: alr -n build -- -XADACRYPT_PROFILE=high_integrity -XADACRYPT_RANDOM=none
+        run: alr -n build -- -XADACRYPT_PROFILE=high_integrity -XADACRYPT_RANDOM=none -XADACRYPT_BUILD_MODE=dev
 
   coverage-variant:
     name: Coverage (${{ matrix.arch }})
