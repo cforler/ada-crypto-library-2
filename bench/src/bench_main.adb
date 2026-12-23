@@ -19,6 +19,7 @@ with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
 with Adacrypt.Self_Test;
+with Bench_Stack;
 
 procedure Bench_Main is
 
@@ -241,4 +242,5 @@ begin
    Bench_CMAC (1_048_576, "1 MiB");
    Bench_Random;
    Bench_Self_Test;
+   Bench_Stack.Run;
 end Bench_Main;

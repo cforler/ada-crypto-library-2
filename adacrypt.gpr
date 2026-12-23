@@ -55,9 +55,17 @@ library project Adacrypt is
    --  Stack scrubbing by the compiler (GCC 14 or later): "all" makes every
    --  function of the library clear its own stack frame when it returns,
    --  and every call-used register. Guaranteed by the compiler, not only
-   --  checked by the tests, but 20 to 40 % slower. "off" by default.
+   --  checked by the tests, but 25 to 40 % slower and almost three times
+   --  the code. Default: "all" in the profile high_integrity (which
+   --  switches on every protective option), "off" in full. See
+   --  docs/build-options.md for the costs of every option.
    type Strub_Kind is ("off", "all");
-   Strub : Strub_Kind := external ("ADACRYPT_STRUB", "off");
+   Strub_Default := "off";
+   case Profile is
+      when "high_integrity" => Strub_Default := "all";
+      when "full"           => null;
+   end case;
+   Strub : Strub_Kind := external ("ADACRYPT_STRUB", Strub_Default);
 
    Strub_Switches := ();
    Strub_Suffix   := "";
