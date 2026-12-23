@@ -374,12 +374,14 @@ make bench            # throughput, peak stack, object sizes (release build; com
 make ct-check         # constant time in the compiled code (needs Valgrind)
 make opt-check        # tests and ct-check at -O0, -O1, -O3 and with -flto
 make hardening-check  # control-flow integrity and stack canaries in the library
+make fault-check      # simulated fault injection at every injection point
 make examples         # build and run the programs in examples/
 ```
 
 Every target takes `ARCH=portable|32|64|aesni` for another variant (default
-`portable`), e.g. `make ARCH=64 bench`, and `STRUB=all` for stack
-scrubbing by the compiler (see below).
+`portable`), e.g. `make ARCH=64 bench`, `STRUB=all` for stack
+scrubbing by the compiler and `FAULT=detect` for fault detection (see
+below).
 
 Scenario variables of `adacrypt.gpr` (how to set them, what each one
 protects against and what it costs in time and memory, measured:
@@ -394,6 +396,7 @@ protects against and what it costs in time and memory, measured:
 | `ADACRYPT_STACK_SCRUB`| `on` \| `off`              | clear 8 KiB of stack after every operation (see below) |
 | `ADACRYPT_STRUB`      | `off` \| `all`             | stack scrubbing by the compiler, GCC 14+ (see below); `all` by default in `high_integrity` |
 | `ADACRYPT_HARDENING`  | `x86_64` \| `aarch64` \| `generic` \| `none` | stack canaries, stack-clash probes, control-flow integrity; Alire chooses by architecture (see below) |
+| `ADACRYPT_FAULT`      | `off` \| `detect` \| `inject` | detection of fault injection (see below); `detect` by default in `high_integrity`; `inject` for the tests only |
 
 `ADACRYPT_ARCH` picks the bodies of AES and GHASH. All variants compute
 the same results and pass the same tests and proofs; they differ in speed
@@ -442,6 +445,18 @@ with it. `make hardening-check` checks the marks on every object of the
 library. No measurable cost. Without an operating system
 (`ADACRYPT_RANDOM=none`) nothing is added: those runtimes lack the
 support.
+
+**Fault injection.** On devices an attacker holds, glitches or a laser
+can skip an instruction or corrupt a value, to recover the key from a
+faulty ciphertext or to have a forged tag accepted.
+`ADACRYPT_FAULT=detect` (the default of the profile `high_integrity`)
+computes AES twice, checks the key expansion, nonce counters and `Wipe`,
+and checks tags before it writes a decrypted message; a mismatch stops
+the operation with `Program_Error` after clearing its outputs.
+Operations built on AES run at a third to a half of their speed. Tag comparisons are hardened in every
+configuration. `make fault-check` flips a bit at every injection point
+of every operation and requires each fault to be caught; see
+[High integrity](docs/high-integrity.md#fault-injection).
 
 **Traces on the stack.** `Wipe` erases the secrets in an object. An
 operation also leaves copies in its own stack frames (intermediate

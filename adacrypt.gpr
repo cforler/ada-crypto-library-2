@@ -124,6 +124,32 @@ library project Adacrypt is
          null;
    end case;
 
+   --  Detection of fault injection (glitches, laser, EM pulses; see
+   --  Adacrypt.Fault): "detect" computes AES twice and compares, checks
+   --  the key expansion, nonce counters and Wipe, and verifies tags
+   --  before it decrypts; a mismatch stops the operation. A third to a
+   --  half of the throughput. "inject" is "detect" plus fault
+   --  simulation, for the tests of the library only. Default: "detect"
+   --  in the profile high_integrity, "off" in full. (GCC's
+   --  -fharden-compares and -fharden-conditional-branches are not used:
+   --  they add a check to every comparison, also of secret values, which
+   --  the constant-time check cannot tell from a leak.)
+   type Fault_Kind is ("off", "detect", "inject");
+   Fault_Default := "off";
+   case Profile is
+      when "high_integrity" => Fault_Default := "detect";
+      when "full"           => null;
+   end case;
+   Fault : Fault_Kind := external ("ADACRYPT_FAULT", Fault_Default);
+
+   Fault_Suffix := "";
+   case Fault is
+      when "off" =>
+         null;
+      when "detect" | "inject" =>
+         Fault_Suffix := "-" & Fault;
+   end case;
+
    type Build_Mode_Kind is ("dev", "release");
    Build_Mode : Build_Mode_Kind := external ("ADACRYPT_BUILD_MODE", "release");
 
@@ -132,16 +158,16 @@ library project Adacrypt is
       when "full" =>
          for Source_Dirs use
            ("src", "src/arch/" & Arch, "src/aes/" & AES_Impl,
-            "src/random/" & Random, "src/scrub/" & Stack_Scrub, "src/full");
+            "src/random/" & Random, "src/scrub/" & Stack_Scrub, "src/fault/" & Fault, "src/full");
       when "high_integrity" =>
          for Source_Dirs use
            ("src", "src/arch/" & Arch, "src/aes/" & AES_Impl, "src/random/" & Random,
-            "src/scrub/" & Stack_Scrub);
+            "src/scrub/" & Stack_Scrub, "src/fault/" & Fault);
    end case;
 
    Variant :=
      Adacrypt'Target & "/" & Arch & "-" & Random & "-" & Profile & "-" & Build_Mode
-     & Scrub_Suffix & Strub_Suffix;
+     & Scrub_Suffix & Strub_Suffix & Fault_Suffix;
 
    for Object_Dir use "obj/" & Variant;
    for Library_Dir use "lib/" & Variant;
@@ -176,6 +202,12 @@ library project Adacrypt is
               ("-O2", "-gnatn");
       end case;
    end Compiler;
+
+   --  GNATcoverage: Adacrypt.Fault has a body per configuration of
+   --  ADACRYPT_FAULT; tools/coverage.sh merges runs of several of them.
+   package Coverage is
+      for Excluded_Units use ("adacrypt.fault");
+   end Coverage;
 
    package Prove is
       for Proof_Switches ("Ada") use

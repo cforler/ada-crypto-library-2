@@ -2,6 +2,8 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt.Constant_Time;
+with Adacrypt.Fault;
+with Adacrypt.Tag_Compare;
 
 package body Adacrypt.AES_GCM.Engine
   with SPARK_Mode
@@ -302,6 +304,60 @@ is
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
    end Seal;
 
+   --------------------
+   -- Decrypt_Masked --
+   --------------------
+
+   --  Message := (Ciphertext xor keystream) and Mask, chunk by chunk.
+   procedure Decrypt_Masked
+     (Schedule   : AES.Key_Schedule;
+      IV         : Nonce;
+      Ciphertext : Byte_Array;
+      Message    : out Byte_Array;
+      Mask       : Byte)
+   with Pre => Message'Length = Ciphertext'Length and then Ciphertext'Length <= Max_GCM_Length,
+        Post => (if Mask = 0 then (for all I in Message'Range => Message (I) = 0));
+
+   procedure Decrypt_Masked
+     (Schedule   : AES.Key_Schedule;
+      IV         : Nonce;
+      Ciphertext : Byte_Array;
+      Message    : out Byte_Array;
+      Mask       : Byte)
+   is
+      Chunk  : constant := 64;
+      Stream : Byte_Array (0 .. Chunk - 1) := [others => 0];
+      Done   : Natural := 0;
+      Count  : Natural;
+   begin
+      Message := [others => 0];
+      while Done < Ciphertext'Length loop
+         pragma Loop_Invariant (Done < Ciphertext'Length and then Done mod 16 = 0);
+         pragma Loop_Invariant
+           (if Mask = 0 then (for all I in Message'Range => Message (I) = 0));
+         pragma Loop_Variant (Increases => Done);
+         Count := Natural'Min (Chunk, Ciphertext'Length - Done);
+         for B in 0 .. Chunk / 16 - 1 loop
+            Stream (16 * B .. 16 * B + 15) :=
+              Counter_Block (IV, Unsigned_32 (Done / 16) + Unsigned_32 (B) + 2);
+         end loop;
+         AES.Encrypt_Blocks (Schedule, Stream);
+         for I in 0 .. Count - 1 loop
+            pragma Loop_Invariant
+              (if Mask = 0 then (for all J in Message'Range => Message (J) = 0));
+            Message (Message'First + Done + I) :=
+              (Ciphertext (Ciphertext'First + Done + I) xor Stream (I)) and Mask;
+         end loop;
+         Done := Done + Count;
+      end loop;
+
+      pragma Warnings (GNATprove, Off, "unused assignment",
+                       Reason => "zeroization of the keystream");
+      Stream := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (Stream);
+   end Decrypt_Masked;
+
    ----------
    -- Open --
    ----------
@@ -318,7 +374,38 @@ is
       St       : State;
       Expected : Tag;
       Mask     : Byte;
+      J0_Mask  : Block;
    begin
+      if Fault.Enabled then
+         --  Verify first, then decrypt: a fault that stops the operation
+         --  (Adacrypt.Fault) must never leave the decryption of a forged
+         --  ciphertext in Message. The tag over the associated data and
+         --  the ciphertext needs no decryption.
+         pragma Warnings (GNATprove, Off, "unused assignment",
+                          Reason => "cleared before any step that may stop on a fault");
+         Message := [others => 0];
+         pragma Warnings (GNATprove, On, "unused assignment");
+         Start (St, Schedule, IV);
+         Absorb_Last (St, Associated_Data);
+         GHASH_Update (St.Y, St.H, Ciphertext);
+         St.Y := Multiply
+           (St.Y xor (Hi => St.AAD_Len * 8, Lo => Unsigned_64 (Ciphertext'Length) * 8), St.H);
+         AES.Encrypt_Block (Schedule, Counter_Block (IV, 1), J0_Mask);
+         Expected := To_Block (St.Y xor To_Element (J0_Mask));
+         Mask := Tag_Compare.Mask (Expected, Auth_Tag);
+         --  Decrypt with every byte masked as it is written: zeros for a
+         --  forgery, without a branch on the tag.
+         Decrypt_Masked (Schedule, IV, Ciphertext, Message, Mask);
+         Success := Mask = 16#FF#;
+         pragma Warnings (GNATprove, Off, "unused assignment",
+                          Reason => "zeroization of the hash state and tag mask");
+         St      := (others => <>);
+         J0_Mask := [others => 0];
+         pragma Warnings (GNATprove, On, "unused assignment");
+         pragma Inspection_Point (St, J0_Mask);
+         return;
+      end if;
+
       Start (St, Schedule, IV);
       Absorb_Last (St, Associated_Data);
       pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
@@ -328,7 +415,7 @@ is
       --  Release no message if the tag does not match: masked rather than
       --  branched, so that no branch depends on the tag's value before the
       --  caller reads Success.
-      Mask := Constant_Time.Equal_Mask (Expected, Auth_Tag);
+      Mask := Tag_Compare.Mask (Expected, Auth_Tag);
       Constant_Time.Apply_Mask (Message, Mask);
       Success := Mask = 16#FF#;
    end Open;

@@ -19,9 +19,11 @@
 
 with Interfaces;
 with Adacrypt.Constant_Time;
+with Adacrypt.Fault;
 with Adacrypt.GF128;
 with Adacrypt.Memory;
 with Adacrypt.Memory.Scrub_Stack;
+with Adacrypt.Tag_Compare;
 
 package body Adacrypt.AES_GCM_SIV
   with SPARK_Mode
@@ -174,6 +176,43 @@ is
       pragma Inspection_Point (Blocks);
    end Derive_Keys;
 
+   --  Ends a tag: the lengths, the nonce, AES (RFC 8452, 4).
+   procedure Finish_Tag
+     (P          : in out Polyval;
+      Enc        : AES.Key_Schedule;
+      N          : Nonce;
+      AD_Length  : Natural;
+      Msg_Length : Natural;
+      Auth_Tag   : out Tag);
+   procedure Finish_Tag
+     (P          : in out Polyval;
+      Enc        : AES.Key_Schedule;
+      N          : Nonce;
+      AD_Length  : Natural;
+      Msg_Length : Natural;
+      Auth_Tag   : out Tag)
+   is
+      S       : Block;
+      Lengths : Block := [others => 0];
+   begin
+      Put_64 (Lengths, 0, Unsigned_64 (AD_Length) * 8);
+      Put_64 (Lengths, 8, Unsigned_64 (Msg_Length) * 8);
+      Absorb (P, Lengths);
+      S := Unreversed (P.S);
+      for I in 0 .. 11 loop
+         S (I) := S (I) xor N (I);
+      end loop;
+      S (15) := S (15) and 16#7F#;
+      AES.Encrypt_Block (Enc, S, Auth_Tag);
+
+      pragma Warnings (GNATprove, Off, "unused assignment", Reason => "zeroization");
+      S := [others => 0];
+      P := (H => GF128.Zero, S => GF128.Zero);
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (S);
+      pragma Inspection_Point (P);
+   end Finish_Tag;
+
    procedure Compute_Tag
      (Auth_Key        : Block;
       Enc             : AES.Key_Schedule;
@@ -189,43 +228,36 @@ is
       Message         : Byte_Array;
       Auth_Tag        : out Tag)
    is
-      P       : Polyval;
-      S       : Block;
-      Lengths : Block := [others => 0];
+      P : Polyval;
    begin
       Start (P, Auth_Key);
       Absorb (P, Associated_Data);
       Absorb (P, Message);
-      Put_64 (Lengths, 0, Unsigned_64 (Associated_Data'Length) * 8);
-      Put_64 (Lengths, 8, Unsigned_64 (Message'Length) * 8);
-      Absorb (P, Lengths);
-      S := Unreversed (P.S);
-      for I in 0 .. 11 loop
-         S (I) := S (I) xor N (I);
-      end loop;
-      S (15) := S (15) and 16#7F#;
-      AES.Encrypt_Block (Enc, S, Auth_Tag);
-
-      pragma Warnings (GNATprove, Off, "unused assignment", Reason => "zeroization");
-      S := [others => 0];
-      P := (H => GF128.Zero, S => GF128.Zero);
-      pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (S);
-      pragma Inspection_Point (P);
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "Finish_Tag clears the state");
+      Finish_Tag (P, Enc, N, Associated_Data'Length, Message'Length, Auth_Tag);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
    end Compute_Tag;
 
    --  Output := Input xor the CTR keystream starting at the tag.
+   --  Offset: the block of the message that Input starts at.
    procedure Counter_Mode
      (Enc      : AES.Key_Schedule;
       Auth_Tag : Tag;
       Input    : Byte_Array;
-      Output   : out Byte_Array)
-   with Pre => Output'Length = Input'Length;
+      Output   : out Byte_Array;
+      Offset   : Natural := 0;
+      Mask     : Byte := 16#FF#)
+   with
+     Pre  => Output'Length = Input'Length,
+     Post => (if Mask = 0 then (for all I in Output'Range => Output (I) = 0));
    procedure Counter_Mode
      (Enc      : AES.Key_Schedule;
       Auth_Tag : Tag;
       Input    : Byte_Array;
-      Output   : out Byte_Array)
+      Output   : out Byte_Array;
+      Offset   : Natural := 0;
+      Mask     : Byte := 16#FF#)
    is
       Chunk   : constant := 64;   --  four blocks at a time (AES.Encrypt_Blocks)
       Initial : Block := Auth_Tag;
@@ -238,9 +270,12 @@ is
       Initial (15) := Initial (15) or 16#80#;
       Counter := Unsigned_32 (Initial (0)) or Shift_Left (Unsigned_32 (Initial (1)), 8)
         or Shift_Left (Unsigned_32 (Initial (2)), 16) or Shift_Left (Unsigned_32 (Initial (3)), 24);
+      Counter := Counter + Unsigned_32'Mod (Offset);   --  modulo 2**32
 
       while Done < Input'Length loop
          pragma Loop_Invariant (Done < Input'Length);
+         pragma Loop_Invariant
+           (if Mask = 0 then (for all J in Output'Range => Output (J) = 0));
          pragma Loop_Variant (Increases => Done);
          Count := Natural'Min (Chunk, Input'Length - Done);
          --  Always all four counter blocks: a loop bound that depends on
@@ -256,7 +291,10 @@ is
          end loop;
          AES.Encrypt_Blocks (Enc, Stream);
          for I in 0 .. Count - 1 loop
-            Output (Output'First + Done + I) := Input (Input'First + Done + I) xor Stream (I);
+            pragma Loop_Invariant
+              (if Mask = 0 then (for all J in Output'Range => Output (J) = 0));
+            Output (Output'First + Done + I) :=
+              (Input (Input'First + Done + I) xor Stream (I)) and Mask;
          end loop;
          Done := Done + Count;
       end loop;
@@ -268,6 +306,56 @@ is
       pragma Inspection_Point (Stream);
       pragma Inspection_Point (Initial);
    end Counter_Mode;
+
+   --  The tag of the message that Ciphertext decrypts to, computed
+   --  without writing the message anywhere but a local chunk: used with
+   --  ADACRYPT_FAULT = detect, so that a fault that stops the operation
+   --  never leaves the decryption of a forged ciphertext in Message.
+   procedure Tag_Of_Ciphertext
+     (Auth_Key        : Block;
+      Enc             : AES.Key_Schedule;
+      N               : Nonce;
+      Associated_Data : Byte_Array;
+      Ciphertext      : Byte_Array;
+      Auth_Tag        : Tag;
+      Expected        : out Tag);
+   procedure Tag_Of_Ciphertext
+     (Auth_Key        : Block;
+      Enc             : AES.Key_Schedule;
+      N               : Nonce;
+      Associated_Data : Byte_Array;
+      Ciphertext      : Byte_Array;
+      Auth_Tag        : Tag;
+      Expected        : out Tag)
+   is
+      Chunk : constant := 64;   --  a multiple of 16: POLYVAL pads only the last
+      P     : Polyval;
+      Plain : Byte_Array (0 .. Chunk - 1) := [others => 0];
+      Done  : Natural := 0;
+      Count : Natural;
+   begin
+      Start (P, Auth_Key);
+      Absorb (P, Associated_Data);
+      while Done < Ciphertext'Length loop
+         pragma Loop_Invariant (Done < Ciphertext'Length and then Done mod 16 = 0);
+         pragma Loop_Variant (Increases => Done);
+         Count := Natural'Min (Chunk, Ciphertext'Length - Done);
+         Counter_Mode (Enc, Auth_Tag,
+                       Ciphertext (Ciphertext'First + Done .. Ciphertext'First + Done + Count - 1),
+                       Plain (0 .. Count - 1), Offset => Done / 16);
+         Absorb (P, Plain (0 .. Count - 1));
+         Done := Done + Count;
+      end loop;
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "Finish_Tag clears the state");
+      Finish_Tag (P, Enc, N, Associated_Data'Length, Ciphertext'Length, Expected);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+
+      pragma Warnings (GNATprove, Off, "unused assignment", Reason => "zeroization");
+      Plain := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (Plain);
+   end Tag_Of_Ciphertext;
 
    ----------------
    -- Initialize --
@@ -346,13 +434,32 @@ is
       end if;
 
       Derive_Keys (Ctx, Received_Nonce, Auth_Key, Enc);
-      Counter_Mode (Enc, Auth_Tag, Ciphertext, Message);
-      Compute_Tag (Auth_Key, Enc, Received_Nonce, Associated_Data, Message, Expected);
+      if Fault.Enabled then
+         --  Check first (the message only in a local chunk), then decrypt
+         --  into Message.
+         pragma Warnings (GNATprove, Off, "unused assignment",
+                          Reason => "cleared before any step that may stop on a fault");
+         Message := [others => 0];
+         pragma Warnings (GNATprove, On, "unused assignment");
+         Tag_Of_Ciphertext
+           (Auth_Key, Enc, Received_Nonce, Associated_Data, Ciphertext, Auth_Tag, Expected);
+         Mask := Tag_Compare.Mask (Expected, Auth_Tag);
+         --  Decrypt with every byte masked as it is written (zeros for a
+         --  forgery, without a branch on the tag), and check the tag of
+         --  what was written once more.
+         Counter_Mode (Enc, Auth_Tag, Ciphertext, Message, Mask => Mask);
+         Compute_Tag (Auth_Key, Enc, Received_Nonce, Associated_Data, Message, Expected);
+         Mask := Mask and Tag_Compare.Mask (Expected, Auth_Tag);
+         Constant_Time.Apply_Mask (Message, Mask);
+      else
+         Counter_Mode (Enc, Auth_Tag, Ciphertext, Message);
+         Compute_Tag (Auth_Key, Enc, Received_Nonce, Associated_Data, Message, Expected);
 
-      --  Release no message if the tag does not match, masked rather than
-      --  branched (as in AES_GCM).
-      Mask := Constant_Time.Equal_Mask (Expected, Auth_Tag);
-      Constant_Time.Apply_Mask (Message, Mask);
+         --  Release no message if the tag does not match, masked rather
+         --  than branched (as in AES_GCM).
+         Mask := Tag_Compare.Mask (Expected, Auth_Tag);
+         Constant_Time.Apply_Mask (Message, Mask);
+      end if;
       Success := Mask = 16#FF#;
 
       --  The expected tag is secret too: after a failed check it is the

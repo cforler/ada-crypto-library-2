@@ -29,6 +29,15 @@ with SPARK and what has not. In particular:
   request, and `Self_Test.Run` checks all primitives against test
   vectors; both detect faults, not weaknesses by design. The application
   must call `Self_Test.Run` at start; the library does not.
+- Fault injection (glitches, laser) on devices an attacker holds:
+  `ADACRYPT_FAULT=detect` (default in the profile `high_integrity`)
+  computes AES twice, checks the key expansion, nonce counters and
+  `Wipe`, and checks tags before it decrypts; a mismatch stops with
+  `Program_Error` after clearing the outputs. Tag comparisons are
+  hardened in every configuration. Tested by simulated faults (`make
+  fault-check`), not on real hardware; faults that strike both
+  computations alike are not detected (docs/high-integrity.md, "Fault
+  injection").
 - Copies of a process by `fork` are detected on Linux: generators and
   AES-GCM encryption contexts set up before the fork refuse to work in
   the child until they are set up again (see the README, "Fork"). Not

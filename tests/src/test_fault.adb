@@ -1,0 +1,412 @@
+--  Ada Crypto Library 2.0 -- fault-injection campaign (make fault-check)
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  With the library built with ADACRYPT_FAULT = inject, every operation
+--  below runs once without a fault, to count its injection points, and
+--  then once per point with a bit flipped there (Fault_Simulation). Each
+--  faulty run must end in one of two ways:
+--    detected:  Program_Error, and no output byte is faulty (each is
+--               the correct one or 0);
+--    contained: the operation completes with the correct result, or
+--               fails safely (a valid tag rejected, never a forged one
+--               accepted), again without faulty output.
+--  A faulty ciphertext, tag, key stream or random output, or an accepted
+--  forgery, is a failure. In the other configurations the library has
+--  no injection points and the campaign is skipped.
+
+with Ada.Text_IO;
+
+with Adacrypt;                      use Adacrypt;
+with Adacrypt.AES;
+with Adacrypt.AES_CMAC;
+with Adacrypt.AES_CMAC.KDF;
+with Adacrypt.AES_GCM;
+with Adacrypt.AES_GCM_SIV;
+with Adacrypt.Memory;
+with Adacrypt.Nonce_Counters;
+with Adacrypt.Random.CTR_DRBG;
+with Fault_Simulation;
+with Test_Support;                  use Test_Support;
+
+procedure Test_Fault is
+
+   use type Byte;
+
+   Key    : constant AES.Key_256 := [for I in 0 .. 31 => Byte (I * 3)];
+   Key_16 : constant AES.Key_128 := [for I in 0 .. 15 => Byte (I + 100)];
+   Data   : constant Byte_Array (0 .. 99) := [for I in 0 .. 99 => Byte (I * 7 mod 256)];
+   AD     : constant Byte_Array (0 .. 20) := [others => 16#41#];
+
+   --  The output of the current run and the reference (fault-free).
+   type Bytes_Access is access Byte_Array;
+   Out_Data : Bytes_Access;
+   Ref      : Bytes_Access;
+
+   --  Every output byte is the correct one or 0.
+   function No_Faulty_Byte return Boolean;
+   function No_Faulty_Byte return Boolean is
+     (for all I in Out_Data'Range => Out_Data (I) = Ref (I) or else Out_Data (I) = 0);
+
+   Any_Points : Boolean := False;
+
+   --  Setup runs without faults; Operate is the operation under test and
+   --  reports whether its outcome is correct or a safe failure.
+   generic
+      with procedure Setup;
+      with procedure Operate (Safe : out Boolean);
+   procedure Campaign (Name : String);
+
+   procedure Campaign (Name : String) is
+      Points    : Natural;
+      Detected  : Natural := 0;
+      Contained : Natural := 0;
+      Unsafe    : Natural := 0;
+      Safe      : Boolean;
+   begin
+      Fault_Simulation.Target := 0;
+      Setup;
+      Fault_Simulation.Points := 0;
+      Operate (Safe);
+      Points := Fault_Simulation.Points;
+      Ref.all := Out_Data.all;
+      if Points = 0 then
+         return;
+      end if;
+      Any_Points := True;
+
+      for K in 1 .. Points loop
+         Fault_Simulation.Target := 0;
+         Setup;
+         Out_Data.all := [others => 0];
+         Fault_Simulation.Points := 0;
+         Fault_Simulation.Target := K;
+         begin
+            Operate (Safe);
+            if Safe and then No_Faulty_Byte then
+               Contained := Contained + 1;
+            else
+               Unsafe := Unsafe + 1;
+               Ada.Text_IO.Put_Line ("  " & Name & ": fault at point" & K'Image & " not caught");
+            end if;
+         exception
+            when Program_Error =>
+               if No_Faulty_Byte then
+                  Detected := Detected + 1;
+               else
+                  Unsafe := Unsafe + 1;
+                  Ada.Text_IO.Put_Line
+                    ("  " & Name & ": fault at point" & K'Image & " detected, but output released");
+                  for I in Out_Data'Range loop
+                     if Out_Data (I) /= Ref (I) and then Out_Data (I) /= 0 then
+                        Ada.Text_IO.Put_Line
+                          ("    byte" & I'Image & Out_Data (I)'Image & Ref (I)'Image);
+                        exit;
+                     end if;
+                  end loop;
+               end if;
+         end;
+      end loop;
+      Fault_Simulation.Target := 0;
+
+      Ada.Text_IO.Put_Line ("Fault campaign: " & Name & ":" & Points'Image & " points,"
+                            & Detected'Image & " detected," & Contained'Image & " contained,"
+                            & Unsafe'Image & " not caught");
+      Check ("Fault: " & Name, Unsafe = 0);
+   end Campaign;
+
+   procedure Nothing;
+   procedure Nothing is null;
+
+   --  The output buffer for a run producing Length bytes.
+   procedure Use_Output (Length : Natural);
+   procedure Use_Output (Length : Natural) is
+   begin
+      if Out_Data = null or else Out_Data'Length /= Length then
+         Out_Data := new Byte_Array (0 .. Length - 1);
+         Ref := new Byte_Array (0 .. Length - 1);
+      end if;
+   end Use_Output;
+
+   --  AES ------------------------------------------------------------------
+
+   Schedule : AES.Key_Schedule;
+
+   procedure Set_Schedule;
+   procedure Set_Schedule is
+   begin
+      Use_Output (16);
+      AES.Initialize (Schedule, Key);
+   end Set_Schedule;
+
+   procedure Op_Block (Safe : out Boolean);
+   procedure Op_Block (Safe : out Boolean) is
+   begin
+      AES.Encrypt_Block (Schedule, Data (0 .. 15), Out_Data.all);
+      Safe := True;
+   end Op_Block;
+
+   procedure Op_Key_Setup (Safe : out Boolean);
+   procedure Op_Key_Setup (Safe : out Boolean) is
+      S : AES.Key_Schedule;
+   begin
+      AES.Initialize (S, Key);
+      AES.Encrypt_Block (S, Data (0 .. 15), Out_Data.all);
+      AES.Wipe (S);
+      Safe := True;
+   end Op_Key_Setup;
+
+   procedure Set_Blocks;
+   procedure Set_Blocks is
+   begin
+      Use_Output (96);
+      AES.Initialize (Schedule, Key);
+   end Set_Blocks;
+
+   procedure Op_Blocks (Safe : out Boolean);
+   procedure Op_Blocks (Safe : out Boolean) is
+   begin
+      Out_Data.all := Data (0 .. 95);
+      AES.Encrypt_Blocks (Schedule, Out_Data.all);
+      Safe := True;
+   end Op_Blocks;
+
+   --  AES-GCM --------------------------------------------------------------
+
+   GCM : AES_GCM.Encrypt_Context;
+   Dec : AES_GCM.Decrypt_Context;
+   Sealed : Byte_Array (0 .. Data'Length + AES_GCM.Overhead - 1);
+
+   procedure Set_GCM;
+   procedure Set_GCM is
+   begin
+      Use_Output (Sealed'Length);
+      AES_GCM.Initialize (GCM, Key, Fixed => [1, 2, 3, 4]);
+   end Set_GCM;
+
+   procedure Op_GCM_Encrypt (Safe : out Boolean);
+   procedure Op_GCM_Encrypt (Safe : out Boolean) is
+   begin
+      AES_GCM.Encrypt (GCM, AD, Data, Out_Data.all);
+      Safe := True;
+   end Op_GCM_Encrypt;
+
+   procedure Set_GCM_Decrypt;
+   procedure Set_GCM_Decrypt is
+   begin
+      Use_Output (Data'Length);
+      AES_GCM.Initialize (GCM, Key, Fixed => [1, 2, 3, 4]);
+      AES_GCM.Encrypt (GCM, AD, Data, Sealed);
+      AES_GCM.Initialize (Dec, Key);
+   end Set_GCM_Decrypt;
+
+   procedure Op_GCM_Decrypt (Safe : out Boolean);
+   procedure Op_GCM_Decrypt (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES_GCM.Decrypt (Dec, AD, Sealed, Out_Data.all, Ok);
+      --  Correct, or rejected with zeros.
+      Safe := Ok or else (for all X of Out_Data.all => X = 0);
+   end Op_GCM_Decrypt;
+
+   procedure Set_GCM_Forged;
+   procedure Set_GCM_Forged is
+   begin
+      Set_GCM_Decrypt;
+      Sealed (Sealed'Last) := Sealed (Sealed'Last) xor 1;
+   end Set_GCM_Forged;
+
+   procedure Op_GCM_Forged (Safe : out Boolean);
+   procedure Op_GCM_Forged (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES_GCM.Decrypt (Dec, AD, Sealed, Out_Data.all, Ok);
+      Safe := not Ok;
+   end Op_GCM_Forged;
+
+   --  AES-GCM-SIV ----------------------------------------------------------
+
+   SIV : AES_GCM_SIV.Context;
+   SIV_Tag : AES_GCM_SIV.Tag;
+
+   procedure Set_SIV;
+   procedure Set_SIV is
+   begin
+      Use_Output (Data'Length + 16);
+      AES_GCM_SIV.Initialize (SIV, Key);
+   end Set_SIV;
+
+   procedure Op_SIV_Encrypt (Safe : out Boolean);
+   procedure Op_SIV_Encrypt (Safe : out Boolean) is
+   begin
+      AES_GCM_SIV.Encrypt
+        (SIV, [others => 9], AD, Data, Out_Data (0 .. Data'Length - 1),
+         Out_Data (Data'Length .. Data'Length + 15));
+      Safe := True;
+   end Op_SIV_Encrypt;
+
+   Siv_Cipher : Byte_Array (Data'Range);
+
+   procedure Set_SIV_Decrypt;
+   procedure Set_SIV_Decrypt is
+   begin
+      Use_Output (Data'Length);
+      AES_GCM_SIV.Initialize (SIV, Key_16);
+      AES_GCM_SIV.Encrypt (SIV, [others => 9], AD, Data, Siv_Cipher, SIV_Tag);
+   end Set_SIV_Decrypt;
+
+   procedure Op_SIV_Decrypt (Safe : out Boolean);
+   procedure Op_SIV_Decrypt (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES_GCM_SIV.Decrypt (SIV, [others => 9], AD, Siv_Cipher, SIV_Tag, Out_Data.all, Ok);
+      Safe := Ok or else (for all X of Out_Data.all => X = 0);
+   end Op_SIV_Decrypt;
+
+   procedure Set_SIV_Forged;
+   procedure Set_SIV_Forged is
+   begin
+      Set_SIV_Decrypt;
+      SIV_Tag (0) := SIV_Tag (0) xor 1;
+   end Set_SIV_Forged;
+
+   procedure Op_SIV_Forged (Safe : out Boolean);
+   procedure Op_SIV_Forged (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES_GCM_SIV.Decrypt (SIV, [others => 9], AD, Siv_Cipher, SIV_Tag, Out_Data.all, Ok);
+      Safe := not Ok and then (for all X of Out_Data.all => X = 0);
+   end Op_SIV_Forged;
+
+   --  AES-CMAC and the KDF -------------------------------------------------
+
+   CMAC : AES_CMAC.Context;
+   CMAC_Tag : AES_CMAC.Tag;
+
+   procedure Set_CMAC;
+   procedure Set_CMAC is
+   begin
+      Use_Output (16);
+      AES_CMAC.Initialize (CMAC, Key);
+      AES_CMAC.Generate (CMAC, Data, CMAC_Tag);
+   end Set_CMAC;
+
+   procedure Op_CMAC (Safe : out Boolean);
+   procedure Op_CMAC (Safe : out Boolean) is
+   begin
+      AES_CMAC.Generate (CMAC, Data, Out_Data.all);
+      Safe := True;
+   end Op_CMAC;
+
+   procedure Op_CMAC_Forged (Safe : out Boolean);
+   procedure Op_CMAC_Forged (Safe : out Boolean) is
+      Forged : AES_CMAC.Tag := CMAC_Tag;
+   begin
+      Forged (3) := Forged (3) xor 16#10#;
+      Safe := not AES_CMAC.Verify (CMAC, Data, Forged);
+      Out_Data.all := [others => 0];
+   end Op_CMAC_Forged;
+
+   procedure Set_KDF;
+   procedure Set_KDF is
+   begin
+      Use_Output (40);
+      AES_CMAC.Initialize (CMAC, Key);
+   end Set_KDF;
+
+   procedure Op_KDF (Safe : out Boolean);
+   procedure Op_KDF (Safe : out Boolean) is
+   begin
+      AES_CMAC.KDF.Derive (CMAC, Data (0 .. 9), Data (10 .. 30), Out_Data.all);
+      Safe := True;
+   end Op_KDF;
+
+   --  Generator, nonce counter, Wipe ---------------------------------------
+
+   DRBG : Random.CTR_DRBG.State;
+
+   procedure Set_DRBG;
+   procedure Set_DRBG is
+   begin
+      Use_Output (64);
+      Random.CTR_DRBG.Initialize (DRBG, Entropy => Byte_Array (Key), Nonce => Data (0 .. 15));
+   end Set_DRBG;
+
+   procedure Op_DRBG (Safe : out Boolean);
+   procedure Op_DRBG (Safe : out Boolean) is
+   begin
+      Random.CTR_DRBG.Get_Random (DRBG, Out_Data.all);
+      Safe := True;
+   end Op_DRBG;
+
+   Counter : Nonce_Counters.Nonce_Counter (Length => 12);
+
+   procedure Set_Counter;
+   procedure Set_Counter is
+   begin
+      Use_Output (24);
+      Nonce_Counters.Initialize
+        (Counter, Initial => Byte_Array'(0 .. 10 => 0, 11 => 16#FE#), Counter_Bytes => 4);
+   end Set_Counter;
+
+   --  Two nonces: the second shows whether the counter went wrong.
+   procedure Op_Counter (Safe : out Boolean);
+   procedure Op_Counter (Safe : out Boolean) is
+   begin
+      Nonce_Counters.Next (Counter, Out_Data (0 .. 11));
+      Nonce_Counters.Next (Counter, Out_Data (12 .. 23));
+      Safe := True;
+   end Op_Counter;
+
+   procedure Set_Wipe;
+   procedure Set_Wipe is
+   begin
+      Use_Output (32);
+   end Set_Wipe;
+
+   procedure Op_Wipe (Safe : out Boolean);
+   procedure Op_Wipe (Safe : out Boolean) is
+   begin
+      Out_Data.all := [others => 16#77#];
+      Memory.Wipe (Out_Data.all);
+      Safe := (for all X of Out_Data.all => X = 0);
+   end Op_Wipe;
+
+   procedure C_Key_Setup is new Campaign (Nothing, Op_Key_Setup);
+   procedure C_Block is new Campaign (Set_Schedule, Op_Block);
+   procedure C_Blocks is new Campaign (Set_Blocks, Op_Blocks);
+   procedure C_GCM_Encrypt is new Campaign (Set_GCM, Op_GCM_Encrypt);
+   procedure C_GCM_Decrypt is new Campaign (Set_GCM_Decrypt, Op_GCM_Decrypt);
+   procedure C_GCM_Forged is new Campaign (Set_GCM_Forged, Op_GCM_Forged);
+   procedure C_SIV_Encrypt is new Campaign (Set_SIV, Op_SIV_Encrypt);
+   procedure C_SIV_Decrypt is new Campaign (Set_SIV_Decrypt, Op_SIV_Decrypt);
+   procedure C_SIV_Forged is new Campaign (Set_SIV_Forged, Op_SIV_Forged);
+   procedure C_CMAC is new Campaign (Set_CMAC, Op_CMAC);
+   procedure C_CMAC_Forged is new Campaign (Set_CMAC, Op_CMAC_Forged);
+   procedure C_KDF is new Campaign (Set_KDF, Op_KDF);
+   procedure C_DRBG is new Campaign (Set_DRBG, Op_DRBG);
+   procedure C_Counter is new Campaign (Set_Counter, Op_Counter);
+   procedure C_Wipe is new Campaign (Set_Wipe, Op_Wipe);
+
+begin
+   Use_Output (16);
+   C_Key_Setup ("AES key setup and one block");
+   if not Any_Points then
+      Ada.Text_IO.Put_Line
+        ("Fault campaign: skipped (library not built with ADACRYPT_FAULT=inject)");
+      return;
+   end if;
+   C_Block ("AES.Encrypt_Block");
+   C_Blocks ("AES.Encrypt_Blocks, 96 bytes");
+   C_GCM_Encrypt ("AES-GCM encryption");
+   C_GCM_Decrypt ("AES-GCM decryption");
+   C_GCM_Forged ("AES-GCM decryption of a forgery");
+   C_SIV_Encrypt ("AES-GCM-SIV encryption");
+   C_SIV_Decrypt ("AES-GCM-SIV decryption");
+   C_SIV_Forged ("AES-GCM-SIV decryption of a forgery");
+   C_CMAC ("AES-CMAC tag");
+   C_CMAC_Forged ("AES-CMAC verification of a forgery");
+   C_KDF ("AES-CMAC KDF");
+   C_DRBG ("CTR_DRBG");
+   C_Counter ("Nonce counter");
+   C_Wipe ("Memory.Wipe");
+end Test_Fault;

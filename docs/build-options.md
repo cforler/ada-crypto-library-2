@@ -13,6 +13,7 @@ are safe: change an option only for a reason this page names.
 | `ADACRYPT_STACK_SCRUB` | `on`, `off`                              | `on`                    | `on`                              | secrets left on the stack after an operation | about 8 KiB more stack; 50–100 ns per call |
 | `ADACRYPT_STRUB`       | `off`, `all`                             | `off`                   | `all`                             | the same, guaranteed by the compiler for every frame | 25–40 % slower; code almost three times as large |
 | `ADACRYPT_HARDENING`   | `x86_64`, `aarch64`, `generic`, `none`   | by architecture         | by architecture                   | attacks on the program's control flow (overflows, ROP) | code about 15 % larger; no measurable time |
+| `ADACRYPT_FAULT`       | `off`, `detect` (`inject`: tests only)   | `off`                   | `detect`                          | fault injection on the device (glitches, laser): faulty ciphertexts that reveal the key, forged tags accepted | operations on AES at a third to a half of their speed; code about 8 % larger |
 | `ADACRYPT_BUILD_MODE`  | `release`, `dev`                         | `release`               | `release`                         | – (`dev` is for work on the library) | `dev`: unoptimized, stops on warnings |
 | `ADACRYPT_ARCH`        | `portable`, `32`, `64`, `aesni`          | `portable`              | `portable`                        | timing attacks on CPUs whose multiplier is not constant-time | see [Choosing a variant](choosing-a-variant.md) |
 | `ADACRYPT_RANDOM`      | `linux`, `none`                          | `linux`                 | `linux`                           | – (`none`: your own entropy source, for bare metal) | – |
@@ -23,8 +24,9 @@ microcontroller has too little stack or flash: set the variable, and
 the profile keeps the others.
 
 Not an option, always on: constant-time code, zeroization (`Wipe`),
-the entropy health tests, fork detection (Linux), and the defensive
-checks behind every precondition. `Self_Test.Run` is always available;
+the entropy health tests, fork detection (Linux), tag comparisons
+hardened against single faults, and the defensive checks behind every
+precondition. `Self_Test.Run` is always available;
 the application calls it at start.
 
 ## Setting an option
@@ -90,8 +92,8 @@ clear its own stack frame when it returns, and every call-used register
 for every function, not only checked by the tests.
 
 - **Time:** 25–40 % slower (the more, the shorter the messages).
-- **Memory:** code almost three times as large (x86-64: 65 KB → 184 KB;
-  Cortex-M4: 25 KB → 68 KB); stack about 100–250 bytes more.
+- **Memory:** code almost three times as large (x86-64: 72 KB → 200 KB;
+  Cortex-M4: 29 KB → 75 KB); stack about 100–250 bytes more.
 - **Switch off** where flash is scarce, or with a compiler older than
   GCC 14. `ADACRYPT_STACK_SCRUB=on` then remains.
 
@@ -110,6 +112,25 @@ building machine; set it for the target when cross-compiling for Linux
 - **Memory:** code about 15 % larger (canaries and probes).
 - **Switch off** (`none`) only for toolchains that do not support the
   flags.
+
+### `ADACRYPT_FAULT`
+
+Countermeasures against fault injection by an attacker who holds the
+device: AES computed twice and compared, the key expansion checked,
+tags checked before a message is decrypted, nonce counters and `Wipe`
+checked. A mismatch clears the outputs and stops with `Program_Error`.
+Details and limits: [High integrity](high-integrity.md#fault-injection).
+
+- **Time:** operations on AES at a third to a half of their speed
+  (AES-GCM-SIV decryption at a quarter: it reads the message twice
+  more); `Self_Test.Run` about 2.3 times as long.
+- **Memory:** code about 8 % larger; stack unchanged.
+- **Switch off** where no attacker can reach the device physically
+  (servers in a data centre), or where the hardware detects faults
+  itself (some secure elements). Combined with `ADACRYPT_STRUB=all`, the
+  costs multiply: see the profile `high_integrity` in the tables.
+- `inject` simulates faults for `make fault-check`; never use it in a
+  product (it needs a hook from the test program).
 
 ### `ADACRYPT_BUILD_MODE`
 
@@ -133,8 +154,9 @@ Measured with `tools/measure_options.sh` (throughput from `make bench`,
 release build; stack measured by filling the stack with a pattern and
 finding the deepest byte an operation changed; code size of
 `libadacrypt.a`, text segment). One machine (Intel Xeon, 2.3 GHz,
-x86-64, GNAT 16); differences of 5 % are noise. Run the script on your
-own target to decide.
+x86-64, GNAT 16, a shared virtual machine); each throughput is the best
+of several runs, and differences of 10 % are noise. Run the script on
+your own target to decide.
 
 ### x86-64, variant `portable`
 
@@ -142,21 +164,23 @@ Throughput and time:
 
 | Build | GCM 64 B | GCM 1 MiB | CMAC 16 B | Self_Test.Run | Code (text) |
 |---|---|---|---|---|---|
-| full profile, defaults | 22 MB/s | 36 MB/s | 31 MB/s | 123 µs | 65 351 bytes |
-| ADACRYPT_STACK_SCRUB=off | 22 MB/s | 36 MB/s | 34 MB/s | 121 µs | 65 242 bytes |
-| ADACRYPT_STRUB=all | 15 MB/s | 27 MB/s | 20 MB/s | 200 µs | 184 376 bytes |
-| ADACRYPT_HARDENING=none | 22 MB/s | 36 MB/s | 31 MB/s | 122 µs | 56 602 bytes |
-| high_integrity profile, defaults | 15 MB/s | 27 MB/s | 20 MB/s | 200 µs | 163 151 bytes |
+| full profile, defaults | 22 MB/s | 36 MB/s | 31 MB/s | 141 µs | 71 867 bytes |
+| ADACRYPT_STACK_SCRUB=off | 23 MB/s | 38 MB/s | 35 MB/s | 132 µs | 71 758 bytes |
+| ADACRYPT_STRUB=all | 15 MB/s | 27 MB/s | 20 MB/s | 230 µs | 200 341 bytes |
+| ADACRYPT_HARDENING=none | 22 MB/s | 36 MB/s | 31 MB/s | 141 µs | 62 345 bytes |
+| ADACRYPT_FAULT=detect | 13 MB/s | 22 MB/s | 16 MB/s | 320 µs | 77 332 bytes |
+| high_integrity profile, defaults | 8 MB/s | 14 MB/s | 10 MB/s | 531 µs | 187 902 bytes |
 
 Peak stack use in bytes (including the 8 KiB that `Scrub_Stack`
 clears):
 
 | Build | GCM Encrypt 1 KiB | GCM Decrypt 1 KiB | CMAC 1 KiB | CTR_DRBG 64 B | Self_Test.Run |
 |---|---|---|---|---|---|
-| full profile, defaults | 8 344 | 9 304 | 8 248 | 8 648 | 10 872 |
-| ADACRYPT_STACK_SCRUB=off | 1 456 | 2 320 | 528 | 1 068 | 3 292 |
+| full profile, defaults | 8 344 | 9 304 | 8 248 | 8 648 | 10 856 |
+| ADACRYPT_STACK_SCRUB=off | 1 456 | 2 320 | 528 | 1 068 | 3 276 |
 | ADACRYPT_STRUB=all | 8 456 | 9 384 | 8 280 | 8 792 | 11 128 |
-| ADACRYPT_HARDENING=none | 8 312 | 9 288 | 8 232 | 8 600 | 10 824 |
+| ADACRYPT_HARDENING=none | 8 312 | 9 288 | 8 232 | 8 600 | 10 808 |
+| ADACRYPT_FAULT=detect | 8 344 | 9 304 | 8 248 | 8 648 | 10 856 |
 | high_integrity profile, defaults | 8 456 | 9 384 | 8 280 | 8 792 | 11 128 |
 
 (The decryption includes the 1 KiB message buffer of the caller.)
@@ -165,13 +189,14 @@ clears):
 
 | Build | GCM 64 B | GCM 1 MiB | CMAC 16 B | Self_Test.Run | Code (text) |
 |---|---|---|---|---|---|
-| full profile, defaults | 244 MB/s | 458 MB/s | 168 MB/s | 24 µs | 65 077 bytes |
-| ADACRYPT_STACK_SCRUB=off | 268 MB/s | 457 MB/s | 344 MB/s | 23 µs | 64 968 bytes |
-| ADACRYPT_STRUB=all | 142 MB/s | 351 MB/s | 144 MB/s | 38 µs | 182 219 bytes |
-| ADACRYPT_HARDENING=none | 227 MB/s | 452 MB/s | 170 MB/s | 25 µs | 56 191 bytes |
-| high_integrity profile, defaults | 138 MB/s | 350 MB/s | 144 MB/s | 39 µs | 160 994 bytes |
+| full profile, defaults | 241 MB/s | 449 MB/s | 189 MB/s | 29 µs | 71 730 bytes |
+| ADACRYPT_STACK_SCRUB=off | 266 MB/s | 446 MB/s | 338 MB/s | 27 µs | 71 621 bytes |
+| ADACRYPT_STRUB=all | 143 MB/s | 337 MB/s | 140 MB/s | 45 µs | 197 677 bytes |
+| ADACRYPT_HARDENING=none | 242 MB/s | 414 MB/s | 175 MB/s | 29 µs | 62 066 bytes |
+| ADACRYPT_FAULT=detect | 128 MB/s | 187 MB/s | 142 MB/s | 58 µs | 77 494 bytes |
+| high_integrity profile, defaults | 70 MB/s | 160 MB/s | 96 MB/s | 85 µs | 185 752 bytes |
 
-Stack: as with `portable`, up to 300 bytes less.
+Stack: as with `portable`, up to 700 bytes less.
 
 ### Cortex-M4 (variant `32`, light runtime, profile `high_integrity`)
 
@@ -179,9 +204,11 @@ Code size of the library (text, release build, `embedded_check`):
 
 | Build | Code (text) |
 |---|---|
-| high_integrity defaults (`STRUB=all`, `STACK_SCRUB=on`) | 68 193 bytes |
-| `ADACRYPT_STRUB=off` | 25 428 bytes |
-| `ADACRYPT_STACK_SCRUB=off` | 68 165 bytes |
+| high_integrity defaults (`STRUB=all`, `FAULT=detect`, `STACK_SCRUB=on`) | 78 388 bytes |
+| `ADACRYPT_FAULT=off` | 75 216 bytes |
+| `ADACRYPT_STRUB=off` | 30 944 bytes |
+| `ADACRYPT_STRUB=off`, `ADACRYPT_FAULT=off` | 28 724 bytes |
+| `ADACRYPT_STACK_SCRUB=off` | 78 360 bytes |
 
 Throughput and stack were not measured on hardware here; expect the
 same proportions. Mind the 8 KiB of `ADACRYPT_STACK_SCRUB=on` on
@@ -209,4 +236,5 @@ What a program keeps in memory, independent of the options above
 | Certified or safety-critical systems | profile `high_integrity` with its defaults; switch off only what the target cannot afford, and record why |
 | Microcontroller with little stack | profile `high_integrity`, `ADACRYPT_STACK_SCRUB=off` (`STRUB=all` still clears every frame) |
 | Microcontroller with little flash | profile `high_integrity`, `ADACRYPT_STRUB=off` (`STACK_SCRUB=on` remains; needs 8 KiB of stack) |
+| Microcontroller too slow with every option | profile `high_integrity`; `ADACRYPT_STRUB=off` first (`STACK_SCRUB` remains), `ADACRYPT_FAULT=off` only if no one can reach the device physically |
 | Short messages at high rates | as above; measure `ADACRYPT_STACK_SCRUB=off` and decide whether 8 KiB of cleared stack per call is worth it |
