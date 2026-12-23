@@ -21,6 +21,7 @@ with Test_CMAC_Files;
 with Test_GCM_Files;
 with Test_Nonce_Counters;
 with Test_Support;
+with Test_Fault;
 with Test_Fork;
 with Test_Self_Test;
 with Test_Wipe;
@@ -43,6 +44,7 @@ begin
    Test_Nonce_Counters;
    Adacrypt.Test_Nonces;
    Test_Fork;
+   Test_Fault;
    Test_Self_Test;
    Test_Wipe;
 

@@ -8,9 +8,12 @@
 # coverage/sources/ (annotated sources: + covered, - not covered,
 # ! partially covered).
 #
-# The tests run twice, as in make test: with preconditions and
-# assertions checked (dev) and without (release), so that the defensive
-# checks in the bodies are covered too. Both runs are merged.
+# The tests run three times: with preconditions and assertions checked
+# (dev) and without (release), so that the defensive checks in the
+# bodies are covered too, and with fault simulation (dev, ADACRYPT_FAULT
+# = inject), so that the checks against fault injection are covered. The
+# runs are merged. Adacrypt.Fault itself, whose body differs between the
+# configurations, is not measured.
 #
 # Builds into obj/coverage, so the ordinary build directories stay as
 # they are.
@@ -35,24 +38,25 @@ alr exec -- sh -eu -c '
   common="-P $tests/adacrypt_tests.gpr --relocate-build-tree --root-dir=$(dirname "$(pwd)")"
   common="$common -XADACRYPT_ARCH=$arch"
   cd "$build"
-  for mode in dev release; do
-    gnatcov instrument $common -XADACRYPT_BUILD_MODE=$mode --level=$level \
-      --projects=adacrypt --dump-trigger=atexit > /dev/null
-    gprbuild -q $common -XADACRYPT_BUILD_MODE=$mode --src-subdirs=gnatcov-instr \
-      --implicit-with=gnatcov_rts.gpr
-    printf "%-8s" "$mode:"
+  units="--projects=adacrypt"   # Adacrypt.Fault excluded in adacrypt.gpr
+  for run in dev:off release:off dev:inject; do
+    mode=${run%%:*}; fault=${run#*:}
+    config="$common -XADACRYPT_BUILD_MODE=$mode -XADACRYPT_FAULT=$fault"
+    gnatcov instrument $config --level=$level $units --dump-trigger=atexit > /dev/null
+    gprbuild -q $config --src-subdirs=gnatcov-instr --implicit-with=gnatcov_rts.gpr
+    printf "%-16s" "$mode, $fault:"
     status=0
     (cd "$tests" && ADACRYPT_COVERAGE=1 GNATCOV_TRACE_FILE="$out/traces/" "$build/tests/bin/$arch/$mode/test_main") \
-      > "$out/tests-$mode.log" || status=$?
-    tail -n 1 "$out/tests-$mode.log"
+      > "$out/tests-$mode-$fault.log" || status=$?
+    tail -n 1 "$out/tests-$mode-$fault.log"
     if [ "$status" -ne 0 ]; then
-      grep FAIL "$out/tests-$mode.log" >&2 || true
+      grep FAIL "$out/tests-$mode-$fault.log" >&2 || true
       exit 1
     fi
   done
-  gnatcov coverage $common --projects=adacrypt --level=$level \
+  gnatcov coverage $common -XADACRYPT_FAULT=inject $units --level=$level \
     --annotate=report -o "$out/report.txt" "$out"/traces/*.srctrace
-  gnatcov coverage $common --projects=adacrypt --level=$level \
+  gnatcov coverage $common -XADACRYPT_FAULT=inject $units --level=$level \
     --annotate=xcov --output-dir="$out/sources" "$out"/traces/*.srctrace
 ' sh "$build" "$out" "$level" "$arch"
 

@@ -129,7 +129,7 @@ clock glitches, laser) to skip an instruction.
 
 | ID | Question | Guard |
 |----|----------|-------|
-| P1 | A single skipped or flipped instruction cannot turn a failed check into a pass (tag verification, length checks): redundant checks, results encoded with distance (not one bit), checks repeated before release. | open: needs target hardware to test |
+| P1 | A single skipped or flipped instruction cannot turn a failed check into a pass (tag verification, length checks), and a faulty computation releases no faulty output: redundant checks, results encoded with distance (not one bit), checks repeated before release. | auto: `ADACRYPT_FAULT=detect` (default in `high_integrity`), `make fault-check` (simulated faults at every injection point, CI); tag comparisons hardened in every configuration; open: tests on target hardware (real glitches) |
 | P2 | Power and electromagnetic analysis (DPA, CPA): masking of the cipher. | out of scope: depends on the hardware; documented |
 
 ## T: Tests that can fail
@@ -176,3 +176,5 @@ item above if none fits.
 | B6 | Alire chooses `ADACRYPT_HARDENING` by the building machine; cross-compiling for Linux on another architecture needs it set explicitly (otherwise the compiler stops). Documented. | external review | #51 |
 | M10 | Only AES-GCM was available: one repeated nonce (a counter after a restart, a restored state) broke confidentiality and authenticity. | comparison with BoringSSL and similar libraries | #52 |
 | F5 | No key derivation: applications that needed several keys either reused one key for several purposes or wrote their own derivation. | comparison with BoringSSL and similar libraries | #50 |
+| P1 | No measures against fault injection: one faulty AES block reveals the key (DFA), one skipped comparison accepts a forged tag, a skipped increment repeats a nonce. | comparison with BoringSSL and similar libraries | #54 |
+| P1 | Found by the fault campaign: a fault that stopped a decryption left the decryption of a forged ciphertext in `Message`; a stopped `Encrypt_Blocks` cleared only the faulty piece. | `make fault-check` | #54 |

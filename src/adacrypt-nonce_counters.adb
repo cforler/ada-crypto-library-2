@@ -1,6 +1,8 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
+with Adacrypt.Fault;
+
 package body Adacrypt.Nonce_Counters
   with SPARK_Mode
 is
@@ -81,7 +83,36 @@ is
    -- Next --
    ----------
 
+   --  With ADACRYPT_FAULT = detect: the increment computed a second
+   --  way (with carries) must give the same value. A skipped or corrupted
+   --  increment would deliver a nonce twice, which breaks AES-GCM.
+   procedure Check_Increment (N : in out Nonce_Counter; Old : Byte_Array)
+   with Pre => Old'First = 1 and then Old'Last = N.Length;
+
+   procedure Check_Increment (N : in out Nonce_Counter; Old : Byte_Array) is
+      Expected : Byte_Array := Old;
+      Carry    : Unsigned_32 := 1;
+      Sum      : Unsigned_32;
+      Ok       : Boolean;
+   begin
+      for I in reverse N.First_Count .. N.Length loop
+         pragma Loop_Invariant (Carry <= 1);
+         Sum          := Unsigned_32 (Old (I)) + Carry;
+         Expected (I) := Byte'Mod (Sum and 16#FF#);
+         Carry        := Shift_Right (Sum, 8);
+      end loop;
+      Fault.Inject (N.Value);   --  simulates a corrupted increment
+      Ok := N.Value = Expected and then N.Exhausted = (Carry /= 0);
+      if not Ok then
+         --  The counter can no longer be trusted: no further nonce from it.
+         N.Exhausted := True;
+      end if;
+      Fault.Check (Ok);
+   end Check_Increment;
+
    procedure Next (N : in out Nonce_Counter; Nonce : out Byte_Array) is
+      Old  : constant Byte_Array := N.Value;
+      Done : Boolean := False;
    begin
       Nonce := N.Value;
 
@@ -90,11 +121,18 @@ is
       for I in reverse N.First_Count .. N.Length loop
          if N.Value (I) /= 16#FF# then
             N.Value (I) := N.Value (I) + 1;
-            return;
+            Done := True;
+            exit;
          end if;
          N.Value (I) := 0;
       end loop;
-      N.Exhausted := True;
+      if not Done then
+         N.Exhausted := True;
+      end if;
+
+      if Fault.Enabled then
+         Check_Increment (N, Old);
+      end if;
    end Next;
 
    -------------

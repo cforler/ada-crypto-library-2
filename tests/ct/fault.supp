@@ -1,0 +1,10 @@
+# The one branch on secret data that is allowed (ADACRYPT_FAULT = detect):
+# Adacrypt.Fault.Check_Equal stops the operation when two computations of
+# the same secret value differ (with ADACRYPT_STRUB=all the compiler
+# renames it with a suffix). The branch reveals only whether a fault
+# occurred; every other function stays under the check.
+{
+   fault-check-equal
+   Memcheck:Cond
+   fun:adacrypt__fault__check_equal*
+}

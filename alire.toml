@@ -24,6 +24,7 @@ ADACRYPT_BUILD_MODE = ["dev", "release"]
 ADACRYPT_HARDENING = ["x86_64", "aarch64", "generic", "none"]
 ADACRYPT_STACK_SCRUB = ["on", "off"]
 ADACRYPT_STRUB = ["off", "all"]
+ADACRYPT_FAULT = ["off", "detect", "inject"]
 
 # Hardening of the compiled code against attacks on the program that uses
 # the library (see adacrypt.gpr): chosen by the architecture of the

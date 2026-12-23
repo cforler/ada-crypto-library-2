@@ -3,11 +3,11 @@
 
 with Interfaces;
 with Adacrypt.AES_GCM.Engine;
-with Adacrypt.Constant_Time;
 with Adacrypt.File_IO;         use Adacrypt.File_IO;
 with Adacrypt.Memory;
 
 with Adacrypt.Memory.Scrub_Stack;
+with Adacrypt.Tag_Compare;
 
 package body Adacrypt.AES_GCM.Files
   with SPARK_Mode => Off
@@ -348,7 +348,7 @@ is
          end;
 
          Read_Bytes (Input, Received);
-         if not Constant_Time.Equal (Expected, Received) then
+         if Tag_Compare.Mask (Expected, Received) /= 16#FF# then
             Fail (Authentication_Failed);
             return;
          end if;

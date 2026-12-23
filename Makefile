@@ -6,7 +6,10 @@ ALR ?= alr -n
 ARCH ?= portable
 # Stack scrubbing by the compiler (ADACRYPT_STRUB in adacrypt.gpr): off or all.
 STRUB ?= off
-X := -XADACRYPT_ARCH=$(ARCH) -XADACRYPT_STRUB=$(STRUB)
+# Detection of fault injection (ADACRYPT_FAULT): off, detect, or inject
+# (fault simulation, see make fault-check).
+FAULT ?= off
+X := -XADACRYPT_ARCH=$(ARCH) -XADACRYPT_STRUB=$(STRUB) -XADACRYPT_FAULT=$(FAULT)
 
 # Optimization of test-release and ct-check, for the library and the test
 # program alike: empty (the switches of adacrypt.gpr, -O2), a GCC switch
@@ -22,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build test test-dev test-release prove embedded high-integrity coverage bench ct-check opt-check hardening-check examples clean
+.PHONY: all build fault-check test test-dev test-release prove embedded high-integrity coverage bench ct-check opt-check hardening-check examples clean
 
 all: build test prove
 
@@ -47,11 +50,18 @@ prove:
 embedded:
 	cd embedded_check && $(ALR) build
 
+# Fault-injection campaign: the library built with ADACRYPT_FAULT=inject,
+# every operation run once per injection point with a bit flipped there
+# (tests/src/test_fault.adb); all other tests run as well.
+fault-check:
+	$(MAKE) test FAULT=inject
+
 # The core against high_integrity.adc; the profile must switch on stack
-# scrubbing by the compiler by default (the -strub library).
+# scrubbing by the compiler and fault detection by default (the library
+# -strub-detect).
 high-integrity:
 	$(ALR) build -- -XADACRYPT_PROFILE=high_integrity -XADACRYPT_BUILD_MODE=dev
-	ls -d lib/*/portable-linux-high_integrity-dev-strub > /dev/null
+	ls -d lib/*/portable-linux-high_integrity-dev-strub-detect > /dev/null
 
 coverage:
 	ARCH=$(ARCH) tools/coverage.sh
@@ -63,7 +73,7 @@ coverage:
 # With STRUB=all, the compiler clears the stack below the stack pointer
 # when a function returns; Valgrind would report those writes as invalid
 # (4096 bytes is the largest range it accepts, and enough here).
-VALGRIND := valgrind -q --error-exitcode=1
+VALGRIND := valgrind -q --error-exitcode=1 --suppressions=tests/ct/fault.supp
 ifeq ($(STRUB),all)
   VALGRIND += --ignore-range-below-sp=4096-1
 endif

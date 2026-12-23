@@ -107,6 +107,12 @@ jobs:
       - name: Hardening of the compiled library (CET, stack canaries)
         run: make ARCH=${{ matrix.arch }} hardening-check
 
+      - name: Fault-injection campaign (ADACRYPT_FAULT=inject)
+        run: make ARCH=${{ matrix.arch }} fault-check
+
+      - name: Tests and constant time with fault detection (ADACRYPT_FAULT=detect)
+        run: make ARCH=${{ matrix.arch }} FAULT=detect test ct-check
+
       - name: Prove
         run: make ARCH=${{ matrix.arch }} prove
 
@@ -137,6 +143,9 @@ jobs:
 
       - name: Tests and constant time with stack scrubbing by the compiler
         run: make ARCH=${{ matrix.arch }} STRUB=all test-release ct-check
+
+      - name: Tests and constant time as the profile high_integrity builds (strub and fault detection)
+        run: make ARCH=${{ matrix.arch }} STRUB=all FAULT=detect test-release ct-check
 
   arm64:
     name: ARM64 (${{ matrix.arch }})
@@ -171,6 +180,9 @@ jobs:
 
       - name: Hardening of the compiled library (PAC/BTI, stack canaries)
         run: make ARCH=${{ matrix.arch }} hardening-check
+
+      - name: Fault-injection campaign (ADACRYPT_FAULT=inject)
+        run: make ARCH=${{ matrix.arch }} fault-check
 
   native:
     name: Build, test and prove (Linux)

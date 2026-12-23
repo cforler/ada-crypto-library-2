@@ -28,8 +28,10 @@ the main reason for constant-time code.
 
 What constant time does **not** cover: power and electromagnetic
 analysis (an attacker with a probe on the device sees more than time),
-fault injection, and leaks in your own code around the library. Those
-need countermeasures beyond this library.
+fault injection, and leaks in your own code around the library. Fault
+injection has countermeasures of its own (`ADACRYPT_FAULT=detect`, see
+[High integrity](high-integrity.md#fault-injection)); power analysis
+needs measures of the hardware.
 
 ## How ACL 2.0 keeps secrets out of the running time
 

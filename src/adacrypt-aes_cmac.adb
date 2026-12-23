@@ -3,8 +3,8 @@
 
 with Interfaces;
 
-with Adacrypt.Constant_Time;
 with Adacrypt.Memory.Scrub_Stack;
+with Adacrypt.Tag_Compare;
 
 package body Adacrypt.AES_CMAC
   with SPARK_Mode
@@ -265,7 +265,7 @@ is
       end if;
 
       Full_Tag (Ctx, Message, T);
-      Mask := Constant_Time.Equal_Mask (T (0 .. Auth_Tag'Length - 1), Auth_Tag);
+      Mask := Tag_Compare.Mask (T (0 .. Auth_Tag'Length - 1), Auth_Tag);
       pragma Warnings (GNATprove, Off, "statement has no effect",
                        Reason => "zeroization of the full tag");
       pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
@@ -412,7 +412,7 @@ is
       Final (Ctx, St, T);
       Ctx.Stream  := St;
       Ctx.Started := False;
-      Mask  := Constant_Time.Equal_Mask (T (0 .. Auth_Tag'Length - 1), Auth_Tag);
+      Mask  := Tag_Compare.Mask (T (0 .. Auth_Tag'Length - 1), Auth_Tag);
       Valid := Mask = 16#FF#;
       pragma Warnings (GNATprove, Off, "statement has no effect",
                        Reason => "zeroization of the full tag");

@@ -201,6 +201,71 @@ The tests run in constant time (masks instead of branches); only the
 result is public (`make ct-check` checks this). The tests compare them
 with a plain implementation of the standard on inputs from weak sources.
 
+## Fault injection
+
+An attacker who holds the device can inject faults: a glitch of the
+supply voltage or the clock, an electromagnetic pulse or a laser shot
+makes the processor skip an instruction or corrupts a value. Two goals
+matter for this library:
+
+- a faulty result that reveals the key: one AES ciphertext with a byte
+  fault in round 8 or 9 is enough to recover the key with differential
+  fault analysis (Piret and Quisquater, 2003);
+- a check that is turned into a pass: a forged tag accepted, or a
+  nonce counter that does not count, which breaks AES-GCM.
+
+`ADACRYPT_FAULT=detect` (the default of the profile `high_integrity`)
+adds these countermeasures:
+
+| What | How | Reaction |
+|---|---|---|
+| AES (every block) | computed twice, compared in constant time | output cleared, stop |
+| AES key expansion | done twice, compared through the encryption of a fixed block | schedule cleared (without a branch), stop |
+| Decryption (AES-GCM, AES-GCM-SIV) | the tag is checked before the message is written; the message is written masked (zeros for a forgery, no branch on the tag); AES-GCM-SIV checks the tag of what it wrote once more | no forged plaintext in `Message`, even if the operation stops |
+| Nonce counters | the increment computed a second way (with carries) | counter exhausted, stop |
+| `Memory.Wipe` | checks that the buffer is zero | cleared again, stop |
+
+Always on, in every configuration: tag comparisons (AES-GCM,
+AES-GCM-SIV, AES-CMAC, the files) compare twice, in opposite order, and
+combine the results so that both must match (`Adacrypt.Tag_Compare`): a
+fault in one of them can make a valid tag fail, never a forged one
+pass.
+
+"Stop" means `Program_Error` (on light runtimes: the last-chance
+handler, which normally resets the device). Outputs are cleared before:
+no byte of a stopped operation is faulty. Do not catch this exception
+to go on: a device under attack should stop or reset. In the model of
+SPARK, faults do not exist; the proofs hold for every run that is not
+attacked, and `Adacrypt.Fault.Enabled` is a function so that one proof
+covers both configurations.
+
+**Cost.** Operations built on AES run at a third to a half of their
+speed: on x86-64, AES-GCM 37 → 20 MB/s (`portable`) and 410 → 150 MB/s
+(`aesni`), AES-CMAC 37 → 15 MB/s, AES-GCM-SIV decryption 36 → 9 MB/s
+(it reads the message twice more); `Self_Test.Run` 0.14 → 0.38 ms. The
+code grows by a few kilobytes. See [Build options](build-options.md).
+
+**Tested by simulation.** `ADACRYPT_FAULT=inject` (for the tests only)
+adds injection points: after every computation a check verifies.
+`make fault-check` runs every operation once per injection point with a
+bit flipped there (`tests/src/test_fault.adb`) and requires that each
+fault is detected (stop, no faulty output) or contained (correct result
+or a safe failure, such as a valid tag rejected). CI runs it for every
+variant; currently 15 operations with 2 to 23 points each, all caught.
+The campaign found three weaknesses that are fixed: forged plaintext
+left in `Message` when a fault stopped a decryption, and outputs
+cleared only partly before a stop.
+
+**Not covered.** Faults that strike both computations in the same way
+(a permanent fault, or two synchronized glitches), faults in the code of
+the application, and the instruction-level effects of a real glitch: the
+simulation flips data at the points the checks protect, it does not
+skip instructions. The hardware's own measures (brown-out and clock
+monitors, active shields) remain the first line. `make ct-check`
+exempts exactly one branch: the one in `Adacrypt.Fault.Check_Equal`
+that stops on a mismatch (it reveals only whether a fault occurred;
+`tests/ct/fault.supp`).
+
 ## Fork detection and SPARK contracts
 
 Generators and AES-GCM encryption contexts record the generation of the
