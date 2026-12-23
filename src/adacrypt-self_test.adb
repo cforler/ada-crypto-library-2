@@ -4,6 +4,7 @@
 with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Memory;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
@@ -110,11 +111,27 @@ is
       16#35#, 16#18#, 16#2C#, 16#91#, 16#99#, 16#D2#, 16#43#, 16#56#, 16#53#, 16#28#, 16#81#,
       16#60#, 16#2F#, 16#80#, 16#9E#, 16#B3#, 16#83#, 16#C5#, 16#FF#, 16#5D#, 16#56#];
 
+   --  RFC 8452, appendix C.1 and C.2: key 01 00 .. 00, nonce 03 00 .. 00,
+   --  message 01 00 00 00 00 00 00 00, no associated data.
+   SIV_Message : constant Byte_Array (0 .. 7) := [16#01#, others => 0];
+   SIV_Nonce   : constant AES_GCM_SIV.Nonce := [16#03#, others => 0];
+   SIV_128_Ciphertext : constant Byte_Array (0 .. 7) :=
+     [16#B5#, 16#D8#, 16#39#, 16#33#, 16#0A#, 16#C7#, 16#B7#, 16#86#];
+   SIV_128_Tag : constant AES_GCM_SIV.Tag :=
+     [16#57#, 16#87#, 16#82#, 16#FF#, 16#F6#, 16#01#, 16#3B#, 16#81#,
+      16#5B#, 16#28#, 16#7C#, 16#22#, 16#49#, 16#3A#, 16#36#, 16#4C#];
+   SIV_256_Ciphertext : constant Byte_Array (0 .. 7) :=
+     [16#C2#, 16#EF#, 16#32#, 16#8E#, 16#5C#, 16#71#, 16#C8#, 16#3B#];
+   SIV_256_Tag : constant AES_GCM_SIV.Tag :=
+     [16#84#, 16#31#, 16#22#, 16#13#, 16#0F#, 16#73#, 16#64#, 16#B7#,
+      16#61#, 16#E0#, 16#B9#, 16#74#, 16#27#, 16#E3#, 16#DF#, 16#28#];
+
    --  Procedures, not functions: the AES key setup of some variants is not
    --  proved to terminate, which functions must be.
    procedure AES_Passes (Ok : out Boolean);
    procedure GCM_Passes (Ok : out Boolean);
    procedure CMAC_Passes (Ok : out Boolean);
+   procedure GCM_SIV_Passes (Ok : out Boolean);
    procedure DRBG_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
    procedure Generator_Passes (Ok : out Boolean)
@@ -171,6 +188,35 @@ is
       Ok := C = GCM_Ciphertext and T = GCM_Tag and Opened and not Forged
         and M = Zero;
    end GCM_Passes;
+
+   --------------------
+   -- GCM_SIV_Passes --
+   --------------------
+
+   --  Both key sizes (their key derivations differ); the AES-128 tag
+   --  changed in one bit must be rejected.
+   procedure GCM_SIV_Passes (Ok : out Boolean) is
+      Ctx     : AES_GCM_SIV.Context;
+      C1, C2  : Byte_Array (0 .. 7);
+      T1, T2  : AES_GCM_SIV.Tag;
+      M       : Byte_Array (0 .. 7);
+      Changed : AES_GCM_SIV.Tag := SIV_128_Tag;
+      Opened  : Boolean;
+      Forged  : Boolean;
+   begin
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "only the success of the forged decryption is checked");
+      AES_GCM_SIV.Initialize (Ctx, AES.Key_128'[16#01#, others => 0]);
+      AES_GCM_SIV.Encrypt (Ctx, SIV_Nonce, No_Bytes, SIV_Message, C1, T1);
+      Changed (15) := Changed (15) xor 16#80#;
+      AES_GCM_SIV.Decrypt (Ctx, SIV_Nonce, No_Bytes, SIV_128_Ciphertext, Changed, M, Forged);
+      AES_GCM_SIV.Initialize (Ctx, AES.Key_256'[16#01#, others => 0]);
+      AES_GCM_SIV.Encrypt (Ctx, SIV_Nonce, No_Bytes, SIV_Message, C2, T2);
+      AES_GCM_SIV.Decrypt (Ctx, SIV_Nonce, No_Bytes, SIV_256_Ciphertext, SIV_256_Tag, M, Opened);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      Ok := C1 = SIV_128_Ciphertext and T1 = SIV_128_Tag and not Forged
+        and C2 = SIV_256_Ciphertext and T2 = SIV_256_Tag and Opened and M = SIV_Message;
+   end GCM_SIV_Passes;
 
    -----------------
    -- CMAC_Passes --
@@ -245,6 +291,12 @@ is
          GCM_Passes (Ok);
          if not Ok then
             Result := GCM_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         GCM_SIV_Passes (Ok);
+         if not Ok then
+            Result := GCM_SIV_Failed;
          end if;
       end if;
       if Result = Passed then

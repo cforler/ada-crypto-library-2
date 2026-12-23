@@ -25,6 +25,7 @@ with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_GCM.Generic_Context;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
@@ -178,6 +179,23 @@ procedure Test_Wipe is
       AES_GCM.Explicit_Nonce.Initialize (Ctx, K128);
    end Use_GCM_Explicit;
 
+   procedure Use_GCM_SIV_128 (Ctx : out AES_GCM_SIV.Context);
+   procedure Use_GCM_SIV_128 (Ctx : out AES_GCM_SIV.Context) is
+   begin
+      AES_GCM_SIV.Initialize (Ctx, K128);
+   end Use_GCM_SIV_128;
+
+   procedure Use_GCM_SIV_256 (Ctx : out AES_GCM_SIV.Context);
+   procedure Use_GCM_SIV_256 (Ctx : out AES_GCM_SIV.Context) is
+   begin
+      AES_GCM_SIV.Initialize (Ctx, K256);
+   end Use_GCM_SIV_256;
+
+   procedure Check_GCM_SIV_128 is
+     new Check_Wipe (AES_GCM_SIV.Context, Use_GCM_SIV_128, AES_GCM_SIV.Wipe);
+   procedure Check_GCM_SIV_256 is
+     new Check_Wipe (AES_GCM_SIV.Context, Use_GCM_SIV_256, AES_GCM_SIV.Wipe);
+
    subtype Counter_12 is Nonce_Counters.Nonce_Counter (Length => 12);
    package Counter_GCM is
      new AES_GCM.Generic_Context (Counter_12, Nonce_Counters.Can_Next, Nonce_Counters.Next);
@@ -271,6 +289,8 @@ begin
    Check_GCM_Random ("Wipe AES-GCM context, random nonces");
    Check_GCM_Decrypt ("Wipe AES-GCM decrypt context");
    Check_GCM_Explicit ("Wipe AES-GCM explicit-nonce context");
+   Check_GCM_SIV_128 ("Wipe AES-GCM-SIV context, AES-128");
+   Check_GCM_SIV_256 ("Wipe AES-GCM-SIV context, AES-256");
    Check_GCM_Generic ("Wipe AES-GCM generic context");
    Check_Counter ("Wipe nonce counter");
    Check_RNG_256 ("Wipe fast-key-erasure generator (256)");

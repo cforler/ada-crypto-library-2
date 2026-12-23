@@ -78,6 +78,7 @@ Three things every program needs to know:
 | Random numbers by NIST SP 800-90A                           | `Random.CTR_DRBG`                           | README |
 | A key that outlives the program (control units, sensors)    | AES-GCM with `Nonce_Counters.Persistent`    | [`persistent_counter`](../examples/src/persistent_counter.adb) |
 | Several keys from one master key (per purpose, per device)  | `AES_CMAC.KDF` (NIST SP 800-108r1)          | [`derive_keys`](../examples/src/derive_keys.adb) |
+| Encryption where nonces may repeat (restored state, weak RNG) | `AES_GCM_SIV` (RFC 8452)                 | README |
 | A protocol that sets the nonce itself (TLS records, ...)    | `AES_GCM.Explicit_Nonce`, only then         | README |
 
 Plain `AES` encrypts single 16-byte blocks. You will rarely need it
@@ -160,7 +161,10 @@ AES_GCM.Encrypt (Ctx, Header, Message, Ciphertext);
 ```
 
 `Explicit_Nonce` exists for protocols that dictate the nonce. Everywhere
-else, let the context choose it.
+else, let the context choose it. If you cannot rule out repetitions (a
+device whose state may be restored, nonces from a weak generator), use
+`AES_GCM_SIV`: a repeated nonce then reveals only whether two messages
+are equal.
 
 ### Counters that start again after a restart
 
