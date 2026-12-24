@@ -90,7 +90,7 @@ is
       Segment_Exponent : Segment_Size_Exponent := Default_Segment_Exponent)
    is
       Segment   : constant Unsigned_64 := Unsigned_64 (Segment_Size (Segment_Exponent));
-      Temp      : String (1 .. Output_Path'Length + Part'Length);
+      Temp      : String (1 .. Output_Path'Length + Temp_Template'Length);
       Input     : SIO.File_Type;
       Output    : SIO.File_Type;
       Created   : Boolean := False;  --  Temp is ours to delete
@@ -109,13 +109,10 @@ is
       end if;
       Refuse_If_Copied (Ctx);
 
-      Temp (1 .. Output_Path'Length) := Output_Path;
-      Temp (Output_Path'Length + 1 .. Temp'Last) := Part;
-
       SIO.Open (Input, SIO.In_File, Input_Path);
       Remaining := Unsigned_64 (SIO.Size (Input));
 
-      SIO.Create (Output, SIO.Out_File, Temp);
+      Create_Temp (Output, Output_Path, Temp);
       Created := True;
 
       --  The nonce of segment 0 is the file nonce in the header.
@@ -207,7 +204,7 @@ is
       Output_Path : String;
       Result      : out File_Status)
    is
-      Temp      : String (1 .. Output_Path'Length + Part'Length);
+      Temp      : String (1 .. Output_Path'Length + Temp_Template'Length);
       Input     : SIO.File_Type;
       Output    : SIO.File_Type;
       Created   : Boolean := False;  --  Temp is ours to delete
@@ -243,9 +240,6 @@ is
       if not Ctx.Initialized then
          raise Program_Error with "AES_GCM.Files.File_Decrypt: context not initialized";
       end if;
-
-      Temp (1 .. Output_Path'Length) := Output_Path;
-      Temp (Output_Path'Length + 1 .. Temp'Last) := Part;
 
       SIO.Open (Input, SIO.In_File, Input_Path);
       Remaining := Unsigned_64 (SIO.Size (Input));
@@ -284,7 +278,7 @@ is
 
       Remaining := Remaining - AD_Length;
       Segment   := 2**Natural (Header (5));
-      SIO.Create (Output, SIO.Out_File, Temp);
+      Create_Temp (Output, Output_Path, Temp);
       Created := True;
 
       loop

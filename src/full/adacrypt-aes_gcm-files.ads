@@ -34,10 +34,20 @@
 --      || zeros (7) || the associated data (segment 0 only)
 --
 --  File_Decrypt never leaves unauthenticated message behind: it writes
---  to Output_Path & ".part" and renames that file to Output_Path only
---  after every segment has been verified; otherwise it deletes it. An
---  existing Output_Path is replaced. File_Encrypt also writes to
---  Output_Path & ".part" first.
+--  to a temporary file next to Output_Path and renames that file to
+--  Output_Path only after every segment has been verified; otherwise it
+--  deletes it. An existing Output_Path is replaced (a symbolic link
+--  itself, not the file it points to). File_Encrypt also writes to a
+--  temporary file first.
+--
+--  The temporary file, Output_Path & ".XXXXXX.part" with six random
+--  characters, is always a new file (never an existing file or the
+--  target of a symbolic link), readable and writable by the owner only,
+--  and of a name that cannot be guessed: two operations on the same
+--  Output_Path, or another user who can write to the directory, cannot
+--  interfere. The output keeps these permissions (0600), whatever the
+--  umask: a decrypted file holds plaintext. Needs mkstemps of the C
+--  library (POSIX systems: Linux, BSD, macOS).
 --
 --  Errors of the file system (a missing source, a full disk) propagate as
 --  the exceptions of Ada.IO_Exceptions; the temporary file is removed.

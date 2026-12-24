@@ -9,7 +9,9 @@
 with Ada.Assertions;
 with Ada.Directories;
 with Ada.IO_Exceptions;
+with GNAT.OS_Lib;
 with Interfaces;
+with Interfaces.C;
 
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
@@ -166,7 +168,7 @@ procedure Test_GCM_Files is
    begin
       Write_File (Plain_F, Plain);
       Seal (AD, Result, Exponent);
-      Check (Name & ": encrypt", Result = Success and then not Exists (Sealed_F & ".part"));
+      Check (Name & ": encrypt", Result = Success and then not Temp_Exists (Sealed_F));
       Check (Name & ": file equals the reference",
              Read_File (Sealed_F) = Reference (AD, Plain, Size, Byte (Exponent)));
 
@@ -176,7 +178,7 @@ procedure Test_GCM_Files is
       Check (Name & ": decrypt",
              Open (Sealed_F) = Success
                and then Read_File (Opened_F) = Plain
-               and then not Exists (Opened_F & ".part"));
+               and then not Temp_Exists (Opened_F));
    end Test_Size;
 
    ---------------------
@@ -198,7 +200,7 @@ procedure Test_GCM_Files is
       Check ("Files: rejects " & Name,
              (if Expected = Success then Result /= Success else Result = Expected)
                and then not Exists (Opened_F)
-               and then not Exists (Opened_F & ".part"));
+               and then not Temp_Exists (Opened_F));
    end Reject;
 
    procedure Test_Modifications;
@@ -305,7 +307,7 @@ procedure Test_GCM_Files is
       File_Encrypt (Ctx, No_Bytes, Plain_F, Sealed_F, Result);
       Check ("Files: running out of nonces leaves no output",
              Result = Nonce_Failure and then not Can_Encrypt (Ctx)
-               and then not Exists (Sealed_F) and then not Exists (Sealed_F & ".part"));
+               and then not Exists (Sealed_F) and then not Temp_Exists (Sealed_F));
 
       --  A missing input file: no nonce is used.
       Initialize (Ctx, Key, Fixed => Fixed);
@@ -316,7 +318,7 @@ procedure Test_GCM_Files is
       end;
       Check ("Files: a missing input raises Name_Error and uses no nonce",
              Raised and then Messages_Left (Ctx) = Interfaces.Unsigned_64'Last
-               and then not Exists (Sealed_F & ".part"));
+               and then not Temp_Exists (Sealed_F));
 
       --  The output cannot be put in place (here: it is a directory): the
       --  error is raised and the temporary file removed.
@@ -328,7 +330,7 @@ procedure Test_GCM_Files is
          when Ada.IO_Exceptions.Use_Error => Raised := True;
       end;
       Check ("Files: File_Encrypt to an unusable output raises Use_Error, no leftovers",
-             Raised and then not Exists (Dir & "/taken.part"));
+             Raised and then not Temp_Exists (Dir & "/taken"));
 
       File_Encrypt (Ctx, No_Bytes, Plain_F, Sealed_F, Result);
       declare
@@ -342,7 +344,7 @@ procedure Test_GCM_Files is
             when Ada.IO_Exceptions.Use_Error => Raised := True;
          end;
          Check ("Files: File_Decrypt to an unusable output raises Use_Error, no leftovers",
-                Raised and then not Exists (Dir & "/taken.part"));
+                Raised and then not Temp_Exists (Dir & "/taken"));
 
          --  Misuse: contexts that cannot be used.
          Wipe (Dec);
@@ -353,7 +355,7 @@ procedure Test_GCM_Files is
             when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
          end;
          Check ("Files: File_Decrypt with a wiped context is refused",
-                Raised and then not Exists (Opened_F & ".part"));
+                Raised and then not Temp_Exists (Opened_F));
       end;
       Ada.Directories.Delete_Directory (Dir & "/taken");
 
@@ -365,8 +367,103 @@ procedure Test_GCM_Files is
          when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("Files: File_Encrypt with a wiped context is refused",
-             Raised and then not Exists (Changed_F & ".part"));
+             Raised and then not Temp_Exists (Changed_F));
    end Test_Errors;
+
+   ---------------------
+   -- Test_Temp_Files --
+   ---------------------
+
+   --  The temporary file is new, private and of an unguessable name.
+   procedure Test_Temp_Files;
+
+   --  The permission bits of Name in octal, from stat(1).
+   function Mode_Of (Name : String) return String;
+
+   function Mode_Of (Name : String) return String is
+      Out_F  : constant String := Dir & "/mode.txt";
+      Args   : GNAT.OS_Lib.Argument_List_Access :=
+        GNAT.OS_Lib.Argument_String_To_List ("-L -c %a " & Name);
+      Ok     : Boolean;
+      Code   : Integer;
+   begin
+      GNAT.OS_Lib.Spawn ("/usr/bin/stat", Args.all, Out_F, Ok, Code);
+      GNAT.OS_Lib.Free (Args);
+      declare
+         Text : constant Byte_Array := Read_File (Out_F);
+         R    : String (1 .. Text'Length);
+         Last : Natural := 0;
+      begin
+         for B of Text loop
+            exit when B = 10;
+            Last := Last + 1;
+            R (Last) := Character'Val (B);
+         end loop;
+         Ada.Directories.Delete_File (Out_F);
+         return R (1 .. Last);
+      end;
+   end Mode_Of;
+
+   procedure Test_Temp_Files is
+      Ctx    : Encrypt_Context;
+      Dec    : Decrypt_Context;
+      Result : File_Status;
+      Victim : constant String := Dir & "/victim.bin";
+      Link   : constant String := Dir & "/link.bin";
+      Old    : constant String := Sealed_F & ".part";
+      Ok     : Boolean;
+
+      function symlink (Target, Path : Interfaces.C.char_array) return Interfaces.C.int
+      with Import, Convention => C, External_Name => "symlink";
+      function umask (Mask : Interfaces.C.unsigned) return Interfaces.C.unsigned
+      with Import, Convention => C, External_Name => "umask";
+      use type Interfaces.C.int;
+      Saved : Interfaces.C.unsigned;
+   begin
+      --  The check for leftovers finds a temporary file (T2).
+      Write_File (Sealed_F & ".a1B2c3.part", [1]);
+      Check ("Temp files: the test finds a leftover temporary file", Temp_Exists (Sealed_F));
+      Ada.Directories.Delete_File (Sealed_F & ".a1B2c3.part");
+
+      Write_File (Plain_F, Pattern (1000, 9));
+      Initialize (Ctx, Key, Fixed => Fixed);
+
+      --  Something in the way at a predictable name (here a directory at
+      --  the former name Sealed_F & ".part") does not stop the encryption.
+      Ada.Directories.Create_Path (Old);
+      File_Encrypt (Ctx, No_Bytes, Plain_F, Sealed_F, Result);
+      Check ("Temp files: a directory at a predictable name is no obstacle",
+             Result = Success and then Exists (Sealed_F) and then not Temp_Exists (Sealed_F));
+      Ada.Directories.Delete_Directory (Old);
+
+      --  Output readable and writable by the owner only, whatever the
+      --  umask (here none): decrypted files hold plaintext.
+      Initialize (Dec, Key);
+      Saved := umask (0);
+      File_Decrypt (Dec, Sealed_F, Opened_F, Result);
+      Saved := umask (Saved);
+      Check ("Temp files: the decrypted file is private (0600)",
+             Result = Success and then Mode_Of (Opened_F) = "600");
+
+      --  An output that is a symbolic link: the link is replaced, the file
+      --  it points to stays untouched.
+      Write_File (Victim, [7, 7, 7]);
+      if Exists (Link) then
+         Ada.Directories.Delete_File (Link);
+      end if;
+      Ok := symlink (Interfaces.C.To_C ("victim.bin"), Interfaces.C.To_C (Link)) = 0;
+      if Ok then
+         File_Decrypt (Dec, Sealed_F, Link, Result);
+         Check ("Temp files: an output that is a symbolic link does not write through it",
+                Result = Success and then Read_File (Victim) = [7, 7, 7]
+                  and then Read_File (Link) = Pattern (1000, 9)
+                  and then not GNAT.OS_Lib.Is_Symbolic_Link (Link));
+         Ada.Directories.Delete_File (Link);
+      end if;
+      Ada.Directories.Delete_File (Victim);
+      Wipe (Ctx);
+      Wipe (Dec);
+   end Test_Temp_Files;
 
 begin
    if not Exists (Dir) then
@@ -387,4 +484,5 @@ begin
    Test_Size (8192 + 1, 3000, Exponent => 13);
    Test_Modifications;
    Test_Errors;
+   Test_Temp_Files;
 end Test_GCM_Files;

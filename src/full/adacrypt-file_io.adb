@@ -2,7 +2,10 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Ada.IO_Exceptions;
+with Ada.Streams.Stream_IO.C_Streams;
 with GNAT.OS_Lib;
+with Interfaces.C;
+with Interfaces.C_Streams;
 
 package body Adacrypt.File_IO
   with SPARK_Mode => Off
@@ -20,6 +23,57 @@ is
          SIO.Write (File, Elements);
       end if;
    end Write_Bytes;
+
+   -----------------
+   -- Create_Temp --
+   -----------------
+
+   procedure Create_Temp
+     (File   : in out SIO.File_Type;
+      Target : String;
+      Temp   : out String)
+   is
+      use type Interfaces.C.int;
+      use type Interfaces.C_Streams.FILEs;
+
+      --  POSIX (glibc, musl, BSD, macOS): fills the six X before the
+      --  suffix, creates the file with O_CREAT | O_EXCL and mode 0600, and
+      --  retries with other characters if the name is taken.
+      function mkstemps (Template : in out Interfaces.C.char_array;
+                         Suffix_Length : Interfaces.C.int) return Interfaces.C.int
+      with Import, Convention => C, External_Name => "mkstemps";
+
+      Suffix_Length : constant Interfaces.C.int := 5;  --  ".part"
+      --  Target & Temp_Template & NUL, built without the secondary stack.
+      Name   : Interfaces.C.char_array (0 .. Interfaces.C.size_t (Temp'Length)) :=
+        [others => Interfaces.C.nul];
+      Mode   : aliased constant String := "wb" & ASCII.NUL;
+      FD     : Interfaces.C.int;
+      Stream : Interfaces.C_Streams.FILEs;
+   begin
+      for I in 0 .. Temp'Length - 1 loop
+         Name (Interfaces.C.size_t (I)) := Interfaces.C.To_C
+           (if I < Target'Length then Target (Target'First + I)
+            else Temp_Template (Temp_Template'First + I - Target'Length));
+      end loop;
+      FD := mkstemps (Name, Suffix_Length);
+      if FD < 0 then
+         raise Ada.IO_Exceptions.Use_Error with "cannot create a temporary file";
+      end if;
+      for I in 0 .. Temp'Length - 1 loop
+         Temp (Temp'First + I) := Interfaces.C.To_Ada (Name (Interfaces.C.size_t (I)));
+      end loop;
+      Stream := Interfaces.C_Streams.fdopen (Integer (FD), Mode'Address);
+      pragma Annotate
+        (Xcov, Exempt_On, "Only reached if the C library runs out of memory");
+      if Stream = Interfaces.C_Streams.NULL_Stream then
+         GNAT.OS_Lib.Close (GNAT.OS_Lib.File_Descriptor (FD));
+         Remove (Temp);
+         raise Ada.IO_Exceptions.Use_Error with "cannot open a temporary file";
+      end if;
+      pragma Annotate (Xcov, Exempt_Off);
+      SIO.C_Streams.Open (File, SIO.Out_File, Stream, Form => "shared=no", Name => Temp);
+   end Create_Temp;
 
    ----------------
    -- Read_Bytes --

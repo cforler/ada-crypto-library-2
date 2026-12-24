@@ -16,8 +16,22 @@ is
    pragma Compile_Time_Error
      (Ada.Streams.Stream_Element'Size /= Byte'Size, "bytes must be stream elements");
 
-   --  Suffix of the temporary file next to an output file.
-   Part : constant String := ".part";
+   --  The temporary file next to an output file: Target & ".XXXXXX.part",
+   --  the six X replaced by random characters.
+   Temp_Template : constant String := ".XXXXXX.part";
+
+   --  Creates the temporary file for Target and opens File for writing.
+   --  Temp receives its name. The file is new (never an existing file or
+   --  the target of a symbolic link: O_CREAT | O_EXCL), readable and
+   --  writable by the owner only (0600, whatever the umask), and its name
+   --  cannot be guessed, so two calls for the same Target, or another
+   --  user who can write to the directory, cannot interfere. Use_Error if
+   --  it cannot be created.
+   procedure Create_Temp
+     (File   : in out SIO.File_Type;
+      Target : String;
+      Temp   : out String)
+   with Pre => Temp'Length = Target'Length + Temp_Template'Length;
 
    procedure Write_Bytes (File : SIO.File_Type; Data : Byte_Array);
 

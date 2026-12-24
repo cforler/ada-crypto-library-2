@@ -104,9 +104,10 @@ hard to misuse.
 | F1 | Everything that is interpreted is authenticated: headers, segment numbers, the "last segment" flag, versions. | design; review |
 | F2 | Truncation, reordering, duplication and splicing of segments from other files are detected. | auto: file tests |
 | F3 | Errors do not reveal more than intended: distinguishing "invalid format" from "authentication failed" is fine only for data that is public anyway (the header); no message-dependent error detail. | review |
-| F4 | Time of check to time of use: a file is not verified and then used from disk again; partial output is never left under the final name. | design (`.part` + rename); documented for users |
+| F4 | Time of check to time of use: a file is not verified and then used from disk again; partial output is never left under the final name. | design (temporary file + rename); documented for users |
 | F5 | Domain separation: one key for one purpose; different uses of one primitive cannot be confused (associated data includes the context). Separate keys are derived from one master key with `AES_CMAC.KDF` (SP 800-108r1, counter mode; Label and Context part of the derivation, output length too). | design; review; auto: `Test_KDF_CMAC` (NIST ACVP, independent implementation) |
 | F6 | A ciphertext can be decrypted under one key only (key commitment): AES-GCM is not committing, which allows partitioning-oracle attacks where the key is one of many (passwords). | open: documented as a limitation of AES-GCM |
+| F7 | Temporary and output files cannot be taken over: the temporary file is created new (`O_CREAT \| O_EXCL`, no symbolic link followed), with mode 0600 whatever the umask, under a name that cannot be guessed; an output that is a symbolic link is replaced, not written through. | auto: tests (directory at the former predictable name, 0600 under umask 000, symbolic link as output) |
 
 ## B: Build, platform, variants
 
@@ -185,3 +186,4 @@ item above if none fits.
 | A6 | The docs claimed that no local object depends on the size of a parameter; two did (`AES.Expand_Key_Checked`: the key copy; `Nonce_Counters.Next`: the old value). Now fixed-size buffers. | `make stack-check` | #56 |
 | T5 | The high-integrity profile, coverage and (inside the required job) the light runtime were not collected by the required job: a failure there did not block a merge. The CI comment named coverage as required, which it was not. | audit | #57 |
 | M1 | The examples showed `Fixed` nonces first: a second context with the same key and fixed field (another sender, a restart) repeats every nonce, and random nonces needed a seed from the caller. Now the default is `Random.Entropy.Initialize (Ctx, Key)` (one line, seed from the platform's source), and the hazard of `Fixed` is stated where it is offered. | audit | #58 |
+| F7 | The file interfaces wrote to `Output & ".part"` with `Create`: a predictable name, truncating an existing file and following a symbolic link planted there (another user of the directory could redirect or read the decrypted plaintext), permissions from the umask (often world-readable), and two operations on the same output collided. Now `mkstemps`: new file, 0600, random name. | audit | #59 |

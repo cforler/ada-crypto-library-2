@@ -1,6 +1,7 @@
 --  Ada Crypto Library 2.0 -- test helpers
 --  SPDX-License-Identifier: Apache-2.0
 
+with Ada.Directories;
 with Ada.Streams.Stream_IO;
 with Ada.Text_IO;
 
@@ -121,5 +122,21 @@ package body Test_Support is
       Adacrypt.Byte_Array'Write (SIO.Stream (File), Data);
       SIO.Close (File);
    end Write_File;
+
+   -----------------
+   -- Temp_Exists --
+   -----------------
+
+   function Temp_Exists (Target : String) return Boolean is
+      use Ada.Directories;
+      Dir    : constant String := Containing_Directory (Target);
+      Search : Search_Type;
+      Found  : Boolean;
+   begin
+      Start_Search (Search, Dir, Simple_Name (Target) & ".??????.part");
+      Found := More_Entries (Search);
+      End_Search (Search);
+      return Found;
+   end Temp_Exists;
 
 end Test_Support;
