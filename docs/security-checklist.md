@@ -143,6 +143,7 @@ A check that cannot fail proves nothing.
 | T2 | Checks that scan for a problem have a canary that must be found first (ct-check, stack test). | design |
 | T3 | New tests are shown to fail on a deliberately broken implementation (mutation) before they are trusted. | review |
 | T4 | No uncovered statement, decision or MC/DC condition outside justified exemptions. | auto: `make coverage` |
+| T5 | Every check in CI blocks a merge when it fails: the job the branch ruleset requires collects the result of every other job, and CI itself fails if a job is missing from it. | auto: CI step "Every job is collected by the required job" |
 
 ## Findings
 
@@ -182,3 +183,4 @@ item above if none fits.
 | M2 | `Nonce_Counters.Persistent` kept one state: a write torn by a power loss made the device unusable, and an erased or replaced store looked like a first start, so the counter started again at `Initial` and repeated nonces. The example wrote without fsync. Now two slots with sequence numbers, `New_Key`/`No_State`, the storage contract documented, the example writes durably. | audit | #55 |
 | A6 | `ADACRYPT_STACK_SCRUB=on`, the default in `high_integrity` and so on light runtimes, needs 8 KiB below the caller; with small task stacks it could overflow unnoticed, and the docs gave only an estimate measured on x86-64. Now a static worst case per operation on Cortex-M, checked in CI and documented. | audit | #56 |
 | A6 | The docs claimed that no local object depends on the size of a parameter; two did (`AES.Expand_Key_Checked`: the key copy; `Nonce_Counters.Next`: the old value). Now fixed-size buffers. | `make stack-check` | #56 |
+| T5 | The high-integrity profile, coverage and (inside the required job) the light runtime were not collected by the required job: a failure there did not block a merge. The CI comment named coverage as required, which it was not. | audit | #57 |
