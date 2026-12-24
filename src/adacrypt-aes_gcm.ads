@@ -9,7 +9,7 @@
 --  caller never handles nonces. An Encrypt_Context holds the key and a
 --  nonce source, and every Encrypt takes the next nonce from it:
 --
---    Initialize (Ctx, Key, Fixed => Device_ID);    -- counter nonces
+--    Random.Entropy.Initialize (Ctx, Key);         -- random nonces
 --    Encrypt (Ctx, AD_1, M_1, C_1);
 --    Encrypt (Ctx, AD_2, M_2, C_2);
 --    Wipe (Ctx);
@@ -24,13 +24,22 @@
 --  so C'Length = M'Length + Overhead.
 --
 --  Nonce sources:
+--    Random.Entropy.Initialize (Ctx, Key)
+--                          random nonces (8.2.2), the generator seeded
+--                          from the platform's entropy source; at most
+--                          2**32 per key. The default: nothing the
+--                          caller must keep unique, safe across restarts.
+--    Random_Seed => S      the same, seeded with S, 32 bytes of real
+--                          entropy from another source.
 --    Fixed => F            deterministic nonces (SP 800-38D, 8.2.1): the
---                          4-byte fixed field F (unique per key and
---                          sender) followed by a 64-bit counter.
+--                          4-byte fixed field F followed by a 64-bit
+--                          counter from 0. Safe only if no other context,
+--                          now or after a restart, ever uses the same key
+--                          with the same F: a second Initialize with the
+--                          same Key and F repeats every nonce.
 --    Initial => I,         counter nonces starting at I, of which the last
---    Counter_Bytes => C    C bytes count (Adacrypt.Nonce_Counters).
---    Random_Seed => S      random nonces (8.2.2) from a fast-key-erasure
---                          generator seeded with S; at most 2**32 per key.
+--    Counter_Bytes => C    C bytes count (Adacrypt.Nonce_Counters); the
+--                          same caveat.
 --
 --  What no interface can prevent: a counter in memory starts again after
 --  a restart and repeats nonces under the same key. Use a fresh key per
@@ -92,6 +101,9 @@ is
    function Messages_Left (Ctx : Encrypt_Context) return Interfaces.Unsigned_64;
 
    --  Counter nonces: Fixed followed by a 64-bit counter starting at 0.
+   --  Fixed must be unique per key for the whole life of the key: a
+   --  second context with the same Key and Fixed (another sender, or
+   --  this one after a restart) repeats the nonces.
    procedure Initialize
      (Ctx   : out Encrypt_Context;
       Key   : AES.Key_128;
@@ -150,7 +162,9 @@ is
      Post   => Can_Encrypt (Ctx);
 
    --  Random nonces from a generator seeded with Random_Seed, 32 bytes of
-   --  real entropy (for example from Adacrypt.Random.Entropy).
+   --  real entropy, for a source other than Random.Entropy. A seed of
+   --  less entropy (a password, a time stamp, a constant) makes the nonces
+   --  predictable: two contexts with the same key and seed repeat them.
    procedure Initialize
      (Ctx         : out Encrypt_Context;
       Key         : AES.Key_128;
