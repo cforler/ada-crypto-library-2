@@ -6,7 +6,8 @@
 --  as certification of high-integrity systems often expects):
 --
 --    Known_Answers: every primitive computes a test vector of its standard
---    (FIPS 197, the GCM specification, RFC 8452, RFC 4493, NIST ACVP) and
+--    (FIPS 197, the GCM specification, RFC 8452, RFC 4493, SP 800-108r1,
+--    NIST ACVP) and
 --    must give the published answer; AES-GCM and AES-GCM-SIV must also
 --    reject a changed tag. This
 --    detects damaged code and faulty hardware (a defective AES unit, a
@@ -19,8 +20,11 @@
 --    Run: both.
 --
 --  On failure, do not use the library: stop, or reset the device. The
---  tests take well under a millisecond on a desktop CPU and a few
---  milliseconds on a microcontroller.
+--  tests take well under a millisecond on a desktop CPU. On a
+--  microcontroller Known_Answers executes about 10 million instructions
+--  with the defaults of the profile high_integrity (about 3 million with
+--  every protective option off; counted in QEMU, Cortex-M3): on the order
+--  of 0.1 s at 100 MHz.
 --
 --    Adacrypt.Self_Test.Run (Result);
 --    if Result /= Adacrypt.Self_Test.Passed then
@@ -40,6 +44,7 @@ is
       GCM_Failed,         --  AES-GCM, encryption, decryption, tag check
       GCM_SIV_Failed,     --  AES-GCM-SIV (RFC 8452), AES-128 and AES-256
       CMAC_Failed,        --  RFC 4493
+      KDF_Failed,         --  SP 800-108r1 counter mode with AES-CMAC
       CTR_DRBG_Failed,    --  NIST ACVP
       Generator_Failed,   --  fast-key-erasure generator
       Entropy_Failed);    --  entropy source unavailable or failed its health tests

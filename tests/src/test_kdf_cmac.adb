@@ -6,9 +6,12 @@
 --  2. Label and Context (vectors/kdf_cmac_label.txt), from KBKDFCMAC of
 --     the Python package "cryptography" (tools/ref_kdf_cmac.py), output
 --     of 1 to 100 bytes and keys as output.
---  3. Properties: output length is part of the derivation; Label and
+--  3. The variant with K(0) (vectors/kdf_cmac_k0.txt, computed with the
+--     AES-CMAC of "cryptography" by tools/ref_kdf_cmac_k0.py), output of
+--     1 to 100 bytes and keys as output.
+--  4. Properties: output length is part of the derivation; Label and
 --     Context are separated; the context is left as it was.
---  4. Misuse: a context without a key.
+--  5. Misuse: a context without a key.
 
 with Ada.Assertions;
 with Ada.Strings.Fixed;
@@ -78,6 +81,8 @@ procedure Test_KDF_CMAC is
    ACVP_Ok  : Boolean := True;
    Label_Ok : Boolean := True;
    Keys_Ok  : Boolean := True;
+   K0_Ok    : Boolean := True;
+   K0_Keys  : Boolean := True;
 
    procedure ACVP_Test (Line : String);
    procedure ACVP_Test (Line : String) is
@@ -134,6 +139,46 @@ procedure Test_KDF_CMAC is
       Wipe (Ctx);
    end Label_Test;
 
+   procedure K0_Test (Line : String);
+   procedure K0_Test (Line : String) is
+      Label    : constant Byte_Array := From_Hex (Field (Line, 2));
+      Context  : constant Byte_Array := From_Hex (Field (Line, 3));
+      Expected : constant Byte_Array := From_Hex (Field (Line, 4));
+      Ctx      : AES_CMAC.Context;
+      Out_Data : Byte_Array (5 .. 5 + Expected'Length - 1);
+   begin
+      Set_Key (Ctx, From_Hex (Field (Line, 1)));
+      KDF.Derive_With_K0 (Ctx, Label, Context, Out_Data);
+      K0_Ok := K0_Ok and then Out_Data = Expected;
+      case Expected'Length is
+         when 16 =>
+            declare
+               K : AES.Key_128;
+            begin
+               KDF.Derive_With_K0 (Ctx, Label, Context, K);
+               K0_Keys := K0_Keys and then Byte_Array (K) = Expected;
+            end;
+         when 24 =>
+            declare
+               K : AES.Key_192;
+            begin
+               KDF.Derive_With_K0 (Ctx, Label, Context, K);
+               K0_Keys := K0_Keys and then Byte_Array (K) = Expected;
+            end;
+         when 32 =>
+            declare
+               K : AES.Key_256;
+            begin
+               KDF.Derive_With_K0 (Ctx, Label, Context, K);
+               K0_Keys := K0_Keys and then Byte_Array (K) = Expected;
+            end;
+         when others =>
+            null;
+      end case;
+      Wipe (Ctx);
+   end K0_Test;
+
+   function K0_Lines is new For_Each_Line (K0_Test);
    function ACVP_Lines is new For_Each_Line (ACVP_Test);
    function Label_Lines is new For_Each_Line (Label_Test);
 
@@ -144,6 +189,9 @@ begin
    N := Label_Lines ("vectors/kdf_cmac_label.txt");
    Check ("KDF: Label and Context vectors (" & N'Image & ")", Label_Ok and N = 135);
    Check ("KDF: keys as output", Keys_Ok);
+   N := K0_Lines ("vectors/kdf_cmac_k0.txt");
+   Check ("KDF with K(0): vectors (" & N'Image & ")", K0_Ok and N = 135);
+   Check ("KDF with K(0): keys as output", K0_Keys);
 
    --  Properties.
    declare
@@ -161,6 +209,8 @@ begin
       KDF.Derive (Ctx, From_Hex ("0102"), No_Bytes, C);
       KDF.Derive (Ctx, From_Hex ("01"), From_Hex ("02"), D);
       Check ("KDF: Label and Context are separated", C /= D and D = B);
+      KDF.Derive_With_K0 (Ctx, From_Hex ("01"), From_Hex ("02"), C);
+      Check ("KDF: with K(0) differs from without", C /= B);
 
       --  A message started on the context is not disturbed.
       Generate (Ctx, Msg, T1);
@@ -192,5 +242,12 @@ begin
          when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("KDF: Derive_Fixed without a key", Raised);
+      Raised := False;
+      begin
+         KDF.Derive_With_K0 (Ctx, No_Bytes, No_Bytes, Out_D);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("KDF: Derive_With_K0 without a key", Raised);
    end;
 end Test_KDF_CMAC;

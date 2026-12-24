@@ -279,6 +279,7 @@ procedure CT_Main is
       AES_CMAC.Initialize (Ctx, K);
       AES_CMAC.KDF.Derive (Ctx, Label, Info, Out_1);
       AES_CMAC.KDF.Derive (Ctx, Label, Info, Out_2);
+      AES_CMAC.KDF.Derive_With_K0 (Ctx, Label, Info, Out_1);
       AES_CMAC.Wipe (Ctx);
    end Check_KDF;
 

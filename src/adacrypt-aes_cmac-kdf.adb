@@ -18,18 +18,18 @@ is
       Byte (Shift_Right (X, 8) and 16#FF#), Byte (X and 16#FF#)];
 
    --  Output := the leftmost bytes of K(1) || K(2) || ..., where
-   --  K(i) = CMAC (Key, [i]_32 || Part_1 || Part_2 || Part_3 || Part_4).
+   --  K(i) = CMAC (Key, [i]_32 || Part_1 || ... || Part_5).
    procedure Expand
-     (Ctx                            : AES_CMAC.Context;
-      Part_1, Part_2, Part_3, Part_4 : Byte_Array;
-      Output                         : out Byte_Array)
+     (Ctx                                    : AES_CMAC.Context;
+      Part_1, Part_2, Part_3, Part_4, Part_5 : Byte_Array;
+      Output                                 : out Byte_Array)
    with
      Pre => Is_Initialized (Ctx) and then Output'Length in 1 .. Max_Output_Length;
 
    procedure Expand
-     (Ctx                            : AES_CMAC.Context;
-      Part_1, Part_2, Part_3, Part_4 : Byte_Array;
-      Output                         : out Byte_Array)
+     (Ctx                                    : AES_CMAC.Context;
+      Part_1, Part_2, Part_3, Part_4, Part_5 : Byte_Array;
+      Output                                 : out Byte_Array)
    is
       Blocks : constant Positive := (Output'Length + Tag_Length - 1) / Tag_Length;
       St     : State;
@@ -45,6 +45,7 @@ is
          Absorb (Ctx, St, Part_2);
          Absorb (Ctx, St, Part_3);
          Absorb (Ctx, St, Part_4);
+         Absorb (Ctx, St, Part_5);
          Final (Ctx, St, K);   --  also erases St
          Count := Natural'Min (Tag_Length, Output'Length - Pos);
          Output (Output'First + Pos .. Output'First + Pos + Count - 1) := K (0 .. Count - 1);
@@ -75,7 +76,7 @@ is
       end if;
 
       Expand (Ctx, Label, [0 => 16#00#], Context,
-              Encode_32 (Unsigned_32 (Output'Length) * 8), Output);
+              Encode_32 (Unsigned_32 (Output'Length) * 8), No_Bytes, Output);
       Memory.Scrub_Stack;
    end Derive;
 
@@ -106,6 +107,70 @@ is
       Derive (Ctx, Label, Context, Byte_Array (Output));
    end Derive;
 
+   --------------------
+   -- Derive_With_K0 --
+   --------------------
+
+   procedure Derive_With_K0
+     (Ctx     : AES_CMAC.Context;
+      Label   : Byte_Array;
+      Context : Byte_Array;
+      Output  : out Byte_Array)
+   is
+      L  : constant Word := Encode_32 (Unsigned_32 (Output'Length) * 8);
+      St : State;
+      K0 : Tag;
+   begin
+      if not Is_Initialized (Ctx) then
+         raise Program_Error with "AES_CMAC.KDF.Derive_With_K0: context not initialized";
+      end if;
+
+      --  K(0) = CMAC (Key, Label || 16#00# || Context || [L]_32)
+      Absorb (Ctx, St, Label);
+      Absorb (Ctx, St, [0 => 16#00#]);
+      Absorb (Ctx, St, Context);
+      Absorb (Ctx, St, L);
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "Final also erases the CMAC state");
+      Final (Ctx, St, K0);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+
+      Expand (Ctx, Label, [0 => 16#00#], Context, L, K0, Output);
+
+      pragma Warnings (GNATprove, Off, "unused assignment", Reason => "zeroization of K(0)");
+      K0 := [others => 0];
+      pragma Warnings (GNATprove, On, "unused assignment");
+      pragma Inspection_Point (K0);
+      Memory.Scrub_Stack;
+   end Derive_With_K0;
+
+   procedure Derive_With_K0
+     (Ctx     : AES_CMAC.Context;
+      Label   : Byte_Array;
+      Context : Byte_Array;
+      Output  : out AES.Key_128) is
+   begin
+      Derive_With_K0 (Ctx, Label, Context, Byte_Array (Output));
+   end Derive_With_K0;
+
+   procedure Derive_With_K0
+     (Ctx     : AES_CMAC.Context;
+      Label   : Byte_Array;
+      Context : Byte_Array;
+      Output  : out AES.Key_192) is
+   begin
+      Derive_With_K0 (Ctx, Label, Context, Byte_Array (Output));
+   end Derive_With_K0;
+
+   procedure Derive_With_K0
+     (Ctx     : AES_CMAC.Context;
+      Label   : Byte_Array;
+      Context : Byte_Array;
+      Output  : out AES.Key_256) is
+   begin
+      Derive_With_K0 (Ctx, Label, Context, Byte_Array (Output));
+   end Derive_With_K0;
+
    ------------------
    -- Derive_Fixed --
    ------------------
@@ -120,7 +185,7 @@ is
          raise Program_Error with "AES_CMAC.KDF.Derive_Fixed: context not initialized";
       end if;
 
-      Expand (Ctx, Fixed, No_Bytes, No_Bytes, No_Bytes, Output);
+      Expand (Ctx, Fixed, No_Bytes, No_Bytes, No_Bytes, No_Bytes, Output);
       Memory.Scrub_Stack;
    end Derive_Fixed;
 

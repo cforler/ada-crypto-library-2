@@ -23,8 +23,8 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-CMAC, AES-CMAC KDF, CTR_DRBG, fast-key-erasure RNG (done) |
-| later       | AES-SIV, AES-KW, PBKDF2, scrypt, Argon2id                                        |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG (done) |
+| later       | AES-SIV (RFC 5297), AES-KW, PBKDF2, scrypt, Argon2id                             |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
 ## Status
@@ -108,8 +108,10 @@ end Example;
 
 - `Random.Entropy.Initialize (Ctx, Key)`, the default: random nonces
   (SP 800-38D 8.2.2) from a fast-key-erasure generator seeded from the
-  platform's entropy source; at most 2**32 messages per key
-  (`Messages_Left`). Nothing to keep unique, and safe across restarts.
+  platform's entropy source. Nothing to keep unique, and safe across
+  restarts. SP 800-38D allows at most 2**32 random nonces **per key**;
+  the context counts its own (`Messages_Left`), so all contexts that use
+  one key, in every run of the program, must stay below 2**32 together.
   `AES_GCM.Initialize (Ctx, Key, Random_Seed => S)` takes the 32-byte
   seed from another source of real entropy.
 - `Fixed => F`: deterministic nonces, the 4-byte fixed field `F` plus a
@@ -176,7 +178,8 @@ AES_GCM_SIV.Wipe (Ctx);
 
 The caller chooses the nonce, as with `AES_GCM.Explicit_Nonce`; it
 should still be unique (a counter or a random value) for full security,
-and random nonces are fine for up to 2**32 messages per key. The price:
+and random nonces are fine for up to 2**32 messages per key (counted
+over every use of the key; the library does not count for you here). The price:
 the message is read twice (the tag is computed first and then serves as
 the counter), so there is no incremental interface, and short messages
 are slower (every message derives its keys: four to six AES blocks and
@@ -258,8 +261,14 @@ AES_CMAC.KDF.Derive (Ctx, Label => Purpose, Context => Device_Id, Output => Key)
 derivation. The master key must be secret and uniformly random, never a
 password, and used for derivation only. CMAC-based derivation does not
 protect against someone who knows the master key and chooses the Context
-("key control", SP 800-108r1, 6.7); where both sides of a key agreement
-know it, a KDF based on HMAC or KMAC is the better choice.
+("key control", SP 800-108r1, 6.7). Where both sides of a key agreement
+know it, use `AES_CMAC.KDF.Derive_With_K0`: the mitigation of
+SP 800-108r1-upd1, 4.1, which first computes
+`K(0) = CMAC (Master_Key, Label || 00 || Context || [L]_32)` and appends it
+to the input of every block. Its output differs from `Derive`'s, so both
+sides must use the same function; `Derive` is the form that NIST ACVP
+tests and other libraries implement. A KDF based on HMAC or KMAC is the
+alternative.
 
 ### Random numbers
 
@@ -330,14 +339,17 @@ through `CTR_DRBG` instead. They run in constant time.
 
 `Adacrypt.Self_Test.Run` checks the library once at start, before it
 uses keys: every primitive computes a test vector of its standard (FIPS
-197, the GCM specification, RFC 8452, RFC 4493, NIST ACVP, the
-fast-key-erasure reference), AES-GCM, AES-GCM-SIV and AES-CMAC must
+197, the GCM specification, RFC 8452, RFC 4493, SP 800-108r1, NIST ACVP,
+the fast-key-erasure reference), AES-GCM, AES-GCM-SIV and AES-CMAC must
 reject a changed tag, and 1024
 bytes from `Random.Entropy` must pass the health tests. This detects
 damaged code and faulty hardware before they produce wrong keys or accept
 forged messages, as FIPS 140-3 and certification of high-integrity
 systems expect. It takes about 0.2 ms (portable) or 0.03 ms (`aesni`) on
-a desktop CPU.
+a desktop CPU. On a microcontroller the known-answer tests execute about
+10 million instructions with the defaults of `high_integrity` (about 3
+million with every protective option off; counted in QEMU, Cortex-M3),
+on the order of 0.1 s at 100 MHz.
 
 ```ada
 Result : Self_Test.Outcome;

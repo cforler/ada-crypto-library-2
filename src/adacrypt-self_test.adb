@@ -3,6 +3,7 @@
 
 with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
+with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Memory;
@@ -53,6 +54,22 @@ is
    CMAC_Expected : constant AES_CMAC.Tag :=
      [16#07#, 16#0A#, 16#16#, 16#B4#, 16#6B#, 16#4D#, 16#41#, 16#44#,
       16#F7#, 16#9B#, 16#DD#, 16#9D#, 16#D0#, 16#4A#, 16#28#, 16#7C#];
+
+   --  SP 800-108r1 counter mode with AES-CMAC (AES_CMAC.KDF.Derive):
+   --  Label "encryption", Context "device 0042", 32 bytes; from KBKDFCMAC
+   --  of the Python package cryptography (tests/vectors/kdf_cmac_label.txt).
+   KDF_Key : constant AES.Key_128 :=
+     [16#00#, 16#01#, 16#02#, 16#03#, 16#04#, 16#05#, 16#06#, 16#07#,
+      16#08#, 16#09#, 16#0A#, 16#0B#, 16#0C#, 16#0D#, 16#0E#, 16#0F#];
+   KDF_Label : constant Byte_Array (0 .. 9) :=
+     [16#65#, 16#6E#, 16#63#, 16#72#, 16#79#, 16#70#, 16#74#, 16#69#, 16#6F#, 16#6E#];
+   KDF_Context : constant Byte_Array (0 .. 10) :=
+     [16#64#, 16#65#, 16#76#, 16#69#, 16#63#, 16#65#, 16#20#, 16#30#, 16#30#, 16#34#, 16#32#];
+   KDF_Expected : constant AES.Key_256 :=
+     [16#D6#, 16#1C#, 16#9E#, 16#C8#, 16#37#, 16#F8#, 16#9A#, 16#97#,
+      16#C0#, 16#A0#, 16#38#, 16#94#, 16#8A#, 16#A4#, 16#82#, 16#49#,
+      16#6E#, 16#40#, 16#A4#, 16#B3#, 16#63#, 16#B1#, 16#C3#, 16#CB#,
+      16#9F#, 16#36#, 16#FA#, 16#32#, 16#C8#, 16#8A#, 16#14#, 16#15#];
 
    --  NIST ACVP, CTR_DRBG AES-256 with derivation function, test case 151:
    --  Instantiate, Reseed, Generate, Generate; the output of the second
@@ -131,6 +148,7 @@ is
    procedure AES_Passes (Ok : out Boolean);
    procedure GCM_Passes (Ok : out Boolean);
    procedure CMAC_Passes (Ok : out Boolean);
+   procedure KDF_Passes (Ok : out Boolean);
    procedure GCM_SIV_Passes (Ok : out Boolean);
    procedure DRBG_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
@@ -234,6 +252,26 @@ is
         and not AES_CMAC.Verify (Ctx, CMAC_Message, Changed);
    end CMAC_Passes;
 
+   ----------------
+   -- KDF_Passes --
+   ----------------
+
+   procedure KDF_Passes (Ok : out Boolean) is
+      Ctx : AES_CMAC.Context;
+      K   : AES.Key_256;
+   begin
+      AES_CMAC.Initialize (Ctx, KDF_Key);
+      AES_CMAC.KDF.Derive (Ctx, KDF_Label, KDF_Context, K);
+      Ok := Byte_Array (K) = Byte_Array (KDF_Expected);
+      pragma Warnings (GNATprove, Off, "statement has no effect", Reason => "zeroization");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization");
+      AES_CMAC.Wipe (Ctx);
+      AES.Wipe (K);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      pragma Warnings (GNATprove, On, "statement has no effect");
+   end KDF_Passes;
+
    -----------------
    -- DRBG_Passes --
    -----------------
@@ -303,6 +341,12 @@ is
          CMAC_Passes (Ok);
          if not Ok then
             Result := CMAC_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         KDF_Passes (Ok);
+         if not Ok then
+            Result := KDF_Failed;
          end if;
       end if;
       if Result = Passed then
