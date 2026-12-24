@@ -8,10 +8,12 @@ on:
 permissions:
   contents: read
 
-# The architecture variants run in parallel jobs. Jobs whose names the
-# branch ruleset requires ("Build, test and prove (Linux)", "Coverage
-# (statement, decision, MC/DC)") collect the results of their variants,
-# so the ruleset does not change when variants are added.
+# The architecture variants run in parallel jobs. The job the branch
+# ruleset requires, "Build, test and prove (Linux)", collects the results
+# of every other job (builds, variants, optimization levels, ARM64, light
+# runtime, high-integrity profile, coverage), so the ruleset does not
+# change when jobs or variants are added, and no job can fail unnoticed.
+# A new job must be added to its "needs".
 #
 # A pull request that changes only documentation (*.md, docs/) skips the
 # builds; a skipped job counts as passed. Pushes to main always run all.
@@ -38,6 +40,24 @@ jobs:
             echo "::error::Pin these actions to a full commit hash (uses: owner/repo@<sha> # vX.Y.Z)"
             exit 1
           fi
+
+      # The required job must wait for every other job; a job missing
+      # from its "needs" could fail without blocking a merge. (Coverage
+      # variants are collected by the job coverage.)
+      - name: Every job is collected by the required job
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          text = open(".github/workflows/ci.yml").read()
+          jobs = re.findall(r"^  ([a-z0-9_-]+):$", text.split("\njobs:\n", 1)[1], re.M)
+          gate = re.search(r"^  native:\n(?:    .*\n)*?    needs: \[([^\]]*)\]", text, re.M)
+          needs = {n.strip() for n in gate.group(1).split(",")}
+          missing = [j for j in jobs if j != "native" and j not in needs
+                     and not j.startswith("coverage-")]
+          if missing:
+              print("::error::Add to the needs of job native: " + ", ".join(missing))
+              sys.exit(1)
+          PY
 
       - id: filter
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -186,15 +206,16 @@ jobs:
 
   native:
     name: Build, test and prove (Linux)
-    needs: [changes, builds, variant, optimization, arm64]
+    needs: [changes, builds, variant, optimization, arm64, embedded, high-integrity, coverage]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: All builds and variants passed (or were skipped)
+      - name: All jobs passed (or were skipped)
         run: |
           for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
                         "${{ needs.variant.result }}" "${{ needs.optimization.result }}" \
-                        "${{ needs.arm64.result }}"; do
+                        "${{ needs.arm64.result }}" "${{ needs.embedded.result }}" \
+                        "${{ needs.high-integrity.result }}" "${{ needs.coverage.result }}"; do
             case "$result" in
               success|skipped) ;;
               *) echo "a job ended with: $result"; exit 1 ;;
