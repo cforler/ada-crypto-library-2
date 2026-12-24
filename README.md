@@ -392,6 +392,7 @@ make high-integrity   # build the high-integrity core against high_integrity.adc
 make coverage         # statement, decision and MC/DC coverage (needs gnatcov)
 make bench            # throughput, peak stack, object sizes (release build; compare on one machine)
 make ct-check         # constant time in the compiled code (needs Valgrind)
+make ct-arm           # the same for ARM Cortex-M, in QEMU (needs qemu-system-arm)
 make opt-check        # tests and ct-check at -O0, -O1, -O3 and with -flto
 make hardening-check  # control-flow integrity and stack canaries in the library
 make fault-check      # simulated fault injection at every injection point

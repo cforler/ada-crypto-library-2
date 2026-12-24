@@ -29,10 +29,10 @@ tags under verification) can reveal them, also over a network.
 
 | ID | Question | Guard |
 |----|----------|-------|
-| C1 | No branch depends on a secret (`if`, `case`, loop bounds, short-circuit `and then`/`or else`, early `return`/`exit`). | auto: `make ct-check` |
-| C2 | No memory address depends on a secret: no table lookups (S-boxes!), no secret array indices. | auto: `make ct-check` |
+| C1 | No branch depends on a secret (`if`, `case`, loop bounds, short-circuit `and then`/`or else`, early `return`/`exit`). | auto: `make ct-check` (x86-64), `make ct-arm` (Cortex-M) |
+| C2 | No memory address depends on a secret: no table lookups (S-boxes!), no secret array indices. | auto: `make ct-check` (x86-64), `make ct-arm` (Cortex-M) |
 | C3 | The compiler did not add branches: validity checks (`-gnatVa`) branch on `Boolean` parameters and results, range checks on secret values (every narrowing conversion: write `Byte'Mod (X)`, never `Byte (X and 16#FF#)`), short circuits (`and then`) with a secret operand. Use byte masks (`Constant_Time.Equal_Mask`, `Apply_Mask`) in the data path. | auto: `make ct-check`, `make opt-check` |
-| C4 | No instruction whose time depends on its operands: division and `mod` on secrets, multiplication on CPUs without constant-time multipliers (Cortex-M3, some older x86), floating point. | review; variants document their CPUs |
+| C4 | No instruction whose time depends on its operands: division and `mod` on secrets, multiplication on CPUs without constant-time multipliers (Cortex-M3, some older x86), floating point. | review; variants document their CPUs; auto on Cortex-M: `make ct-arm` (division; long multiplication reported for Cortex-M3) |
 | C5 | Comparisons of secrets (tags, MACs, keys) take the same time wherever they differ: never `=` on arrays. | design (`Verify`, `Constant_Time.Equal`); review |
 | C6 | Only lengths, nonces, ciphertexts and the final yes/no of a check are public. Anything else that ends up in a branch or index is a secret. | review |
 | C7 | The checks still hold at other optimization levels and with link-time optimization. | auto: `make opt-check` (`-O0`, `-O1`, `-O3`, `-flto`) |
@@ -188,3 +188,4 @@ item above if none fits.
 | M1 | The examples showed `Fixed` nonces first: a second context with the same key and fixed field (another sender, a restart) repeats every nonce, and random nonces needed a seed from the caller. Now the default is `Random.Entropy.Initialize (Ctx, Key)` (one line, seed from the platform's source), and the hazard of `Fixed` is stated where it is offered. | audit | #58 |
 | F7 | The file interfaces wrote to `Output & ".part"` with `Create`: a predictable name, truncating an existing file and following a symbolic link planted there (another user of the directory could redirect or read the decrypted plaintext), permissions from the umask (often world-readable), and two operations on the same output collided. Now `mkstemps`: new file, 0600, random name. | audit | #59 |
 | B5 | No oldest GNAT was stated (the library needs GNAT 14: `Exceptional_Cases`, `Always_Terminates`, `-fstrub`, none of which GNAT 13 knows), and CI took whatever versions of the tools and runner were newest, so a new compiler could change the binary unreviewed. Now `gnat = ">=14"` and every tool version fixed in CI. | audit | #60 |
+| C1 | The constant-time check ran only on x86-64 (Valgrind); the binary for microcontrollers, a main target of the profile `high_integrity`, was not checked. Now `make ct-arm`: two runs per operation with different secrets in QEMU (Cortex-M3), same instructions, addresses and division operands required. Found nothing in the library; a mutation (a branch on a secret bit in GHASH) is reported. | audit | #61 |

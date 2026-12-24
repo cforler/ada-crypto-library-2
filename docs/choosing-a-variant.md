@@ -52,6 +52,7 @@ Each property is checked:
 | Source review                           | no branch, index or table lookup on secrets in the source     | design |
 | SPARK proof (`make prove`)              | no runtime errors; functional contracts of the comparisons    | CI, every variant |
 | Valgrind (`make ct-check`)              | no branch or memory address on secrets **in the binary**      | CI, x86-64, every variant |
+| QEMU traces (`make ct-arm`)             | the same, and no division on secrets, in the Cortex-M binary   | CI, Cortex-M3 model, `32` and `portable` |
 | Variant choice (this guide)             | no instruction whose time depends on secrets on your CPU      | you |
 
 The last row is the one the library cannot check for you: whether a

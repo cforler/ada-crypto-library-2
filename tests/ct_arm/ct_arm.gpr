@@ -1,0 +1,30 @@
+--  Ada Crypto Library 2.0 -- constant time on ARM Cortex-M (make ct-arm)
+--  SPDX-License-Identifier: Apache-2.0
+--
+--  The library as a light-runtime program for the TI Stellaris LM3S6965
+--  (Cortex-M3), which QEMU emulates (machine lm3s6965evb). See
+--  tools/ct_trace.py.
+
+with "../../adacrypt.gpr";
+
+project CT_Arm is
+
+   for Target use "arm-eabi";
+   for Runtime ("Ada") use "light-lm3s";
+
+   for Source_Dirs use (".");
+   for Object_Dir use "obj/" & Adacrypt.Variant;
+   for Exec_Dir use "bin/" & Adacrypt.Variant;
+   for Main use ("ct_arm_main.adb");
+
+   package Compiler is
+      for Default_Switches ("Ada") use ("-O2", "-gnat2022", "-gnatwa", "-gnatw.X", "-gnatwe");
+   end Compiler;
+
+   package Linker is
+      --  Room for the deepest operation with every protective option
+      --  (make stack-check: about 11 KiB).
+      for Default_Switches ("Ada") use ("-Wl,--defsym=__stack_size=24576", "-Wl,--no-warn-rwx-segments");
+   end Linker;
+
+end CT_Arm;

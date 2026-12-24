@@ -22,7 +22,7 @@ env:
 # The architecture variants run in parallel jobs. The job the branch
 # ruleset requires, "Build, test and prove (Linux)", collects the results
 # of every other job (builds, variants, optimization levels, ARM64, light
-# runtime, high-integrity profile, coverage), so the ruleset does not
+# runtime, constant time on Cortex-M, high-integrity profile, coverage), so the ruleset does not
 # change when jobs or variants are added, and no job can fail unnoticed.
 # A new job must be added to its "needs".
 #
@@ -229,7 +229,7 @@ jobs:
 
   native:
     name: Build, test and prove (Linux)
-    needs: [changes, builds, variant, optimization, arm64, embedded, high-integrity, coverage]
+    needs: [changes, builds, variant, optimization, arm64, embedded, ct-arm, high-integrity, coverage]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -237,7 +237,7 @@ jobs:
         run: |
           for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
                         "${{ needs.variant.result }}" "${{ needs.optimization.result }}" \
-                        "${{ needs.arm64.result }}" "${{ needs.embedded.result }}" \
+                        "${{ needs.arm64.result }}" "${{ needs.embedded.result }}" "${{ needs.ct-arm.result }}" \
                         "${{ needs.high-integrity.result }}" "${{ needs.coverage.result }}"; do
             case "$result" in
               success|skipped) ;;
@@ -268,6 +268,30 @@ jobs:
 
       - name: Worst-case stack use (static, from the call graph)
         run: make stack-check
+
+  ct-arm:
+    name: Constant time on ARM Cortex-M (QEMU)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-embedded-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
+
+      - name: Install QEMU
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-arm
+
+      - name: Same instructions and addresses for different secrets, every operation
+        run: make ct-arm
 
   high-integrity:
     name: High-integrity profile (Linux)

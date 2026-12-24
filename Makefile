@@ -25,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check high-integrity coverage bench ct-check opt-check hardening-check examples clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm high-integrity coverage bench ct-check opt-check hardening-check examples clean
 
 all: build test prove
 
@@ -95,6 +95,28 @@ ct-check:
 	cd tests && $(ALR) exec -- gprbuild -q -P ct/ct_check.gpr $(X) -XADACRYPT_BUILD_MODE=release $(O)
 	! $(VALGRIND) tests/ct/bin/$(ARCH)/ct_main canary > /dev/null 2>&1
 	$(VALGRIND) tests/ct/bin/$(ARCH)/ct_main
+
+# Constant time on ARM Cortex-M, in the compiled binary: every operation
+# runs twice in QEMU (Cortex-M3, lm3s6965evb) with different secrets, and
+# tools/ct_trace.py requires the same instructions, load and store
+# addresses and division operands in both runs (canaries must be found).
+# Needs qemu-system-arm and a C compiler. CT_ARM_ARCHS: the variants for
+# 32-bit targets; each also with every protective option switched off.
+CT_ARM_ARCHS ?= 32 portable
+CT_ARM_OFF   := -XADACRYPT_STRUB=off -XADACRYPT_FAULT=off -XADACRYPT_STACK_SCRUB=off
+ct-arm:
+	mkdir -p tests/ct_arm/bin
+	cc -O2 -Wall -Wextra -o tests/ct_arm/bin/ct_compare tests/ct_arm/ct_compare.c
+	set -e; for a in $(CT_ARM_ARCHS); do \
+	  echo "== ADACRYPT_ARCH=$$a, profile high_integrity with its defaults"; \
+	  (cd tests/ct_arm && $(ALR) build -- -XADACRYPT_ARCH=$$a); \
+	  (cd tests/ct_arm && $(ALR) exec -- python3 ../../tools/ct_trace.py --compare bin/ct_compare \
+	     bin/arm-eabi/$$a-none-high_integrity-release-strub-detect/ct_arm_main); \
+	  echo "== ADACRYPT_ARCH=$$a, every protective option off"; \
+	  (cd tests/ct_arm && $(ALR) build -- -XADACRYPT_ARCH=$$a $(CT_ARM_OFF)); \
+	  (cd tests/ct_arm && $(ALR) exec -- python3 ../../tools/ct_trace.py --compare bin/ct_compare \
+	     bin/arm-eabi/$$a-none-high_integrity-release-noscrub/ct_arm_main); \
+	done
 
 # The programs in examples/, built and run in examples/run/; each checks
 # its own results and fails otherwise.
