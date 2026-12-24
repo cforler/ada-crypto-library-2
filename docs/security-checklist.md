@@ -65,7 +65,7 @@ hard to misuse.
 | ID | Question | Guard |
 |----|----------|-------|
 | M1 | A nonce never repeats under one key: the context chooses it; only `Explicit_Nonce` lets the caller, documented as such. | design |
-| M2 | Counters do not start again after a restart with the same key: documented; `Nonce_Counters.Persistent` for long-lived keys. | design; review of docs |
+| M2 | Counters do not start again after a restart with the same key: documented; `Nonce_Counters.Persistent` for long-lived keys, crash-safe (two slots, a torn write falls back to the other), and an empty store starts a counter only with `New_Key`. The contract on the application's storage (durable before success) is documented. | design; tests with a simulated flash memory; review of docs |
 | M3 | Every limit is enforced, not just documented: random nonces per key (2^32), counter exhaustion, DRBG reseed interval, maximum message length. | proof; tests at the limit |
 | M4 | Misuse is stopped also with assertions disabled (release): preconditions are not checked there, so the body repeats every check whose violation would weaken security (nonce reuse, tag length, uninitialized context) and raises or fails. | auto: tests in `release` mode; review |
 | M5 | Truncated tags have a minimum length, and a tag of a wrong length (also empty) is never valid. | auto: misuse tests |
@@ -178,3 +178,4 @@ item above if none fits.
 | F5 | No key derivation: applications that needed several keys either reused one key for several purposes or wrote their own derivation. | comparison with BoringSSL and similar libraries | #50 |
 | P1 | No measures against fault injection: one faulty AES block reveals the key (DFA), one skipped comparison accepts a forged tag, a skipped increment repeats a nonce. | comparison with BoringSSL and similar libraries | #54 |
 | P1 | Found by the fault campaign: a fault that stopped a decryption left the decryption of a forged ciphertext in `Message`; a stopped `Encrypt_Blocks` cleared only the faulty piece. | `make fault-check` | #54 |
+| M2 | `Nonce_Counters.Persistent` kept one state: a write torn by a power loss made the device unusable, and an erased or replaced store looked like a first start, so the counter started again at `Initial` and repeated nonces. The example wrote without fsync. Now two slots with sequence numbers, `New_Key`/`No_State`, the storage contract documented, the example writes durably. | audit | #55 |

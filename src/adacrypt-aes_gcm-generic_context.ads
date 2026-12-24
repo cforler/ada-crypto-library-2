@@ -12,7 +12,7 @@
 --    package Stored_GCM is new Adacrypt.AES_GCM.Generic_Context
 --      (Counter_12, Stored.Can_Next, Stored.Next);
 --
---    Stored.Start (Counter, ..., Result => Result);
+--    Stored.Start (Counter, ..., New_Key => First_Boot, Result => Result);
 --    Stored_GCM.Initialize (Ctx, Key);
 --    Stored_GCM.Encrypt (Ctx, Counter, AD, M, C);   -- same packed format
 --

@@ -53,7 +53,10 @@ is
    --  reports, and the size of the stored state of a counter.
    type Read_Status is (Found, Not_Found, Read_Failure);
 
-   function State_Length (Length : Nonce_Length) return Positive is (Length + 11);
+   --  The two places a persistent counter writes its state to in turn.
+   type State_Slot is (Slot_A, Slot_B);
+
+   function State_Length (Length : Nonce_Length) return Positive is (Length + 19);
 
    function Can_Next (N : Nonce_Counter) return Boolean;
 
