@@ -52,7 +52,7 @@ begin
    Generate (Ctx, Data, T);
    Check ("CMAC files: tag file holds magic, version and the tag of the contents",
           Read_File (Tag_F) = [16#41#, 16#43#, 16#4D#, 16#43#, 1] & T
-            and then not Exists (Tag_F & ".part"));
+            and then not Temp_Exists (Tag_F));
    Expect ("an unchanged file verifies", Success);
 
    --  A changed file, a changed tag.
@@ -107,7 +107,7 @@ begin
    end;
    Check ("CMAC files: a missing file raises Name_Error, no tag file",
           Raised and then not Exists (Dir & "/missing.bin" & Tag_Extension)
-            and then not Exists (Dir & "/missing.bin" & Tag_Extension & ".part"));
+            and then not Temp_Exists (Dir & "/missing.bin" & Tag_Extension));
 
    --  A file that cannot be read (a directory), and a tag file that
    --  cannot be put in place (its name is a directory).
@@ -129,7 +129,7 @@ begin
       when Ada.IO_Exceptions.Use_Error => Raised := True;
    end;
    Check ("CMAC files: an unusable tag file raises Use_Error, no leftovers",
-          Raised and then not Exists (Taken & Tag_Extension & ".part"));
+          Raised and then not Temp_Exists (Taken & Tag_Extension));
    Ada.Directories.Delete_Directory (Taken & Tag_Extension);
    Ada.Directories.Delete_File (Taken);
 

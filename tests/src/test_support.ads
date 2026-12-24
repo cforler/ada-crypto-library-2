@@ -39,4 +39,8 @@ package Test_Support is
    function Read_File (Name : String) return Adacrypt.Byte_Array;
    procedure Write_File (Name : String; Data : Adacrypt.Byte_Array);
 
+   --  True if a temporary file of the file interfaces for Target
+   --  (Target & ".XXXXXX.part") exists.
+   function Temp_Exists (Target : String) return Boolean;
+
 end Test_Support;

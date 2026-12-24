@@ -70,7 +70,8 @@ is
    procedure File_Generate (Ctx : Context; Path : String) is
       --  Built in place: no function results on the secondary stack.
       Tag_File : String (1 .. Path'Length + Tag_Extension'Length);
-      Temp     : String (1 .. Tag_File'Length + Part'Length);
+      Temp     : String (1 .. Tag_File'Length + Temp_Template'Length);
+      Created  : Boolean := False;  --  Temp is ours to delete
       Output   : SIO.File_Type;
       T        : Tag;
       Contents : Tag_File_Bytes;
@@ -82,8 +83,6 @@ is
 
       Tag_File (1 .. Path'Length) := Path;
       Tag_File (Path'Length + 1 .. Tag_File'Last) := Tag_Extension;
-      Temp (1 .. Tag_File'Length) := Tag_File;
-      Temp (Tag_File'Length + 1 .. Temp'Last) := Part;
 
       Tag_Of_File (Ctx, Path, T);
       Contents (0 .. 3)  := Magic;
@@ -91,14 +90,17 @@ is
       Contents (5 .. 20) := T;
 
       begin
-         SIO.Create (Output, SIO.Out_File, Temp);
+         Create_Temp (Output, Tag_File, Temp);
+         Created := True;
          Write_Bytes (Output, Contents);
          SIO.Close (Output);
          Rename (Temp, Tag_File);
       exception
          when others =>
             Close (Output);
-            Remove (Temp);
+            if Created then
+               Remove (Temp);
+            end if;
             raise;
       end;
       Memory.Scrub_Stack;

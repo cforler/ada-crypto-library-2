@@ -200,9 +200,11 @@ AES_GCM.Files.File_Decrypt (Dec, "report.pdf.agcm", "report.pdf", Result);
 ```
 
 The context stays usable afterwards: files and messages share one stream
-of nonces. `File_Decrypt` writes to a `.part` file and renames it only
-after every segment has been verified, so no unauthenticated message is
-left behind. The format is described in
+of nonces. `File_Decrypt` writes to a temporary file and renames it
+only after every segment has been verified, so no unauthenticated message
+is left behind. The temporary file is new, private to the owner (as is
+the output, 0600) and of a random name, so neither a second operation
+nor another user of the directory can interfere. The format is described in
 `src/full/adacrypt-aes_gcm-files.ads`. The package needs
 `Ada.Streams.Stream_IO` and is not built for light runtimes; it belongs
 to the profile `full` only.
