@@ -22,8 +22,14 @@
 --
 --     R : Random.Default.Generator;
 --     Random.Entropy.Initialize (R);
+--
+--  The same for an AES-GCM context with random nonces, the default nonce
+--  source of AES_GCM:
+--
+--     Random.Entropy.Initialize (Ctx, Key);
 
 with Adacrypt.AES;
+with Adacrypt.AES_GCM;
 with Adacrypt.Fork;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
@@ -127,6 +133,52 @@ is
      Global            => (Input => (Source, Fork.State)),
      Pre               => Personalization'Length <= CTR_DRBG.Max_Input_Length,
      Post              => CTR_DRBG.Is_Initialized (Generator),
+     Exceptional_Cases => (Random_Error => True);
+
+   --  AES-GCM with random nonces (AES_GCM.Initialize with Random_Seed),
+   --  the seed from this source. Success is False if the source failed;
+   --  Ctx then encrypts nothing.
+   procedure Initialize
+     (Ctx     : out AES_GCM.Encrypt_Context;
+      Key     : AES.Key_128;
+      Success : out Boolean)
+   with
+     Global => (Input => (Source, Fork.State)),
+     Post   => Success = AES_GCM.Can_Encrypt (Ctx);
+
+   procedure Initialize
+     (Ctx     : out AES_GCM.Encrypt_Context;
+      Key     : AES.Key_192;
+      Success : out Boolean)
+   with
+     Global => (Input => (Source, Fork.State)),
+     Post   => Success = AES_GCM.Can_Encrypt (Ctx);
+
+   procedure Initialize
+     (Ctx     : out AES_GCM.Encrypt_Context;
+      Key     : AES.Key_256;
+      Success : out Boolean)
+   with
+     Global => (Input => (Source, Fork.State)),
+     Post   => Success = AES_GCM.Can_Encrypt (Ctx);
+
+   --  The same; raise Random_Error if the source fails.
+   procedure Initialize (Ctx : out AES_GCM.Encrypt_Context; Key : AES.Key_128)
+   with
+     Global            => (Input => (Source, Fork.State)),
+     Post              => AES_GCM.Can_Encrypt (Ctx),
+     Exceptional_Cases => (Random_Error => True);
+
+   procedure Initialize (Ctx : out AES_GCM.Encrypt_Context; Key : AES.Key_192)
+   with
+     Global            => (Input => (Source, Fork.State)),
+     Post              => AES_GCM.Can_Encrypt (Ctx),
+     Exceptional_Cases => (Random_Error => True);
+
+   procedure Initialize (Ctx : out AES_GCM.Encrypt_Context; Key : AES.Key_256)
+   with
+     Global            => (Input => (Source, Fork.State)),
+     Post              => AES_GCM.Can_Encrypt (Ctx),
      Exceptional_Cases => (Random_Error => True);
 
 end Adacrypt.Random.Entropy;

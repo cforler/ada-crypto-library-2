@@ -87,6 +87,7 @@ the receiver needs: nonce, encrypted message and tag.
 with Adacrypt;          use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
+with Adacrypt.Random.Entropy;
 
 procedure Example is
    Key        : constant AES.Key_256 := [others => 16#42#];  --  use a random key
@@ -97,7 +98,7 @@ procedure Example is
    Decrypted  : Byte_Array (Message'Range);
    Ok         : Boolean;
 begin
-   AES_GCM.Initialize (Ctx, Key, Fixed => [0, 0, 0, 1]);   --  unique per key and sender
+   Random.Entropy.Initialize (Ctx, Key);                    --  random nonces
    AES_GCM.Encrypt (Ctx, No_Bytes, Message, Ciphertext);   --  nonce || encrypted message || tag
 
    AES_GCM.Initialize (Dec, Key);
@@ -105,12 +106,18 @@ begin
 end Example;
 ```
 
+- `Random.Entropy.Initialize (Ctx, Key)`, the default: random nonces
+  (SP 800-38D 8.2.2) from a fast-key-erasure generator seeded from the
+  platform's entropy source; at most 2**32 messages per key
+  (`Messages_Left`). Nothing to keep unique, and safe across restarts.
+  `AES_GCM.Initialize (Ctx, Key, Random_Seed => S)` takes the 32-byte
+  seed from another source of real entropy.
 - `Fixed => F`: deterministic nonces, the 4-byte fixed field `F` plus a
-  64-bit counter (SP 800-38D 8.2.1). `Initial => I, Counter_Bytes => C`
-  is the general form (see `Adacrypt.Nonce_Counters`).
-- `Random_Seed => S`: random nonces (SP 800-38D 8.2.2) from a
-  fast-key-erasure generator seeded with 32 bytes `S` of real entropy;
-  at most 2**32 messages per key (`Messages_Left`).
+  64-bit counter from 0 (SP 800-38D 8.2.1). Only if `F` is unique per key
+  for the whole life of the key: a second context with the same key and
+  `F` (another sender, the same one after a restart) repeats every
+  nonce. `Initial => I, Counter_Bytes => C` is the general form (see
+  `Adacrypt.Nonce_Counters`).
 - Sources of your own: the generic `AES_GCM.Generic_Context`, over any
   type with `Can_Next` and `Next` (static binding, no dispatching); the
   source stays with the caller and is passed to each `Encrypt`.
@@ -185,7 +192,7 @@ reordered, missing or truncated segments are detected. Files are
 processed in 4 KiB windows; memory use does not depend on the file size.
 
 ```ada
-AES_GCM.Initialize (Ctx, Key, Fixed => [0, 0, 0, 1]);
+Random.Entropy.Initialize (Ctx, Key);
 AES_GCM.Files.File_Encrypt (Ctx, No_Bytes, "report.pdf", "report.pdf.agcm", Result);
 
 AES_GCM.Initialize (Dec, Key);

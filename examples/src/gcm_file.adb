@@ -58,7 +58,7 @@ begin
 
    --  Every 64 KiB segment gets the next nonce of the context; the
    --  context stays usable for messages and further files.
-   AES_GCM.Initialize (Sender, Key, Fixed => [0, 0, 0, 1]);
+   Random.Entropy.Initialize (Sender, Key);
    File_Encrypt (Sender, No_Bytes, "report.txt", "report.txt.agcm", Result);
    Expect ("encrypted:" & Ada.Directories.Size ("report.txt.agcm")'Image & " bytes",
            Result = Success);

@@ -156,7 +156,7 @@ nonce reveals the XOR of two messages and lets an attacker forge tags.
 Explicit_Nonce.Encrypt (Ctx, My_Counter_As_Nonce, ...);
 
 --  RIGHT: the context chooses the nonce.
-AES_GCM.Initialize (Ctx, Key, Fixed => Device_Id);   --  4 bytes, unique per key
+Random.Entropy.Initialize (Ctx, Key);   --  random nonces
 AES_GCM.Encrypt (Ctx, Header, Message, Ciphertext);
 ```
 
@@ -170,22 +170,23 @@ are equal.
 
 The counter of an `Encrypt_Context` lives in memory. If the program
 starts again with the same key, it starts again at the first nonce.
-Either use a new key per run, random nonces
-(`Initialize (Ctx, Key, Random_Seed => Seed)`), or keep the counter in
-non-volatile memory with `Nonce_Counters.Persistent`.
+Either use random nonces (`Random.Entropy.Initialize (Ctx, Key)`, the
+default), a new key per run, or keep the counter in non-volatile memory
+with `Nonce_Counters.Persistent`. The same holds for two senders with the
+same key and the same `Fixed`: they repeat each other's nonces.
 
 ### Setting up before `fork`
 
 ```ada
 --  WRONG: the context is set up before fork; parent and child would
 --  use the same nonces under the same key.
-AES_GCM.Initialize (Ctx, Key, Random_Seed => Seed);
+Random.Entropy.Initialize (Ctx, Key);
 Pid := Fork;
 AES_GCM.Encrypt (Ctx, ...);         --  raises Program_Error in the child
 
 --  RIGHT: set up in the process that uses it.
 Pid := Fork;
-AES_GCM.Initialize (Ctx, Key, Random_Seed => Seed);
+Random.Entropy.Initialize (Ctx, Key);
 AES_GCM.Encrypt (Ctx, ...);
 ```
 
