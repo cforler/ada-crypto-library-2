@@ -55,10 +55,54 @@ mode every violation is a compile error, and CI runs it on every change.
 
 `No_Dynamic_Sized_Objects` is not used: it rejects unconstrained array
 parameters, on which the interface is built. No local object of the core
-depends on the size of a parameter, so stack use is static.
+depends on the size of a parameter, so stack use is static;
+`make stack-check` checks this in the compiled code (see "Stack use").
 
 Restrictions are checked as warnings (`Restriction_Warnings`) so that they
 bind only the library's own units, not the applications that use it.
+
+## Stack use
+
+On a light runtime a stack overflow is usually not detected: the
+operation writes below the stack into whatever lies there. Every task
+that calls the library must therefore have room for the deepest call of
+the library on top of its own use.
+
+`make stack-check` computes that bound for every public operation,
+statically: GCC writes the call graph with the size of every frame
+(`-fcallgraph-info=su`), and `tools/stack_bound.py` adds up the frames
+along the deepest chain. The bound is sound for the library because it
+has no recursion, no indirect calls and no frame of variable size; the
+script fails if it finds one, or a bound above `STACK_LIMIT` (12 KiB).
+Functions of the runtime (`memcpy`, `memset`, the strub helpers of
+libgcc, the last-chance handler) carry no frame size in the graph; each
+is counted with 256 bytes. CI runs it on every change.
+
+ARM Cortex-M4, light runtime, variant `32`, profile `high_integrity`,
+release build (bytes; GCC 16):
+
+| Operation | Defaults (`STACK_SCRUB=on`, `STRUB=all`, `FAULT=detect`) | `ADACRYPT_STACK_SCRUB=off` |
+|---|---|---|
+| `Self_Test.Run` | 11 080 | 3 888 |
+| `Random.CTR_DRBG.Get_Random` | 10 024 | 2 832 |
+| `AES_GCM_SIV.Decrypt` | 9 520 | 2 328 |
+| `AES_GCM_SIV.Encrypt` | 9 336 | 2 144 |
+| `AES_GCM.Encrypt` | 8 832 | 1 696 |
+| `AES_CMAC.KDF.Derive` | 8 648 | 1 032 |
+| `AES_GCM.Initialize` | 8 584 | 1 392 |
+| `AES_GCM.Decrypt` | 8 552 | 1 336 |
+| `AES_CMAC.Generate` | 8 568 | 800 |
+
+The 8 KiB of `Scrub_Stack` dominate. They are counted where the
+operation calls it, at the end; an operation that calls another public
+operation (CTR_DRBG sets up an AES key) scrubs at that depth too, which is
+why some bounds are above 8 KiB plus the operation's own depth. On a
+target whose task stacks cannot spare these bounds, build with
+`ADACRYPT_STACK_SCRUB=off`: `ADACRYPT_STRUB=all` then still clears every
+frame of the library. `make stack-check` prints the full list; run
+`tools/stack_bound.py --verbose` for the deepest chain of each operation.
+The figures hold for this target and compiler; for another, run the
+script on its own build (any GCC target writes the same call graph).
 
 ## Exceptions
 
@@ -391,8 +435,9 @@ Limits:
   `Test_Stack_Scrub` is what shows that it works with a given compiler
   and optimization level. It runs in CI on x86-64 and ARM64, at every
   level.
-- On targets whose stacks have less than 8 KiB to spare, build with
-  `ADACRYPT_STACK_SCRUB=off`; registers are still cleared.
+- On targets whose stacks cannot spare the bounds in "Stack use" (up to
+  11 KiB on Cortex-M4), build with `ADACRYPT_STACK_SCRUB=off`; registers
+  are still cleared.
 
 ### Stack scrubbing by the compiler
 

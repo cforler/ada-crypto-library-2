@@ -89,12 +89,15 @@ is
    procedure Check_Increment (N : in out Nonce_Counter; Old : Byte_Array)
    with Pre => Old'First = 1 and then Old'Last = N.Length;
 
+   --  Buffers of Max_Length bytes, not of N.Length: every stack frame of
+   --  the library has a fixed size (see tools/stack_bound.py).
    procedure Check_Increment (N : in out Nonce_Counter; Old : Byte_Array) is
-      Expected : Byte_Array := Old;
+      Expected : Byte_Array (1 .. Max_Length) := [others => 0];  --  1 .. N.Length used
       Carry    : Unsigned_32 := 1;
       Sum      : Unsigned_32;
       Ok       : Boolean;
    begin
+      Expected (1 .. N.Length) := Old;
       for I in reverse N.First_Count .. N.Length loop
          pragma Loop_Invariant (Carry <= 1);
          Sum          := Unsigned_32 (Old (I)) + Carry;
@@ -102,7 +105,7 @@ is
          Carry        := Shift_Right (Sum, 8);
       end loop;
       Fault.Inject (N.Value);   --  simulates a corrupted increment
-      Ok := N.Value = Expected and then N.Exhausted = (Carry /= 0);
+      Ok := N.Value = Expected (1 .. N.Length) and then N.Exhausted = (Carry /= 0);
       if not Ok then
          --  The counter can no longer be trusted: no further nonce from it.
          N.Exhausted := True;
@@ -111,9 +114,10 @@ is
    end Check_Increment;
 
    procedure Next (N : in out Nonce_Counter; Nonce : out Byte_Array) is
-      Old  : constant Byte_Array := N.Value;
+      Old  : Byte_Array (1 .. Max_Length) := [others => 0];  --  1 .. N.Length used
       Done : Boolean := False;
    begin
+      Old (1 .. N.Length) := N.Value;
       Nonce := N.Value;
 
       --  Count up the bytes First_Count .. Length - 1; exhausted when all
@@ -131,7 +135,7 @@ is
       end if;
 
       if Fault.Enabled then
-         Check_Increment (N, Old);
+         Check_Increment (N, Old (1 .. N.Length));
       end if;
    end Next;
 

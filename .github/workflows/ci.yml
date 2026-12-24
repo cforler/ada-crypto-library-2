@@ -219,6 +219,9 @@ jobs:
       - name: Build for arm-eabi with light-cortex-m4f
         run: make embedded
 
+      - name: Worst-case stack use (static, from the call graph)
+        run: make stack-check
+
   high-integrity:
     name: High-integrity profile (Linux)
     needs: changes
