@@ -8,6 +8,17 @@ on:
 permissions:
   contents: read
 
+# Fixed tool versions: a new compiler or prover may change the code it
+# produces (constant time, stack use, hardening) or what it proves, so it
+# comes as a change of its own, reviewed and tested, not unannounced.
+# To update: change these values, tests/alire.toml (gnatprove) and
+# embedded_check/alire.toml (gnat_arm_elf), and update the numbers in
+# docs measured with them.
+env:
+  ALR_VERSION: "2.1.1"
+  TOOLCHAIN: "gnat_native=16.1.0 gprbuild=26.0.1"
+  GNATCOV: "gnatcov_bin=26.2.1"
+
 # The architecture variants run in parallel jobs. The job the branch
 # ruleset requires, "Build, test and prove (Linux)", collects the results
 # of every other job (builds, variants, optimization levels, ARM64, light
@@ -21,7 +32,7 @@ permissions:
 jobs:
   changes:
     name: Changes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       pull-requests: read
     outputs:
@@ -73,16 +84,19 @@ jobs:
     name: Builds (dev, release, no entropy source)
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.local/share/alire
             ~/.cache/alire
-          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
+          key: alire-${{ runner.os }}-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/alire.toml') }}
 
       - name: Build (dev, warnings as errors)
         run: make build
@@ -100,7 +114,7 @@ jobs:
     name: Test, ct-check, prove (${{ matrix.arch }})
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -108,12 +122,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.local/share/alire
             ~/.cache/alire
-          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
+          key: alire-${{ runner.os }}-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/alire.toml') }}
 
       - name: Install Valgrind
         run: sudo apt-get update && sudo apt-get install -y valgrind
@@ -140,7 +157,7 @@ jobs:
     name: Optimization levels (${{ matrix.arch }})
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -148,12 +165,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.local/share/alire
             ~/.cache/alire
-          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
+          key: alire-${{ runner.os }}-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/alire.toml') }}
 
       - name: Install Valgrind
         run: sudo apt-get update && sudo apt-get install -y valgrind
@@ -180,6 +200,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -208,7 +231,7 @@ jobs:
     name: Build, test and prove (Linux)
     needs: [changes, builds, variant, optimization, arm64, embedded, high-integrity, coverage]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: All jobs passed (or were skipped)
         run: |
@@ -226,10 +249,13 @@ jobs:
     name: Light runtime (ARM Cortex-M4F)
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -247,16 +273,19 @@ jobs:
     name: High-integrity profile (Linux)
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.local/share/alire
             ~/.cache/alire
-          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
+          key: alire-${{ runner.os }}-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/alire.toml') }}
 
       - name: Build the core against high_integrity.adc
         run: make high-integrity
@@ -268,7 +297,7 @@ jobs:
     name: Coverage (${{ matrix.arch }})
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -276,16 +305,19 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.local/share/alire
             ~/.cache/alire
-          key: alire-${{ runner.os }}-${{ hashFiles('**/alire.toml') }}
+          key: alire-${{ runner.os }}-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/alire.toml') }}
 
       - name: Install GNATcoverage
         run: |
-          cd "$RUNNER_TEMP" && alr -n get gnatcov_bin
+          cd "$RUNNER_TEMP" && alr -n get "$GNATCOV"
           echo "$(ls -d "$RUNNER_TEMP"/gnatcov_bin_*)/bin" >> "$GITHUB_PATH"
 
       - name: Measure coverage
@@ -311,7 +343,7 @@ jobs:
     name: Coverage (statement, decision, MC/DC)
     needs: [changes, coverage-variant]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: All variants passed (or were skipped)
         run: |

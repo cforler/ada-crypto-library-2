@@ -8,7 +8,7 @@ executables = ["test_main"]
 
 [[depends-on]]
 adacrypt = "*"
-gnatprove = "^16"
+gnatprove = "=16.2.0"   # fixed, like the toolchain in CI
 
 [[pins]]
 adacrypt = { path = ".." }
