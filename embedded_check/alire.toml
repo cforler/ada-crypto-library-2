@@ -8,7 +8,7 @@ project-files = ["embedded_check.gpr"]
 
 [[depends-on]]
 adacrypt = "*"
-gnat_arm_elf = "*"
+gnat_arm_elf = "=16.1.0"   # fixed, like the toolchain in CI
 
 [[pins]]
 adacrypt = { path = ".." }

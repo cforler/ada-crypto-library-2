@@ -16,6 +16,12 @@ tags = ["cryptography", "crypto", "spark", "aes", "embedded"]
 
 project-files = ["adacrypt.gpr"]
 
+# GNAT 14 or later: the contracts use Exceptional_Cases and
+# Always_Terminates, and the profile high_integrity uses stack scrubbing
+# by the compiler (-fstrub). Tested with GNAT 16 (see the CI workflow).
+[[depends-on]]
+gnat = ">=14"
+
 [gpr-externals]
 ADACRYPT_RANDOM = ["linux", "none"]
 ADACRYPT_PROFILE = ["full", "high_integrity"]
