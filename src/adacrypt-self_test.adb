@@ -6,6 +6,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
+with Adacrypt.AES_SIV;
 with Adacrypt.Memory;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
@@ -143,6 +144,26 @@ is
      [16#84#, 16#31#, 16#22#, 16#13#, 16#0F#, 16#73#, 16#64#, 16#B7#,
       16#61#, 16#E0#, 16#B9#, 16#74#, 16#27#, 16#E3#, 16#DF#, 16#28#];
 
+   --  RFC 5297, A.1: deterministic AES-SIV (AES-128).
+   ASIV_Key : constant AES_SIV.Key_256 :=
+     [16#FF#, 16#FE#, 16#FD#, 16#FC#, 16#FB#, 16#FA#, 16#F9#, 16#F8#,
+      16#F7#, 16#F6#, 16#F5#, 16#F4#, 16#F3#, 16#F2#, 16#F1#, 16#F0#,
+      16#F0#, 16#F1#, 16#F2#, 16#F3#, 16#F4#, 16#F5#, 16#F6#, 16#F7#,
+      16#F8#, 16#F9#, 16#FA#, 16#FB#, 16#FC#, 16#FD#, 16#FE#, 16#FF#];
+   ASIV_AD : constant Byte_Array (0 .. 23) :=
+     [16#10#, 16#11#, 16#12#, 16#13#, 16#14#, 16#15#, 16#16#, 16#17#,
+      16#18#, 16#19#, 16#1A#, 16#1B#, 16#1C#, 16#1D#, 16#1E#, 16#1F#,
+      16#20#, 16#21#, 16#22#, 16#23#, 16#24#, 16#25#, 16#26#, 16#27#];
+   ASIV_Message : constant Byte_Array (0 .. 13) :=
+     [16#11#, 16#22#, 16#33#, 16#44#, 16#55#, 16#66#, 16#77#, 16#88#,
+      16#99#, 16#AA#, 16#BB#, 16#CC#, 16#DD#, 16#EE#];
+   ASIV_Tag : constant AES_SIV.Tag :=
+     [16#85#, 16#63#, 16#2D#, 16#07#, 16#C6#, 16#E8#, 16#F3#, 16#7F#,
+      16#95#, 16#0A#, 16#CD#, 16#32#, 16#0A#, 16#2E#, 16#CC#, 16#93#];
+   ASIV_Ciphertext : constant Byte_Array (0 .. 13) :=
+     [16#40#, 16#C0#, 16#2B#, 16#96#, 16#90#, 16#C4#, 16#DC#, 16#04#,
+      16#DA#, 16#EF#, 16#7F#, 16#6A#, 16#FE#, 16#5C#];
+
    --  Procedures, not functions: the AES key setup of some variants is not
    --  proved to terminate, which functions must be.
    procedure AES_Passes (Ok : out Boolean);
@@ -150,6 +171,7 @@ is
    procedure CMAC_Passes (Ok : out Boolean);
    procedure KDF_Passes (Ok : out Boolean);
    procedure GCM_SIV_Passes (Ok : out Boolean);
+   procedure AES_SIV_Passes (Ok : out Boolean);
    procedure DRBG_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
    procedure Generator_Passes (Ok : out Boolean)
@@ -235,6 +257,39 @@ is
       Ok := C1 = SIV_128_Ciphertext and T1 = SIV_128_Tag and not Forged
         and C2 = SIV_256_Ciphertext and T2 = SIV_256_Tag and Opened and M = SIV_Message;
    end GCM_SIV_Passes;
+
+   --------------------
+   -- AES_SIV_Passes --
+   --------------------
+
+   --  Encryption reproduces tag and ciphertext; decryption accepts them
+   --  and rejects a changed tag.
+   procedure AES_SIV_Passes (Ok : out Boolean) is
+      Ctx     : AES_SIV.Context;
+      C       : Byte_Array (0 .. 13);
+      T       : AES_SIV.Tag;
+      M       : Byte_Array (0 .. 13);
+      Changed : AES_SIV.Tag := ASIV_Tag;
+      Opened  : Boolean;
+      Forged  : Boolean;
+   begin
+      AES_SIV.Initialize (Ctx, ASIV_Key);
+      AES_SIV.Encrypt_Deterministic (Ctx, ASIV_AD, ASIV_Message, C, T);
+      Changed (15) := Changed (15) xor 16#80#;
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "only the success of the forged decryption is checked");
+      AES_SIV.Decrypt_Deterministic (Ctx, ASIV_AD, ASIV_Ciphertext, Changed, M, Forged);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      AES_SIV.Decrypt_Deterministic (Ctx, ASIV_AD, ASIV_Ciphertext, ASIV_Tag, M, Opened);
+      Ok := C = ASIV_Ciphertext and T = ASIV_Tag and not Forged and Opened
+        and M = ASIV_Message;
+      pragma Warnings (GNATprove, Off, "statement has no effect", Reason => "zeroization");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization");
+      AES_SIV.Wipe (Ctx);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      pragma Warnings (GNATprove, On, "statement has no effect");
+   end AES_SIV_Passes;
 
    -----------------
    -- CMAC_Passes --
@@ -335,6 +390,12 @@ is
          GCM_SIV_Passes (Ok);
          if not Ok then
             Result := GCM_SIV_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         AES_SIV_Passes (Ok);
+         if not Ok then
+            Result := AES_SIV_Failed;
          end if;
       end if;
       if Result = Passed then

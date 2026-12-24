@@ -24,6 +24,7 @@ with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM_SIV;
+with Adacrypt.AES_SIV;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.Constant_Time;
@@ -264,6 +265,45 @@ procedure CT_Main is
       AES_GCM_SIV.Wipe (Ctx);
    end Check_GCM_SIV;
 
+   --  AES-SIV: secret key and message; tag and ciphertext are sent, the
+   --  result of the check is public. Messages shorter than a block, of a
+   --  block, across a chunk; nonce-based and deterministic.
+   procedure Check_AES_SIV;
+   procedure Check_AES_SIV is
+      Ctx : AES_SIV.Context;
+      K   : AES_SIV.Key_512 := [others => 4];
+      K1  : AES_SIV.Key_256 := [others => 6];
+      AD  : Byte_Array (0 .. 20) := [others => 16#55#];
+      M   : Byte_Array (0 .. 100) := [others => 16#66#];
+      M2  : Byte_Array (0 .. 100);
+      C   : Byte_Array (0 .. 100);
+      T   : AES_SIV.Tag;
+      Ok  : Boolean;
+   begin
+      Secret (Byte_Array (K));
+      Secret (Byte_Array (K1));
+      Secret (AD);
+      Secret (M);
+      AES_SIV.Initialize (Ctx, K);
+      AES_SIV.Encrypt (Ctx, [1, 2, 3], AD, M, C, T);
+      Public (C);
+      Public (T);
+      AES_SIV.Decrypt (Ctx, [1, 2, 3], AD, C, T, M2, Ok);
+      Public_Flag (Ok);
+      T (0) := T (0) xor 1;
+      AES_SIV.Decrypt (Ctx, [1, 2, 3], AD, C, T, M2, Ok);
+      Public_Flag (Ok);
+      AES_SIV.Initialize (Ctx, K1);
+      AES_SIV.Encrypt_Deterministic (Ctx, AD, M (0 .. 15), C (0 .. 15), T);
+      Public (T);
+      AES_SIV.Encrypt_Deterministic (Ctx, AD, M (0 .. 9), C (0 .. 9), T);
+      Public (C (0 .. 9));
+      Public (T);
+      AES_SIV.Decrypt_Deterministic (Ctx, AD, C (0 .. 9), T, M2 (0 .. 9), Ok);
+      Public_Flag (Ok);
+      AES_SIV.Wipe (Ctx);
+   end Check_AES_SIV;
+
    --  Key derivation: secret master key, public Label and Context; the
    --  output stays secret.
    procedure Check_KDF;
@@ -336,4 +376,5 @@ begin
    Check_Health;
    Check_KDF;
    Check_GCM_SIV;
+   Check_AES_SIV;
 end CT_Main;

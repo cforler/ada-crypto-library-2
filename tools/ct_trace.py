@@ -48,7 +48,7 @@ REG.update({"sb": 9, "sl": 10, "fp": 11, "ip": 12, "sp": 13, "lr": 14, "pc": 15}
 CANARIES = {98: "table lookup by a secret", 99: "branch on a secret"}
 NAMES = {1: "AES", 2: "AES-GCM", 3: "AES-GCM explicit nonces", 4: "AES-GCM-SIV",
          5: "AES-CMAC, KDF", 6: "CTR_DRBG, fast-key-erasure generator",
-         7: "Constant_Time, entropy health tests"}
+         7: "Constant_Time, entropy health tests", 8: "AES-SIV"}
 
 
 def classify(mnemonic):

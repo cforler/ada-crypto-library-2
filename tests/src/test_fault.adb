@@ -22,6 +22,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM_SIV;
+with Adacrypt.AES_SIV;
 with Adacrypt.Memory;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
@@ -277,6 +278,61 @@ procedure Test_Fault is
       Safe := not Ok and then (for all X of Out_Data.all => X = 0);
    end Op_SIV_Forged;
 
+   --  AES-SIV --------------------------------------------------------------
+
+   ASIV     : AES_SIV.Context;
+   ASIV_Tag : AES_SIV.Tag;
+   ASIV_Key : constant AES_SIV.Key_256 := [for I in 0 .. 31 => Byte (I * 5 + 1)];
+   ASIV_Cipher : Byte_Array (Data'Range);
+   ASIV_Nonce  : constant Byte_Array (0 .. 15) := [others => 9];
+
+   procedure Set_ASIV;
+   procedure Set_ASIV is
+   begin
+      Use_Output (Data'Length + 16);
+      AES_SIV.Initialize (ASIV, ASIV_Key);
+   end Set_ASIV;
+
+   procedure Op_ASIV_Encrypt (Safe : out Boolean);
+   procedure Op_ASIV_Encrypt (Safe : out Boolean) is
+   begin
+      AES_SIV.Encrypt
+        (ASIV, ASIV_Nonce, AD, Data, Out_Data (0 .. Data'Length - 1),
+         Out_Data (Data'Length .. Data'Length + 15));
+      Safe := True;
+   end Op_ASIV_Encrypt;
+
+   procedure Set_ASIV_Decrypt;
+   procedure Set_ASIV_Decrypt is
+   begin
+      Use_Output (Data'Length);
+      AES_SIV.Initialize (ASIV, ASIV_Key);
+      AES_SIV.Encrypt (ASIV, ASIV_Nonce, AD, Data, ASIV_Cipher, ASIV_Tag);
+   end Set_ASIV_Decrypt;
+
+   procedure Op_ASIV_Decrypt (Safe : out Boolean);
+   procedure Op_ASIV_Decrypt (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES_SIV.Decrypt (ASIV, ASIV_Nonce, AD, ASIV_Cipher, ASIV_Tag, Out_Data.all, Ok);
+      Safe := Ok or else (for all X of Out_Data.all => X = 0);
+   end Op_ASIV_Decrypt;
+
+   procedure Set_ASIV_Forged;
+   procedure Set_ASIV_Forged is
+   begin
+      Set_ASIV_Decrypt;
+      ASIV_Tag (0) := ASIV_Tag (0) xor 1;
+   end Set_ASIV_Forged;
+
+   procedure Op_ASIV_Forged (Safe : out Boolean);
+   procedure Op_ASIV_Forged (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES_SIV.Decrypt (ASIV, ASIV_Nonce, AD, ASIV_Cipher, ASIV_Tag, Out_Data.all, Ok);
+      Safe := not Ok and then (for all X of Out_Data.all => X = 0);
+   end Op_ASIV_Forged;
+
    --  AES-CMAC and the KDF -------------------------------------------------
 
    CMAC : AES_CMAC.Context;
@@ -380,6 +436,9 @@ procedure Test_Fault is
    procedure C_SIV_Encrypt is new Campaign (Set_SIV, Op_SIV_Encrypt);
    procedure C_SIV_Decrypt is new Campaign (Set_SIV_Decrypt, Op_SIV_Decrypt);
    procedure C_SIV_Forged is new Campaign (Set_SIV_Forged, Op_SIV_Forged);
+   procedure C_ASIV_Encrypt is new Campaign (Set_ASIV, Op_ASIV_Encrypt);
+   procedure C_ASIV_Decrypt is new Campaign (Set_ASIV_Decrypt, Op_ASIV_Decrypt);
+   procedure C_ASIV_Forged is new Campaign (Set_ASIV_Forged, Op_ASIV_Forged);
    procedure C_CMAC is new Campaign (Set_CMAC, Op_CMAC);
    procedure C_CMAC_Forged is new Campaign (Set_CMAC, Op_CMAC_Forged);
    procedure C_KDF is new Campaign (Set_KDF, Op_KDF);
@@ -403,6 +462,9 @@ begin
    C_SIV_Encrypt ("AES-GCM-SIV encryption");
    C_SIV_Decrypt ("AES-GCM-SIV decryption");
    C_SIV_Forged ("AES-GCM-SIV decryption of a forgery");
+   C_ASIV_Encrypt ("AES-SIV encryption");
+   C_ASIV_Decrypt ("AES-SIV decryption");
+   C_ASIV_Forged ("AES-SIV decryption of a forgery");
    C_CMAC ("AES-CMAC tag");
    C_CMAC_Forged ("AES-CMAC verification of a forgery");
    C_KDF ("AES-CMAC KDF");

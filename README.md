@@ -23,8 +23,8 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG (done) |
-| later       | AES-SIV (RFC 5297), AES-KW, PBKDF2, scrypt, Argon2id                             |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG (done) |
+| later       | AES-KW, PBKDF2, scrypt, Argon2id                                                 |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
 ## Status
@@ -39,6 +39,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_GCM.Files`                   | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
 | `Adacrypt.AES_GCM.Explicit_Nonce`          | AES-GCM with a nonce set by the protocol   | no runtime errors proved                          |
 | `Adacrypt.AES_GCM_SIV`                     | AES-GCM-SIV (RFC 8452), nonce-misuse resistant | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES_SIV`                         | AES-SIV (RFC 5297), nonce-misuse resistant, deterministic key wrapping; renames `AES_CMAC.SIV` | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Nonce_Counters`                  | Counter nonces of any length               | no runtime errors proved                          |
 | `Adacrypt.Nonce_Counters.Persistent`       | Counter nonces kept in non-volatile memory | no runtime errors proved                          |
 | `Adacrypt.AES_GCM.Generic_Context`         | AES-GCM with a nonce source of your own    | no runtime errors proved                          |
@@ -55,9 +56,9 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.Nonces` (private)                | Internal: random nonces of the contexts    | no runtime errors proved                          |
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
-FIPS 197 for all 256 inputs, 197 AES-GCM and 202 AES-GCM-SIV vectors
-from Project Wycheproof (with those of RFC 8452), AES-GCM-SIV against
-an independent implementation,
+FIPS 197 for all 256 inputs, 197 AES-GCM, 202 AES-GCM-SIV and 442
+AES-SIV vectors from Project Wycheproof (with those of RFC 8452 and
+RFC 5297), AES-GCM-SIV and AES-SIV against an independent implementation,
 encrypted files against a reference built from the format description,
 90 CTR_DRBG vectors from NIST ACVP, and reference vectors for the
 fast-key-erasure generator. Functional correctness is not yet proved.
@@ -185,6 +186,38 @@ the counter), so there is no incremental interface, and short messages
 are slower (every message derives its keys: four to six AES blocks and
 one key setup; 64-byte messages run at about 70 % of AES-GCM's speed
 portable, long messages at nearly the same speed). Keys are AES-128 or AES-256 (RFC 8452 has no AES-192).
+
+### Without polynomial MAC: AES-SIV
+
+`AES_SIV` (RFC 5297) is misuse resistant like AES-GCM-SIV, but built only
+from AES-CMAC and AES in counter mode. Its tag (the synthetic IV) is a
+CMAC-based pseudorandom function of the associated data, the nonce and
+the message; there is no polynomial hash (GHASH, POLYVAL) and so no hash
+key whose leak would allow forgeries, as H does with AES-GCM after a
+repeated nonce. A repeated nonce reveals only whether two messages are
+equal.
+
+```ada
+Ctx : AES_SIV.Context;
+
+AES_SIV.Initialize (Ctx, Key);                    --  AES_SIV.Key_256, Key_384 or Key_512
+AES_SIV.Encrypt (Ctx, Nonce, AD, Message, Ciphertext, Auth_Tag);
+AES_SIV.Decrypt (Ctx, Nonce, AD, Ciphertext, Auth_Tag, Message, Ok);
+AES_SIV.Wipe (Ctx);
+```
+
+A key holds two AES keys (CMAC and counter mode): 32 bytes for AES-128,
+48 for AES-192, 64 for AES-256. The nonce may have any length (16 bytes,
+random or a counter, is usual). `Encrypt_Deterministic` and
+`Decrypt_Deterministic` take no nonce: equal inputs give equal outputs,
+which is right for wrapping keys and other unique data (RFC 5297,
+section 1.3.2), not for ordinary messages. RFC 5297 sends the tag first:
+`Auth_Tag & Ciphertext`. As with AES-GCM-SIV the message is read twice
+(no incremental interface). CMAC chains one block after another, which
+the bitsliced AES does least well: long messages run at about half the
+speed of AES-GCM-SIV in the variant `portable` (9 against 20 MB/s on one
+x86-64 core), and at nearly the same speed with `aesni` (about 145 MB/s);
+short messages at about the same speed.
 
 ### Encrypting files
 
@@ -339,9 +372,9 @@ through `CTR_DRBG` instead. They run in constant time.
 
 `Adacrypt.Self_Test.Run` checks the library once at start, before it
 uses keys: every primitive computes a test vector of its standard (FIPS
-197, the GCM specification, RFC 8452, RFC 4493, SP 800-108r1, NIST ACVP,
-the fast-key-erasure reference), AES-GCM, AES-GCM-SIV and AES-CMAC must
-reject a changed tag, and 1024
+197, the GCM specification, RFC 8452, RFC 5297, RFC 4493, SP 800-108r1,
+NIST ACVP, the fast-key-erasure reference), AES-GCM, AES-GCM-SIV, AES-SIV
+and AES-CMAC must reject a changed tag, and 1024
 bytes from `Random.Entropy` must pass the health tests. This detects
 damaged code and faulty hardware before they produce wrong keys or accept
 forged messages, as FIPS 140-3 and certification of high-integrity

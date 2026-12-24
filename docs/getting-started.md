@@ -78,7 +78,8 @@ Three things every program needs to know:
 | Random numbers by NIST SP 800-90A                           | `Random.CTR_DRBG`                           | README |
 | A key that outlives the program (control units, sensors)    | AES-GCM with `Nonce_Counters.Persistent`    | [`persistent_counter`](../examples/src/persistent_counter.adb) |
 | Several keys from one master key (per purpose, per device)  | `AES_CMAC.KDF` (NIST SP 800-108r1)          | [`derive_keys`](../examples/src/derive_keys.adb) |
-| Encryption where nonces may repeat (restored state, weak RNG) | `AES_GCM_SIV` (RFC 8452)                 | README |
+| Encryption where nonces may repeat (restored state, weak RNG) | `AES_GCM_SIV` (RFC 8452) or `AES_SIV` (RFC 5297, no polynomial MAC) | README |
+| Wrap a key under another key (deterministic)                | `AES_SIV.Encrypt_Deterministic` (RFC 5297) | README |
 | A protocol that sets the nonce itself (TLS records, ...)    | `AES_GCM.Explicit_Nonce`, only then         | README |
 
 Plain `AES` encrypts single 16-byte blocks. You will rarely need it
