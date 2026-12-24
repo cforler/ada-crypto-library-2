@@ -95,6 +95,7 @@ hard to misuse.
 | A3 | Length calculations (message + overhead, segment counts, block counts) cannot wrap, also near `Natural'Last`. | proof; tests at the limit |
 | A4 | In-place and overlapping parameters (`Encrypt_Block (X, X)`) are either supported or excluded: SPARK reports aliasing. | proof |
 | A5 | Buffer handling of incremental APIs: empty pieces, pieces of every length, the last block (CMAC holds it back), calls in the wrong order. | auto: incremental tests 0 .. 70 bytes × piece sizes 1 .. 20; misuse tests |
+| A6 | Stack use is bounded and known: no recursion, no indirect calls, no frame of variable size, and the worst case of every public operation on Cortex-M is computed from the compiler's call graph, stays below a limit and is documented, so integrators can size task stacks (a stack overflow on a light runtime goes unnoticed). | auto: `make stack-check` |
 
 ## F: Formats and files
 
@@ -179,3 +180,5 @@ item above if none fits.
 | P1 | No measures against fault injection: one faulty AES block reveals the key (DFA), one skipped comparison accepts a forged tag, a skipped increment repeats a nonce. | comparison with BoringSSL and similar libraries | #54 |
 | P1 | Found by the fault campaign: a fault that stopped a decryption left the decryption of a forged ciphertext in `Message`; a stopped `Encrypt_Blocks` cleared only the faulty piece. | `make fault-check` | #54 |
 | M2 | `Nonce_Counters.Persistent` kept one state: a write torn by a power loss made the device unusable, and an erased or replaced store looked like a first start, so the counter started again at `Initial` and repeated nonces. The example wrote without fsync. Now two slots with sequence numbers, `New_Key`/`No_State`, the storage contract documented, the example writes durably. | audit | #55 |
+| A6 | `ADACRYPT_STACK_SCRUB=on`, the default in `high_integrity` and so on light runtimes, needs 8 KiB below the caller; with small task stacks it could overflow unnoticed, and the docs gave only an estimate measured on x86-64. Now a static worst case per operation on Cortex-M, checked in CI and documented. | audit | #56 |
+| A6 | The docs claimed that no local object depends on the size of a parameter; two did (`AES.Expand_Key_Checked`: the key copy; `Nonce_Counters.Next`: the old value). Now fixed-size buffers. | `make stack-check` | #56 |

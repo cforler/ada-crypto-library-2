@@ -95,12 +95,14 @@ is
          --  A second expansion, compared through the encryption of a
          --  fixed block: any round key that differs changes it.
          declare
-            Copy  : Byte_Array (0 .. Key'Length - 1) := Key;
+            --  A buffer of the largest key size: a fixed stack frame.
+            Copy  : Byte_Array (0 .. 31) := [others => 0];  --  0 .. Key'Length - 1 used
             Other : Key_Schedule;
             A, B  : Block;
          begin
-            Fault.Inject (Copy);
-            Expand_Key (Other, Copy);
+            Copy (0 .. Key'Length - 1) := Key;
+            Fault.Inject (Copy (0 .. Key'Length - 1));
+            Expand_Key (Other, Copy (0 .. Key'Length - 1));
             Encrypt_Block_Once (Schedule, Probe, A);
             Encrypt_Block_Once (Other, Probe, B);
             --  Clear the schedule on a mismatch, without a branch; then stop.

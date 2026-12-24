@@ -77,8 +77,13 @@ for a later bug to leak.
   messages and fast variants (`aesni`: AES-CMAC of 16 bytes at half the
   speed), nothing at 1 KiB and more.
 - **Memory:** the stack must have about 8 KiB to spare below the
-  caller, on top of what the operation needs itself (1–3 KiB, see the
-  measurements).
+  caller, on top of what the operation needs itself (1–4 KiB, see the
+  measurements). The exact worst case of every public operation on
+  Cortex-M comes from `make stack-check` ([High integrity: Stack
+  use](high-integrity.md#stack-use)): up to 11 KiB with the defaults of
+  `high_integrity`, up to 3.9 KiB without stack scrubbing. A stack
+  overflow on a light runtime usually goes unnoticed, so compare these
+  figures with the stack size of every task that calls the library.
 - **Switch off** where the stack is smaller (many microcontroller
   tasks). With `ADACRYPT_STRUB=all` (the default in `high_integrity`),
   the compiler still clears every frame of the library, so little is
@@ -210,9 +215,11 @@ Code size of the library (text, release build, `embedded_check`):
 | `ADACRYPT_STRUB=off`, `ADACRYPT_FAULT=off` | 28 724 bytes |
 | `ADACRYPT_STACK_SCRUB=off` | 78 360 bytes |
 
-Throughput and stack were not measured on hardware here; expect the
-same proportions. Mind the 8 KiB of `ADACRYPT_STACK_SCRUB=on` on
-targets with small task stacks.
+Throughput was not measured on hardware here; expect the same
+proportions. Stack: computed statically by `make stack-check`, see
+[High integrity: Stack use](high-integrity.md#stack-use) (worst case
+11 080 bytes with the defaults, 3 888 bytes with
+`ADACRYPT_STACK_SCRUB=off`).
 
 ### Objects
 

@@ -25,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded high-integrity coverage bench ct-check opt-check hardening-check examples clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check high-integrity coverage bench ct-check opt-check hardening-check examples clean
 
 all: build test prove
 
@@ -49,6 +49,19 @@ prove:
 
 embedded:
 	cd embedded_check && $(ALR) build
+
+# Worst-case stack use of every public operation on ARM Cortex-M4 (light
+# runtime, profile high_integrity with its defaults, release build),
+# computed from the call graph GCC writes (tools/stack_bound.py). Fails
+# on recursion, indirect calls, frames of variable size, or a bound above
+# STACK_LIMIT bytes.
+STACK_LIMIT ?= 12288
+STACK_OBJ := obj/arm-eabi/32-none-high_integrity-release-strub-detect
+stack-check:
+	cd embedded_check && $(ALR) exec -- gprbuild -f -q -P embedded_check.gpr \
+	  -XADACRYPT_BUILD_MODE=release -cargs:Ada -fcallgraph-info=su
+	python3 tools/stack_bound.py --specs src --limit $(STACK_LIMIT) $(STACK_OBJ)
+	python3 tools/stack_bound.py --specs src --without-scrub $(STACK_OBJ) | tail -1
 
 # Fault-injection campaign: the library built with ADACRYPT_FAULT=inject,
 # every operation run once per injection point with a bit flipped there

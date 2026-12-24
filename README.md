@@ -374,6 +374,7 @@ make build            # build the library
 make test             # run the tests, with and without assertions
 make prove            # run gnatprove (proof/ instantiates the generics)
 make embedded         # build for ARM Cortex-M4F with a light runtime
+make stack-check      # worst-case stack use per operation on ARM Cortex-M4 (static)
 make high-integrity   # build the high-integrity core against high_integrity.adc
 make coverage         # statement, decision and MC/DC coverage (needs gnatcov)
 make bench            # throughput, peak stack, object sizes (release build; compare on one machine)
