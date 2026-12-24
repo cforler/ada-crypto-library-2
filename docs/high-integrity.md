@@ -173,10 +173,43 @@ Narrowing conversions therefore use the attribute `'Mod`
 on a secret operand and `Boolean` results of internal functions (tested
 by validity checks) become branches at low levels.
 
-Not covered: instructions whose time depends on their operands, such as
-multiplication on some CPUs (see the architecture variants), and targets
-Valgrind does not run on (Cortex-M); there the same source and compiler
-back end apply, but the binary is not checked.
+### On ARM Cortex-M
+
+Valgrind does not run on microcontrollers. `make ct-arm` checks the
+binary built for them instead (light runtime, profile `high_integrity`,
+release build, variants `32` and `portable`, with the defaults of the
+profile and with every protective option off; in CI). The program
+`tests/ct_arm` runs every operation twice, with two different sets of
+secrets and the same public values, in QEMU (machine `lm3s6965evb`, a
+Cortex-M3), which logs every executed instruction with the registers
+before it. `tools/ct_trace.py` then requires, for each operation:
+
+- the same instructions in the same order: no branch on a secret;
+- the same address in every load and store (the registers that form it
+  have the same values), and the same flags for a conditional load or
+  store in an IT block: no table lookup by a secret;
+- the same operands of `UDIV` and `SDIV`, whose time depends on them on
+  Cortex-M3 and M4;
+- and it reports long multiplications (`UMULL`, `SMULL`, `UMLAL`,
+  `SMLAL`) with secret operands, which take 1 cycle on Cortex-M4 but 3 to
+  5 on Cortex-M3 (`--m3` makes them an error). The variants `32` and
+  `portable` use none.
+
+Two canaries, a branch and a table lookup by a secret, must be found in
+every run. Checked by mutation: a branch on a secret bit added to the
+GHASH multiplication is reported, with the instruction and function.
+
+This compares two runs, it does not mark data as secret like Valgrind:
+a dependence that the two sets of secrets happen not to show (a branch
+taken for one value in 256) can go unseen. The inputs differ in every
+byte, and the x86-64 check with Valgrind covers the same source. The
+traces run on a Cortex-M3 model with code for the Cortex-M3; code for
+the Cortex-M4 differs only in instructions the M3 lacks (DSP, floating
+point), which the library does not use.
+
+Not covered: instructions whose time depends on their operands on other
+CPUs, such as multiplication on some older x86 (see the architecture
+variants).
 
 ## Hardening of the compiled code
 

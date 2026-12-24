@@ -1,0 +1,21 @@
+name = "adacrypt_ct_arm"
+description = "Constant time of the Ada Crypto Library 2.0 on ARM Cortex-M, in QEMU"
+version = "2.0.0-dev"
+authors = ["Christian Forler"]
+maintainers-logins = ["cforler"]
+licenses = "Apache-2.0"
+project-files = ["ct_arm.gpr"]
+
+[[depends-on]]
+adacrypt = "*"
+gnat_arm_elf = "=16.1.0"   # fixed, like the toolchain in CI
+
+[[pins]]
+adacrypt = { path = "../.." }
+
+# As the library is built for a microcontroller: profile high_integrity,
+# no entropy source, release build.
+[gpr-set-externals]
+ADACRYPT_RANDOM = "none"
+ADACRYPT_PROFILE = "high_integrity"
+ADACRYPT_BUILD_MODE = "release"
