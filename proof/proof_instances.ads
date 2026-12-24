@@ -13,10 +13,14 @@ package Proof_Instances
   with SPARK_Mode
 is
 
-   procedure Write_State (State : Byte_Array; Success : out Boolean)
+   procedure Write_State
+     (Slot : Nonce_Counters.State_Slot; State : Byte_Array; Success : out Boolean)
    with Global => null;
 
-   procedure Read_State (State : out Byte_Array; Status : out Nonce_Counters.Read_Status)
+   procedure Read_State
+     (Slot   : Nonce_Counters.State_Slot;
+      State  : out Byte_Array;
+      Status : out Nonce_Counters.Read_Status)
    with Global => null;
 
    package Stored is new Adacrypt.Nonce_Counters.Persistent (Write_State, Read_State);

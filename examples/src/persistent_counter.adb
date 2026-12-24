@@ -7,13 +7,20 @@
 --  non-volatile memory; here a file plays the flash memory.
 --
 --  The counter reserves nonces in blocks and stores the end of a block
---  before it hands out the first nonce of it. After a reset it continues
---  behind the reserved block: a crash can skip nonces, never repeat one.
+--  before it hands out the first nonce of it, alternately in two slots.
+--  After a reset it continues behind the reserved block: a crash can
+--  skip nonces, never repeat one, and a write torn by a power loss
+--  leaves the other slot intact.
+--
+--  Here two files play the two slots of the flash memory. Flash_Write
+--  reports success only after fsync: the state must be on the disk, not
+--  in a cache, before the first nonce of its block goes out.
 
 with Ada.Command_Line;
 with Ada.Directories;
-with Ada.Streams.Stream_IO;
 with Ada.Text_IO;                      use Ada.Text_IO;
+with GNAT.OS_Lib;
+with Interfaces.C;
 
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
@@ -27,39 +34,57 @@ procedure Persistent_Counter is
 
    use type Byte;
 
-   package SIO renames Ada.Streams.Stream_IO;
+   package OS renames GNAT.OS_Lib;
+   use type OS.File_Descriptor;
 
-   Flash : constant String := "counter.state";   --  the "flash memory"
+   --  The two "flash memory" slots.
+   function File_Of (Slot : State_Slot) return String is
+     (if Slot = Slot_A then "counter.state.a" else "counter.state.b");
 
-   --  The two procedures the application provides: write and read the
-   --  stored state (its length is State_Length (12) = 23 bytes).
-   procedure Flash_Write (State : Byte_Array; Success : out Boolean) is
-      File : SIO.File_Type;
+   function Fsync (FD : Interfaces.C.int) return Interfaces.C.int
+   with Import, Convention => C, External_Name => "fsync";
+
+   --  The two procedures the application provides: write and read one
+   --  slot (State_Length (12) = 31 bytes each).
+   procedure Flash_Write (Slot : State_Slot; State : Byte_Array; Success : out Boolean) is
+      use type Interfaces.C.int;
+      FD : constant OS.File_Descriptor := OS.Create_File (File_Of (Slot), OS.Binary);
+      N  : Integer;
    begin
-      SIO.Create (File, SIO.Out_File, Flash);
-      Byte_Array'Write (SIO.Stream (File), State);
-      SIO.Close (File);
-      Success := True;
-   exception
-      when others =>
-         Success := False;
-   end Flash_Write;
-
-   procedure Flash_Read (State : out Byte_Array; Status : out Read_Status) is
-      File : SIO.File_Type;
-   begin
-      State := [others => 0];
-      if not Ada.Directories.Exists (Flash) then
-         Status := Not_Found;                    --  first start of the device
+      Success := False;
+      if FD = OS.Invalid_FD then
          return;
       end if;
-      SIO.Open (File, SIO.In_File, Flash);
-      Byte_Array'Read (SIO.Stream (File), State);
-      SIO.Close (File);
-      Status := Found;
-   exception
-      when others =>
+      N := OS.Write (FD, State'Address, State'Length);
+      --  Durable before success: without fsync the state could still be
+      --  in the page cache when the power goes.
+      Success := N = State'Length and then Fsync (Interfaces.C.int (FD)) = 0;
+      OS.Close (FD);
+   end Flash_Write;
+
+   procedure Flash_Read
+     (Slot   : State_Slot;
+      State  : out Byte_Array;
+      Status : out Read_Status)
+   is
+      Name : constant String := File_Of (Slot);
+      FD   : OS.File_Descriptor;
+      N    : Integer;
+   begin
+      State := [others => 0];
+      if not OS.Is_Regular_File (Name) then
+         Status := Not_Found;                    --  this slot was never written
+         return;
+      end if;
+      FD := OS.Open_Read (Name, OS.Binary);
+      if FD = OS.Invalid_FD then
          Status := Read_Failure;
+         return;
+      end if;
+      N := OS.Read (FD, State'Address, State'Length);
+      OS.Close (FD);
+      --  A short file is a torn write: Found, the checksum rejects it.
+      Status := (if N >= 0 then Found else Read_Failure);
    end Flash_Read;
 
    package Stored is new Adacrypt.Nonce_Counters.Persistent (Flash_Write, Flash_Read);
@@ -74,13 +99,16 @@ procedure Persistent_Counter is
    Result    : Stored.Start_Result;
    Failures  : Natural := 0;
 
-   --  The nonce of the first message after a (re)start.
-   function Power_On return Byte_Array is
+   --  The nonce of the second message after a (re)start. New_Key is True
+   --  only on the very first start: if the files vanish later, Start
+   --  reports No_State instead of starting at zero again.
+   function Power_On (New_Key : Boolean) return Byte_Array is
       Message    : constant Byte_Array (1 .. 3) := [1, 2, 3];
       Ciphertext : Byte_Array (1 .. Message'Length + AES_GCM.Overhead);
    begin
       Stored.Start (Counter, Initial => Device_Id & [0, 0, 0, 0, 0, 0, 0, 0],
-                    Counter_Bytes => 8, Block => 100, Result => Result);
+                    Counter_Bytes => 8, Block => 100, New_Key => New_Key,
+                    Result => Result);
       Stored_GCM.Encrypt (Ctx, Counter, No_Bytes, Message, Ciphertext);
       Stored_GCM.Encrypt (Ctx, Counter, No_Bytes, Message, Ciphertext);
       return Ciphertext (1 .. 12);              --  the nonce of the second message
@@ -98,20 +126,22 @@ procedure Persistent_Counter is
    end Hex;
 
 begin
-   if Ada.Directories.Exists (Flash) then
-      Ada.Directories.Delete_File (Flash);       --  a new device
-   end if;
+   for Slot in State_Slot loop
+      if Ada.Directories.Exists (File_Of (Slot)) then
+         Ada.Directories.Delete_File (File_Of (Slot));   --  a new device
+      end if;
+   end loop;
 
    Random.Entropy.Get_Random (Key);
    Stored_GCM.Initialize (Ctx, Key);
 
    declare
-      First  : constant Byte_Array := Power_On;
+      First  : constant Byte_Array := Power_On (New_Key => True);
       Second : Byte_Array (First'Range);
    begin
       Put_Line ("after the first start:  nonce " & Hex (First));
       Stored.Wipe (Counter);                     --  reset: the RAM is gone
-      Second := Power_On;
+      Second := Power_On (New_Key => False);
       Put_Line ("after a reset:          nonce " & Hex (Second));
       if Result = Stored.Success and then Second /= First then
          Put_Line ("ok      the counter continued behind the reserved block");

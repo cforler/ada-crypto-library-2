@@ -2,9 +2,11 @@
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Nonce_Counter: sequences, carries, the fixed part, exhaustion and
---  Remaining. Nonce_Counters.Persistent: a simulated flash memory checks
---  that restarts never repeat a nonce, that damaged or unreadable states
---  are refused, and that a failed write stops the counter; finally a
+--  Remaining. Nonce_Counters.Persistent: a simulated two-slot flash memory
+--  checks that restarts never repeat a nonce, that a torn write falls back
+--  to the other slot, that an empty store needs New_Key, that damaged or
+--  unreadable states are refused, and that a failed write stops the
+--  counter; finally a
 --  persistent counter drives an AES-GCM context.
 
 with Interfaces;                       use Interfaces;
@@ -23,31 +25,38 @@ procedure Test_Nonce_Counters is
    -- Flash memory --
    ------------------
 
-   --  A simulated non-volatile memory for one state of a 12-byte counter.
-   Flash        : Byte_Array (1 .. State_Length (12)) := [others => 16#FF#];
-   Flash_Used   : Boolean := False;
+   --  A simulated non-volatile memory with two slots for the state of a
+   --  12-byte counter.
+   subtype State_12 is Byte_Array (1 .. State_Length (12));
+   type Slots is array (State_Slot) of State_12;
+   type Flags is array (State_Slot) of Boolean;
+
+   Flash        : Slots := [others => [others => 16#FF#]];
+   Flash_Used   : Flags := [others => False];
    Flash_Broken : Boolean := False;  --  reads fail
    Write_Fails  : Boolean := False;  --  writes fail
    Writes       : Natural := 0;
+   Last_Slot    : State_Slot := Slot_B;
 
-   procedure Flash_Write (State : Byte_Array; Success : out Boolean);
-   procedure Flash_Read (State : out Byte_Array; Status : out Read_Status);
+   procedure Flash_Write (Slot : State_Slot; State : Byte_Array; Success : out Boolean);
+   procedure Flash_Read (Slot : State_Slot; State : out Byte_Array; Status : out Read_Status);
 
-   procedure Flash_Write (State : Byte_Array; Success : out Boolean) is
+   procedure Flash_Write (Slot : State_Slot; State : Byte_Array; Success : out Boolean) is
    begin
       Success := not Write_Fails;
       if Success then
-         Flash      := State;
-         Flash_Used := True;
-         Writes     := Writes + 1;
+         Flash (Slot)      := State;
+         Flash_Used (Slot) := True;
+         Writes            := Writes + 1;
+         Last_Slot         := Slot;
       end if;
    end Flash_Write;
 
-   procedure Flash_Read (State : out Byte_Array; Status : out Read_Status) is
+   procedure Flash_Read (Slot : State_Slot; State : out Byte_Array; Status : out Read_Status) is
    begin
-      State := Flash;
+      State := Flash (Slot);
       Status := (if Flash_Broken then Read_Failure
-                 elsif Flash_Used then Found
+                 elsif Flash_Used (Slot) then Found
                  else Not_Found);
    end Flash_Read;
 
@@ -57,12 +66,16 @@ procedure Test_Nonce_Counters is
 
    procedure Reset_Flash is
    begin
-      Flash        := [others => 16#FF#];
-      Flash_Used   := False;
+      Flash        := [others => [others => 16#FF#]];
+      Flash_Used   := [others => False];
       Flash_Broken := False;
       Write_Fails  := False;
       Writes       := 0;
+      Last_Slot    := Slot_B;
    end Reset_Flash;
+
+   --  The counter value stored in a slot (bytes 16 .. 27).
+   function Value (Slot : State_Slot) return Byte_Array is (Flash (Slot) (16 .. 27));
 
    function BE64 (X : Unsigned_64) return Byte_Array is
      [for I in 0 .. 7 => Byte (Shift_Right (X, 56 - 8 * I) and 16#FF#)];
@@ -162,51 +175,117 @@ procedure Test_Nonce_Counters is
       Result : Stored.Start_Result;
       Raised : Boolean;
       use type Stored.Start_Result;
+
+      procedure Start (Block : Positive := 10; New_Key : Boolean := False;
+                       First : Unsigned_64 := 0);
+      procedure Start (Block : Positive := 10; New_Key : Boolean := False;
+                       First : Unsigned_64 := 0) is
+      begin
+         Stored.Start (N, Initial => Device & BE64 (First), Counter_Bytes => 8,
+                       Block => Block, New_Key => New_Key, Result => Result);
+      end Start;
    begin
-      --  First start: nothing stored yet.
+      --  First start of a new key: nothing stored yet.
       Reset_Flash;
-      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
-                    Result => Result);
+      Start (New_Key => True);
       Check ("Persistent: first start", Result = Stored.Success and then Stored.Can_Next (N));
-      Check ("Persistent: the first block is stored before any nonce",
-             Writes = 1 and then Flash (8 .. 19) = Device & BE64 (10));
+      Check ("Persistent: the first block is stored in slot A before any nonce",
+             Writes = 1 and then Last_Slot = Slot_A and then Value (Slot_A) = Device & BE64 (10)
+               and then not Flash_Used (Slot_B));
 
       for I in 0 .. 9 loop
          Stored.Next (N, X);
       end loop;
       Check ("Persistent: one write per block", Writes = 1 and then X = Device & BE64 (9));
       Stored.Next (N, X);
-      Check ("Persistent: the next block is stored when it starts",
-             Writes = 2 and then X = Device & BE64 (10)
-               and then Flash (8 .. 19) = Device & BE64 (20));
+      Check ("Persistent: the next block is stored in slot B when it starts",
+             Writes = 2 and then X = Device & BE64 (10) and then Last_Slot = Slot_B
+               and then Value (Slot_B) = Device & BE64 (20)
+               and then Value (Slot_A) = Device & BE64 (10));
 
       --  Crash and restart in the middle of the second block: the counter
-      --  continues after the reserved block, never below.
-      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
-                    Result => Result);
+      --  continues after the newest reserved block, never below.
+      Start;
       Stored.Next (N, X);
-      Check ("Persistent: after a restart the counter continues after the block",
+      Check ("Persistent: after a restart the counter continues after the newest block",
              Result = Stored.Success and then X = Device & BE64 (20)
-               and then Flash (8 .. 19) = Device & BE64 (30));
+               and then Last_Slot = Slot_A and then Value (Slot_A) = Device & BE64 (30));
+      Start;
+      Stored.Next (N, X);
+      Check ("Persistent: slots keep alternating across restarts",
+             Result = Stored.Success and then X = Device & BE64 (30)
+               and then Last_Slot = Slot_B and then Value (Slot_B) = Device & BE64 (40));
+
+      --  A store that is erased or replaced looks like a new one: without
+      --  New_Key the counter refuses to start again at Initial.
+      Reset_Flash;
+      Start;
+      Check ("Persistent: an empty store without New_Key is refused",
+             Result = Stored.No_State and then not Stored.Can_Next (N) and then Writes = 0);
+
+      --  A stored state wins over New_Key and Initial.
+      Reset_Flash;
+      Start (New_Key => True);
+      Start (New_Key => True, First => 1000);
+      Stored.Next (N, X);
+      Check ("Persistent: a stored state wins over New_Key",
+             Result = Stored.Success and then X = Device & BE64 (10));
+
+      --  A write torn by a power loss: the newest slot is damaged, the
+      --  older one is intact. The counter continues from the older slot
+      --  plus one more block, so it is safe even if the damaged slot's
+      --  block was in use.
+      Reset_Flash;
+      Start (New_Key => True);          --  A: 10
+      Start;                            --  B: 20, nonces 10 .. 19
+      Start;                            --  A: 30, nonces 20 .. 29
+      Flash (Slot_A) (20) := Flash (Slot_A) (20) xor 1;   --  torn
+      Start;
+      Stored.Next (N, X);
+      Check ("Persistent: a torn newest slot falls back to the older one, one block on",
+             Result = Stored.Success and then X = Device & BE64 (30)
+               and then Last_Slot = Slot_A and then Value (Slot_A) = Device & BE64 (40));
+      Flash (Slot_B) (3) := 0;          --  now the older slot (20 .. 30) is damaged
+      Start;
+      Stored.Next (N, X);
+      Check ("Persistent: a damaged older slot costs one block",
+             Result = Stored.Success and then X = Device & BE64 (50)
+               and then Value (Slot_B) = Device & BE64 (60));
+
+      --  Both slots damaged: refused.
+      Flash (Slot_A) (1) := 0;
+      Flash (Slot_B) (1) := 0;
+      Start (New_Key => True);
+      Check ("Persistent: both slots damaged are refused, even with New_Key",
+             Result = Stored.Damaged_State and then not Stored.Can_Next (N));
+
+      --  One slot never written and the other damaged: refused.
+      Reset_Flash;
+      Start (New_Key => True);
+      Flash (Slot_A) (10) := Flash (Slot_A) (10) xor 1;
+      Start (New_Key => True);
+      Check ("Persistent: a single damaged slot is refused",
+             Result = Stored.Damaged_State and then not Stored.Can_Next (N));
 
       --  States with a valid checksum but an impossible field are refused:
       --  a foreign magic, another length, a first counting byte outside
       --  the counter, an exhausted flag other than 0 or 1.
+      Reset_Flash;
+      Start (New_Key => True);
       declare
-         Good : constant Byte_Array := Flash;
+         Good : constant State_12 := Flash (Slot_A);
 
          procedure Refuse (Name : String; At_Byte : Positive; Value : Byte);
          procedure Refuse (Name : String; At_Byte : Positive; Value : Byte) is
             CRC : Unsigned_32;
          begin
-            Flash := Good;
-            Flash (At_Byte) := Value;
-            CRC := CRC_32 (Flash (1 .. 19));
+            Flash (Slot_A) := Good;
+            Flash (Slot_A) (At_Byte) := Value;
+            CRC := CRC_32 (Flash (Slot_A) (1 .. 27));
             for I in 0 .. 3 loop
-               Flash (20 + I) := Byte (Shift_Right (CRC, 24 - 8 * I) and 16#FF#);
+               Flash (Slot_A) (28 + I) := Byte (Shift_Right (CRC, 24 - 8 * I) and 16#FF#);
             end loop;
-            Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
-                          Result => Result);
+            Start;
             Check ("Persistent: refuses " & Name,
                    Result = Stored.Damaged_State and then not Stored.Can_Next (N));
          end Refuse;
@@ -219,36 +298,25 @@ procedure Test_Nonce_Counters is
          Refuse ("a first counting byte of 0", 6, 0);
          Refuse ("a first counting byte beyond the counter", 6, 13);
          Refuse ("an invalid exhausted flag", 7, 2);
-         Flash := Good;
+         Flash (Slot_A) := Good;
       end;
 
-      --  A damaged state is refused.
-      Flash (10) := Flash (10) xor 1;
-      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
-                    Result => Result);
-      Check ("Persistent: a damaged state is refused",
-             Result = Stored.Damaged_State and then not Stored.Can_Next (N));
-
-      --  A failing read is refused.
-      Flash (10)   := Flash (10) xor 1;
+      --  A failing read of either slot is refused.
       Flash_Broken := True;
-      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
-                    Result => Result);
+      Start;
       Check ("Persistent: a failing read is refused",
              Result = Stored.Read_Failure and then not Stored.Can_Next (N));
 
       --  A failing write at the start.
       Reset_Flash;
       Write_Fails := True;
-      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
-                    Result => Result);
+      Start (New_Key => True);
       Check ("Persistent: a failing write at the start is refused",
              Result = Stored.Storage_Failure and then not Stored.Can_Next (N));
 
       --  A failing write at a block boundary stops the counter.
       Reset_Flash;
-      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 2,
-                    Result => Result);
+      Start (Block => 2, New_Key => True);
       Stored.Next (N, X);
       Stored.Next (N, X);
       Write_Fails := True;
@@ -260,17 +328,38 @@ procedure Test_Nonce_Counters is
       end;
       Check ("Persistent: a failing write raises Nonce_Storage_Error", Raised);
 
+      --  A failed write does not switch slots: the next write after a
+      --  restart still goes to the other slot than the newest valid one.
+      Write_Fails := False;
+      Start (Block => 2);
+      Check ("Persistent: after a failed write the slots still alternate",
+             Result = Stored.Success and then Last_Slot = Slot_B);
+
+      --  The sequence number cannot wrap: a stored state with the last
+      --  sequence number accepts no further write.
+      Reset_Flash;
+      Start (New_Key => True);
+      Flash (Slot_A) (8 .. 15) := [others => 16#FF#];
+      declare
+         CRC : constant Unsigned_32 := CRC_32 (Flash (Slot_A) (1 .. 27));
+      begin
+         for I in 0 .. 3 loop
+            Flash (Slot_A) (28 + I) := Byte (Shift_Right (CRC, 24 - 8 * I) and 16#FF#);
+         end loop;
+      end;
+      Start;
+      Check ("Persistent: the last sequence number stops the counter",
+             Result = Stored.Storage_Failure and then not Stored.Can_Next (N));
+
       --  A block that reaches past the end of the counter stores a used-up
       --  counter; after a restart no nonce is delivered.
       Reset_Flash;
-      Stored.Start (N, Initial => Device & BE64 (Unsigned_64'Last - 1), Counter_Bytes => 8,
-                    Block => 10, Result => Result);
+      Start (New_Key => True, First => Unsigned_64'Last - 1);
       Stored.Next (N, X);
       Stored.Next (N, X);
       Check ("Persistent: the last two nonces", X = Device & BE64 (Unsigned_64'Last)
                and then not Stored.Can_Next (N));
-      Stored.Start (N, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 10,
-                    Result => Result);
+      Start;
       Check ("Persistent: a stored used-up counter stays used up",
              Result = Stored.Success and then not Stored.Can_Next (N));
 
@@ -300,7 +389,7 @@ procedure Test_Nonce_Counters is
    begin
       Reset_Flash;
       Stored.Start (Counter, Initial => Device & BE64 (0), Counter_Bytes => 8, Block => 100,
-                    Result => Result);
+                    New_Key => True, Result => Result);
       Stored_GCM.Initialize (Ctx, Key);
       Stored_GCM.Encrypt (Ctx, Counter, No_Bytes, Message, C);
       AES_GCM.Initialize (Dec, Key);

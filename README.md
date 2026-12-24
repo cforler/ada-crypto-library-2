@@ -119,9 +119,14 @@ A counter in memory starts again after a restart and would repeat nonces
 under the same key. For keys that outlive a run of the program (control
 units, sensors), `Adacrypt.Nonce_Counters.Persistent` keeps the counter in
 non-volatile memory in the background: the application supplies two
-procedures that write and read its flash memory, and the counter reserves
-nonces in blocks, writing the state before each block is used. A crash
-can only skip nonces, never repeat one:
+procedures that write and read two slots of its flash memory, and the
+counter reserves nonces in blocks, writing the state alternately to the
+slots before each block is used. A crash can only skip nonces, never
+repeat one, and a write torn by a power loss leaves the other slot
+intact. `New_Key => True` only on the first start of a new key: an erased
+store then stops the device (`No_State`) instead of starting the counter
+again. Write_State must report success only once the state is durable
+(see the package spec for the full contract):
 
 ```ada
 package Stored is new Adacrypt.Nonce_Counters.Persistent (Flash_Write, Flash_Read);
@@ -129,7 +134,8 @@ subtype Counter_12 is Stored.Persistent_Counter (Length => 12);
 package Stored_GCM is new AES_GCM.Generic_Context (Counter_12, Stored.Can_Next, Stored.Next);
 
 Stored.Start (Counter, Initial => Device_ID & [0, 0, 0, 0, 0, 0, 0, 0],
-              Counter_Bytes => 8, Block => 1000, Result => Result);
+              Counter_Bytes => 8, Block => 1000, New_Key => First_Boot,
+              Result => Result);
 Stored_GCM.Initialize (Ctx, Key);
 Stored_GCM.Encrypt (Ctx, Counter, AD, Message, Ciphertext);
 ```
