@@ -589,7 +589,9 @@ See [SECURITY.md](SECURITY.md) for what is and is not guaranteed, and how
 to report vulnerabilities (coordinated disclosure: acknowledgement within
 30 days, disclosure within 90 days). The design, its actors and the
 assessment of the main threats: [Design](docs/design.md); dependencies:
-[Dependencies](docs/dependencies.md).
+[Dependencies](docs/dependencies.md). How the primitives relate to the
+BSI's recommendations (TR-02102-1, 2026-01), with the deviations:
+[TR-02102-1](docs/tr-02102-1.md).
 
 ## No warranty
 
