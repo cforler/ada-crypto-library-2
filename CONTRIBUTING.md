@@ -16,7 +16,9 @@ git commit -s
 
 This adds a line `Signed-off-by: Your Name <your@email>` to the commit
 message. By adding it you certify that you wrote the change, or otherwise
-have the right to submit it under the project's licence.
+have the right to submit it under the project's licence. CI checks every
+commit of a pull request (job "DCO sign-off", `tools/check_dco.sh`); to
+sign off commits you already made: `git rebase --signoff main`.
 
 ## AI-generated contributions
 
@@ -28,6 +30,10 @@ are committed under its own name. Such commits:
 - reach `main` only through a pull request that the maintainer has
   reviewed. By merging it, the maintainer takes on the responsibility that
   a DCO sign-off would otherwise express.
+
+The DCO check exempts commits whose author is `Claude
+<noreply@anthropic.com>`. That exemption rests on the review: the
+maintainer merges only pull requests whose origin is known (GOVERNANCE.md).
 
 If you use AI tools for your own contribution, say so in the pull request.
 Your sign-off still applies: you certify that you have the right to submit
@@ -59,6 +65,9 @@ the result under the project's licence.
   names the items it touches and how each was checked. A new kind of
   mistake goes into the checklist, and a problem found into its
   findings.
+- A change that users notice (new or changed interface, fixed bug,
+  security fix, changed requirement) adds a line under "Unreleased" in
+  CHANGELOG.md.
 - Code, comments and documentation are in English.
 
 ## Design principles
@@ -128,7 +137,8 @@ Names:
 ## Releases
 
 Releases are made by the maintainer from signed tags on `main`, created
-with `make release-tag`; the process and how users check a release are in
+with `make release-tag`; roles and access are described in
+[GOVERNANCE.md](GOVERNANCE.md); the process and how users check a release are in
 [docs/releases.md](docs/releases.md).
 Changes to what a release contains (the paths in
 `tools/release_archive.sh`) must keep the archive free of executable files

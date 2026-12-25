@@ -579,12 +579,16 @@ sign-off. Every change is reviewed against the
 [security checklist](docs/security-checklist.md): the ways a
 cryptographic library can fail, how ACL 2.0 guards against each, and the
 problems found so far. It is meant as a guide for authors of other
-libraries too.
+libraries too. Roles and access: [GOVERNANCE.md](GOVERNANCE.md); changes
+per release: [CHANGELOG.md](CHANGELOG.md).
 
 ## Security
 
 See [SECURITY.md](SECURITY.md) for what is and is not guaranteed, and how
-to report vulnerabilities.
+to report vulnerabilities (coordinated disclosure: acknowledgement within
+30 days, disclosure within 90 days). The design, its actors and the
+assessment of the main threats: [Design](docs/design.md); dependencies:
+[Dependencies](docs/dependencies.md).
 
 ## No warranty
 

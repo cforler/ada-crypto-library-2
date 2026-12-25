@@ -1,0 +1,70 @@
+# Changelog
+
+Functional and security changes of every release. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/). Every pull request with a
+change users notice adds a line under "Unreleased"; the version pull
+request of a release turns that section into the release's section, and
+the release workflow puts it into the release notes (docs/releases.md).
+
+## [Unreleased]
+
+### Security
+
+- Coordinated vulnerability disclosure in SECURITY.md: acknowledgement
+  within 30 days, disclosure at the latest 90 days after a report; every
+  fixed vulnerability gets a GitHub security advisory.
+
+### Fixed
+
+- GNAT 14 (14.1, 14.2) crashed compiling the library in dev builds, and
+  the tests did not build with it, although GNAT 14 is the stated minimum;
+  now worked around, and CI tests with GNAT 14.1 (#68).
+
+### Added
+
+- Coverage-guided fuzzing with AFL++ of AES-GCM, AES-GCM-SIV, AES-SIV,
+  AES-CMAC, the file format and the persistent counter, in CI and weekly
+  (docs/fuzzing.md, #70).
+- `acl-check.sh`: checks a release (checksums, SBOM, provenance, signed
+  tag, reproduction) in one go, without a GitHub account (#67).
+- Releases carry their signed build provenance as a file
+  (`adacrypt-X.Y.Z.intoto.jsonl`) (#69).
+- OpenSSF Scorecard and OSPS Baseline (docs/openssf.md), GOVERNANCE.md,
+  DCO check of every pull request.
+
+## [2.0.0-alpha.1] - 2026-12-25
+
+The first pre-release. Not audited; the API will change.
+
+### Added
+
+- AES-128/192/256, bitsliced and constant-time; variants `portable`, `32`,
+  `64` and `aesni` (docs/choosing-a-variant.md).
+- AES-GCM with nonces chosen by the library (counter, random, or stored
+  counter that survives restarts), explicit-nonce interface, file
+  encryption of any size (segmented, STREAM).
+- AES-GCM-SIV (RFC 8452) and AES-SIV (RFC 5297), resistant to nonce
+  misuse.
+- AES-CMAC (messages, streams, files; truncated tags only by name) and the
+  KDF of NIST SP 800-108r1 in counter mode, with and without K(0).
+- Random numbers: `Random.Entropy` (getrandom with SP 800-90B health
+  tests), CTR_DRBG (SP 800-90A), fast-key-erasure generators.
+- Self-tests of every primitive (`Self_Test.Run`).
+
+### Security
+
+- Constant time checked in the compiled code (Valgrind; QEMU for
+  Cortex-M) for every variant and optimization level.
+- SPARK proofs: absence of runtime errors and functional contracts.
+- Secrets wiped, and the stack and registers cleared after every public
+  operation; optional stack scrubbing by the compiler (`ADACRYPT_STRUB`).
+- Fork detection for generators and encryption contexts.
+- Detection of fault injection (`ADACRYPT_FAULT=detect`), default in the
+  profile `high_integrity`; hardened tag comparison everywhere.
+- Hardened build (stack canaries, stack-clash protection, CET, PAC/BTI).
+- Release process: signed tags, reproducible archive, SBOM after BSI
+  TR-03183-2, checksums, signed build provenance.
+
+[Unreleased]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.1...HEAD
+[2.0.0-alpha.1]: https://github.com/cforler/ada-crypto-library-2/releases/tag/v2.0.0-alpha.1

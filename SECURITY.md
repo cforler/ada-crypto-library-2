@@ -62,10 +62,12 @@ Published releases are never deleted, and their files (archive, SBOM,
 checksums, provenance) are never replaced; see docs/releases.md for how
 to check them.
 
-**Planned, not yet in force:** every fixed vulnerability will be published
-as a GitHub security advisory of this repository, with the affected and
-the fixed versions. This section will say from which release on this
-applies; until then, fixes are named in the release notes.
+Every fixed vulnerability is published as a **GitHub security advisory**
+of this repository, with the affected and the fixed versions, and named
+in the release notes and the changelog (CHANGELOG.md). Where it
+qualifies, the advisory gets a CVE identifier through GitHub. Findings
+made in the library's own reviews and checks are listed in the findings
+table of docs/security-checklist.md.
 
 Companies that seek a cooperation, please contact the maintainer,
 Christian Forler (GitHub account `cforler`).
@@ -75,9 +77,23 @@ Christian Forler (GitHub account `cforler`).
 Please report vulnerabilities privately through GitHub:
 **Security → Report a vulnerability** in this repository
 (GitHub private vulnerability reporting). Do not open a public issue.
+The security contact is the maintainer, Christian Forler (GitHub account
+`cforler`).
 
-Reports are handled on a best-effort basis by a volunteer maintainer.
-There is no guaranteed response time.
+## Coordinated vulnerability disclosure
+
+- **Acknowledgement within 30 days** of a report, with a first
+  assessment or the questions needed for one.
+- The reporter is kept informed: whether the report is accepted as a
+  vulnerability, and when a fix is expected.
+- **Disclosure at the latest 90 days after the report**, as a security
+  advisory and a release with the fix, as soon as the fix is out. If a
+  fix needs longer, the date is agreed with the reporter; if the
+  vulnerability is already exploited or public, it is disclosed earlier.
+- Reporters are credited in the advisory unless they prefer otherwise.
+
+The project has a single volunteer maintainer; these are the times the
+project keeps, not a service level for users.
 
 ## No warranty
 

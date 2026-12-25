@@ -56,6 +56,16 @@ jobs:
             exit 1
           fi
 
+      # Every workflow states its token permissions at the top, so that no
+      # job runs with GitHub's default permissions (OSPS-AC-04.01).
+      - name: Every workflow declares its permissions
+        run: |
+          missing=$(grep -L '^permissions:' .github/workflows/*.yml || true)
+          if [ -n "$missing" ]; then
+            echo "::error::Declare top-level permissions in: $missing"
+            exit 1
+          fi
+
       # The required job must wait for every other job; a job missing
       # from its "needs" could fail without blocking a merge. (Coverage
       # variants are collected by the job coverage.)
@@ -83,6 +93,24 @@ jobs:
               - '**'
               - '!**/*.md'
               - '!docs/**'
+
+  # Every commit of a pull request is signed off under the DCO
+  # (CONTRIBUTING.md), except those of the AI assistant, which cannot make
+  # that statement; the maintainer takes it on by merging.
+  dco:
+    name: DCO sign-off
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Every commit signed off by its author
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: tools/check_dco.sh "$BASE" "$HEAD"
 
   builds:
     name: Builds (dev, release, no entropy source)
@@ -302,13 +330,14 @@ jobs:
 
   native:
     name: Build, test and prove (Linux)
-    needs: [changes, builds, fuzz, oldest-gnat, variant, optimization, arm64, embedded, ct-arm, release-check, high-integrity, coverage]
+    needs: [changes, dco, builds, fuzz, oldest-gnat, variant, optimization, arm64, embedded, ct-arm, release-check, high-integrity, coverage]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: All jobs passed (or were skipped)
         run: |
           for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
+                        "${{ needs.dco.result }}" \
                         "${{ needs.fuzz.result }}" \
                         "${{ needs.oldest-gnat.result }}" \
                         "${{ needs.variant.result }}" "${{ needs.optimization.result }}" \

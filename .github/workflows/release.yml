@@ -49,6 +49,7 @@ jobs:
           if ! git merge-base --is-ancestor "$TAG^{commit}" origin/main; then
             echo "::error::$TAG is not on main: releases are made from reviewed commits only"; exit 1
           fi
+          tools/changelog_section.sh "$version" > /dev/null
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Install the SBOM checker
@@ -92,6 +93,8 @@ jobs:
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
           {
             echo "Release $VERSION of the Ada Crypto Library 2.0."
+            echo
+            tools/changelog_section.sh "$VERSION"
             echo
             echo "Verify before use (docs/releases.md):"
             echo
