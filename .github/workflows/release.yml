@@ -1,0 +1,95 @@
+# Ada Crypto Library 2.0 -- release
+# SPDX-License-Identifier: Apache-2.0
+#
+# Runs when the maintainer pushes a signed tag vX.Y.Z (docs/releases.md):
+# checks the tag, builds the release archive and its SBOM (BSI TR-03183-2,
+# CycloneDX 1.6), checksums, and build provenance attested by GitHub
+# (Sigstore), and publishes them as a GitHub release. Published releases
+# are never deleted (SECURITY.md).
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish the release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write        # create the release
+      id-token: write        # sign the attestation (Sigstore)
+      attestations: write    # store the attestation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git fetch -q origin +refs/tags/"$TAG":refs/tags/"$TAG"
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' alire.toml)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match the version $version in alire.toml"; exit 1
+          fi
+          if [ "$(git cat-file -t "$TAG")" != tag ]; then
+            echo "::error::$TAG is not an annotated (signed) tag"; exit 1
+          fi
+          if ! git cat-file -p "$TAG" | grep -q -- '-----BEGIN \(PGP\|SSH\) SIGNATURE-----'; then
+            echo "::error::$TAG carries no signature (git tag -s)"; exit 1
+          fi
+          git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$TAG^{commit}" origin/main; then
+            echo "::error::$TAG is not on main: releases are made from reviewed commits only"; exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Install the SBOM checker
+        run: pip install --break-system-packages "cyclonedx-python-lib[json-validation]==11.14.0"
+
+      - name: Archive, SBOM, checksums
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/$TAG/adacrypt-$VERSION.cdx.json"
+          tools/release_archive.sh "$TAG" "$VERSION" dist
+          python3 tools/sbom.py "dist/adacrypt-$VERSION.tar.gz" "$VERSION" \
+            "$(git rev-parse "$TAG^{commit}")" "$url" > "dist/adacrypt-$VERSION.cdx.json"
+          python3 tools/check_sbom.py "dist/adacrypt-$VERSION.cdx.json" "dist/adacrypt-$VERSION.tar.gz"
+          cd dist
+          sha256sum adacrypt-"$VERSION".* > SHA256SUMS
+          sha512sum adacrypt-"$VERSION".* > SHA512SUMS
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/adacrypt-*.tar.gz
+            dist/adacrypt-*.cdx.json
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          prerelease=""
+          case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
+          {
+            echo "Release $VERSION of the Ada Crypto Library 2.0."
+            echo
+            echo "Verify before use (docs/releases.md):"
+            echo
+            echo '    sha512sum -c SHA512SUMS'
+            echo "    gh attestation verify adacrypt-$VERSION.tar.gz --repo $GITHUB_REPOSITORY"
+            echo
+            echo "Only the newest release receives security updates (SECURITY.md)."
+          } > notes.md
+          gh release create "$TAG" dist/* --verify-tag --title "$VERSION" \
+            --notes-file notes.md $prerelease

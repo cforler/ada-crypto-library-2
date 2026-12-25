@@ -1,0 +1,139 @@
+# Releases
+
+How a release of the Ada Crypto Library 2.0 is made, what it contains,
+and how to check that what you downloaded is what was released.
+
+## What a release contains
+
+Every release `vX.Y.Z` on the GitHub release page has four files:
+
+| File | What it is |
+|---|---|
+| `adacrypt-X.Y.Z.tar.gz` | The library as source code: `src/`, the project files (`adacrypt.gpr`, `restrictions.adc`, `high_integrity.adc`), `alire.toml`, licence, notice and documentation. No tests, tools or CI files; no executable file. |
+| `adacrypt-X.Y.Z.cdx.json` | The SBOM (software bill of materials) of the archive, after [BSI TR-03183-2](https://www.bsi.bund.de/dok/TR-03183-en) v2.1.0 in CycloneDX 1.6 (see below). |
+| `SHA256SUMS`, `SHA512SUMS` | Checksums of the archive and the SBOM. |
+
+Besides, GitHub stores a signed **build provenance attestation** for the
+archive and the SBOM: it records that they were built by the release
+workflow of this repository from the tagged commit (Sigstore; [GitHub
+artifact attestations](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations)).
+
+Published releases are never deleted, and their files are never replaced.
+
+## Checking a download
+
+1. **Checksums** (in the directory with the downloaded files):
+
+   ```sh
+   sha512sum -c SHA512SUMS
+   ```
+
+   This shows that the files were not damaged in transit. It does not
+   show who made them: someone who can replace the archive can replace
+   the checksums too.
+
+2. **Provenance** (needs the GitHub CLI):
+
+   ```sh
+   gh attestation verify adacrypt-X.Y.Z.tar.gz --repo cforler/ada-crypto-library-2
+   gh attestation verify adacrypt-X.Y.Z.cdx.json --repo cforler/ada-crypto-library-2
+   ```
+
+   This shows that the file was built by the workflow
+   `.github/workflows/release.yml` of this repository, from the commit
+   the tag names. It fails for a file built anywhere else.
+
+3. **The signed tag** (in a clone of the repository):
+
+   ```sh
+   git fetch --tags
+   git tag -v vX.Y.Z
+   ```
+
+   This shows that the maintainer signed the release. The maintainer's
+   public keys are those of the GitHub account `cforler`
+   (`https://github.com/cforler.gpg` for GPG, `https://github.com/cforler.keys`
+   for SSH); GitHub marks the tag "Verified".
+
+4. **Reproduction** (optional): the archive is built reproducibly from
+   the tag (`tools/release_archive.sh`). Its contents are exactly the
+   files of the tag:
+
+   ```sh
+   tools/release_archive.sh vX.Y.Z X.Y.Z /tmp/check
+   sha512sum /tmp/check/adacrypt-X.Y.Z.tar.gz      # the same hash with the same git and gzip
+   ```
+
+   With other versions of git or gzip the compressed bytes can differ;
+   compare the unpacked trees then (`diff -r`).
+
+## The SBOM
+
+The SBOM follows BSI TR-03183-2 v2.1.0, the requirements of the BSI for
+SBOMs ahead of the EU Cyber Resilience Act, in CycloneDX 1.6 (JSON) with
+the BSI property taxonomy:
+
+- **Primary component:** the release archive itself, fully described:
+  creator, name, version, file name, SHA-512, licence (Apache-2.0),
+  properties executable (no), archive (yes), structured (yes), the URL of
+  the source code at the tagged commit and the download URL.
+- **Dependencies:** none inside the archive. The first components outside
+  it are identified, as the guideline requires: the GNAT Ada runtime
+  (libgnat, GNAT 14 or later), which every program that uses the library
+  links, and the C library, only for the variants that use it
+  (`getrandom` for `ADACRYPT_RANDOM=linux`, `mkstemps` for the file
+  interfaces of the profile `full`).
+- **Completeness:** the dependencies of the library are stated complete;
+  those of the runtime and C library are outside the scope of delivery
+  ("unknown").
+- **SBOM-URI:** the `serialNumber`, a UUID derived from the release.
+- No vulnerability information: the guideline keeps it out of SBOMs.
+  Fixed vulnerabilities are named in the release notes; publishing them
+  as GitHub security advisories is planned (SECURITY.md).
+
+`tools/sbom.py` writes the SBOM, `tools/check_sbom.py` checks it against
+the CycloneDX 1.6 schema and the fields of the guideline. CI builds and
+checks all release files for every change (`make release-check`), so a
+release cannot fail on them.
+
+Programs that use the library ship their own SBOM; they can reference
+this one or copy its components.
+
+## Making a release (maintainer)
+
+Releases are made from `main` only, from reviewed and tested commits.
+
+1. Set the version in `alire.toml` (Semantic Versioning: `X.Y.Z`, or
+   `X.Y.Z-alpha.N` and the like for pre-releases) in a pull request, and
+   merge it after CI has passed.
+2. On the merged commit of `main`, create a **signed, annotated tag** and
+   push it:
+
+   ```sh
+   git switch main && git pull --ff-only
+   git tag -s vX.Y.Z -m "Release X.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+   The signing key (GPG or SSH) must be registered in the GitHub account
+   as a signing key, so that GitHub shows the tag as "Verified".
+3. The workflow `.github/workflows/release.yml` then:
+   - refuses tags that do not match the version in `alire.toml`, are not
+     annotated, carry no signature, or do not point to a commit on `main`;
+   - builds the archive, the SBOM and the checksums, and checks the SBOM;
+   - has GitHub attest the provenance of archive and SBOM;
+   - publishes the GitHub release; versions with a suffix (`-alpha.1`) as
+     pre-releases.
+4. If a security vulnerability was fixed, name it in the release notes
+   (`gh release edit vX.Y.Z --notes-file ...`). Once security advisories
+   are in force (SECURITY.md), publish the advisory with the fixed
+   version as well.
+
+The release itself is the documented approval: the signed tag records
+who released which commit and when; the commit records the changes and
+their review.
+
+Recommended settings of the repository (done by the owner on GitHub): a
+tag ruleset that lets only the maintainer create `v*` tags and forbids
+deleting or moving them; immutable releases, where GitHub offers them,
+so that published release files cannot be changed.

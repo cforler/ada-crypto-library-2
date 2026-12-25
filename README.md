@@ -421,6 +421,11 @@ there is no fork and no check.
 
 ## Building
 
+Releases (source archive, SBOM after BSI TR-03183-2, checksums, build
+provenance) are on the GitHub release page; [Releases](docs/releases.md) explains
+how to check them. Only the newest release receives security updates
+(SECURITY.md).
+
 Requires [Alire](https://alire.ada.dev) and GNAT 14 or later (the
 contracts use `Exceptional_Cases` and `Always_Terminates`; the profile
 `high_integrity` uses stack scrubbing by the compiler). CI tests with

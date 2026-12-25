@@ -25,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm high-integrity coverage bench ct-check opt-check hardening-check examples clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check high-integrity coverage bench ct-check opt-check hardening-check examples clean
 
 all: build test prove
 
@@ -117,6 +117,32 @@ ct-arm:
 	  (cd tests/ct_arm && $(ALR) exec -- python3 ../../tools/ct_trace.py --compare bin/ct_compare \
 	     bin/arm-eabi/$$a-none-high_integrity-release-noscrub/ct_arm_main); \
 	done
+
+# The release artefacts for the current commit, as the release workflow
+# builds them for a tag: archive, SBOM (BSI TR-03183-2, CycloneDX 1.6),
+# checksums; the SBOM is checked, and two damaged copies must be rejected
+# (the checks can fail). Needs Python with cyclonedx-python-lib[json-validation].
+DIST    := dist
+VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' alire.toml)
+SBOM_URL = https://github.com/cforler/ada-crypto-library-2/releases/download/v$(VERSION)/adacrypt-$(VERSION).cdx.json
+release-check:
+	rm -rf $(DIST)
+	tools/release_archive.sh HEAD $(VERSION) $(DIST)
+	python3 tools/sbom.py $(DIST)/adacrypt-$(VERSION).tar.gz $(VERSION) $$(git rev-parse HEAD) \
+	  $(SBOM_URL) > $(DIST)/adacrypt-$(VERSION).cdx.json
+	python3 tools/check_sbom.py $(DIST)/adacrypt-$(VERSION).cdx.json $(DIST)/adacrypt-$(VERSION).tar.gz
+	python3 -c 'import json,sys; b=json.load(open(sys.argv[1])); r=b["metadata"]["component"]["externalReferences"][0]; r["hashes"][0]["content"]="0"*128; json.dump(b,open(sys.argv[2],"w"))' \
+	  $(DIST)/adacrypt-$(VERSION).cdx.json $(DIST)/damaged.json
+	! python3 tools/check_sbom.py $(DIST)/damaged.json $(DIST)/adacrypt-$(VERSION).tar.gz 2>/dev/null
+	python3 -c 'import json,sys; b=json.load(open(sys.argv[1])); c=b["metadata"]["component"]; c["properties"]=[p for p in c["properties"] if p["name"]!="bsi:component:executable"]; json.dump(b,open(sys.argv[2],"w"))' \
+	  $(DIST)/adacrypt-$(VERSION).cdx.json $(DIST)/damaged.json
+	! python3 tools/check_sbom.py $(DIST)/damaged.json $(DIST)/adacrypt-$(VERSION).tar.gz 2>/dev/null
+	rm $(DIST)/damaged.json
+	cd $(DIST) && sha256sum adacrypt-$(VERSION).* > SHA256SUMS && sha512sum adacrypt-$(VERSION).* > SHA512SUMS
+	tar xzf $(DIST)/adacrypt-$(VERSION).tar.gz -C $(DIST)
+	git archive --format=tar --prefix=ref/ HEAD -- src | tar x -C $(DIST)
+	diff -r $(DIST)/ref/src $(DIST)/adacrypt-$(VERSION)/src
+	rm -rf $(DIST)/ref $(DIST)/adacrypt-$(VERSION)
 
 # The programs in examples/, built and run in examples/run/; each checks
 # its own results and fails otherwise.

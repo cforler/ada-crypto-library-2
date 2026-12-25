@@ -47,6 +47,29 @@ with SPARK and what has not. In particular:
   copies. The fallback for kernels before Linux 4.14 (comparing process
   IDs) misses a grandchild that gets the process ID of its grandparent.
 
+## Supported versions
+
+Only the **newest release** receives security updates. A vulnerability is
+fixed in a new release as soon as possible.
+
+Older releases and minor versions receive no updates; users of an
+affected version update to the newest release. Within a major version
+the interface stays compatible, so that updating is a small step. Fixes
+for older versions may be provided at the maintainer's discretion,
+without any commitment.
+
+Published releases are never deleted, and their files (archive, SBOM,
+checksums, provenance) are never replaced; see docs/releases.md for how
+to check them.
+
+**Planned, not yet in force:** every fixed vulnerability will be published
+as a GitHub security advisory of this repository, with the affected and
+the fixed versions. This section will say from which release on this
+applies; until then, fixes are named in the release notes.
+
+Companies that seek a cooperation, please contact the maintainer,
+Christian Forler (GitHub account `cforler`).
+
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately through GitHub:
