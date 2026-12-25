@@ -10,3 +10,5 @@ config/
 examples/run/
 *.srctrace
 dist/
+fuzz/build/
+fuzz/findings/

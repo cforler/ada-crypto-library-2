@@ -452,10 +452,11 @@ make ct-arm           # the same for ARM Cortex-M, in QEMU (needs qemu-system-ar
 make opt-check        # tests and ct-check at -O0, -O1, -O3 and with -flto
 make hardening-check  # control-flow integrity and stack canaries in the library
 make fault-check      # simulated fault injection at every injection point
+make fuzz             # coverage-guided fuzzing with AFL++ (docs/fuzzing.md)
 make examples         # build and run the programs in examples/
 ```
 
-Every target takes `ARCH=portable|32|64|aesni` for another variant (default
+Every target except `fuzz` takes `ARCH=portable|32|64|aesni` for another variant (default
 `portable`), e.g. `make ARCH=64 bench`, `STRUB=all` for stack
 scrubbing by the compiler and `FAULT=detect` for fault detection (see
 below).
