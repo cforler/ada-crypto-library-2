@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+# Ada Crypto Library 2.0
+# SPDX-License-Identifier: Apache-2.0
+"""Seed corpora for the fuzz targets (fuzz/src), from the test vectors.
+
+Every seed follows the input layout described at the top of its target.
+Valid and invalid vectors both go in: valid ones reach the paths after a
+successful check (re-encryption, tag comparison), invalid ones the paths
+of rejection. The seeds of fuzz_gcm_file are written by the target
+itself (fuzz_gcm_file --seeds DIR).
+
+Usage: tools/fuzz_seeds.py VECTORS_DIR OUT_DIR
+  writes OUT_DIR/<target>/seed-N for fuzz_aead, fuzz_cmac,
+  fuzz_persistent and fuzz_canary.
+"""
+
+import os
+import sys
+
+
+def rows(path):
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                yield line.split()
+
+
+def hexa(field):
+    return b"" if field in ("-", "none") else bytes.fromhex(field)
+
+
+def aead_seed(alg, key_sel, nonce, aad, ct, tag, key):
+    if len(aad) > 255 or len(nonce) > 255:
+        return None
+    header = bytes([alg, key_sel, len(aad), len(nonce), 0, 0])
+    return header + key.ljust(64, b"\0") + nonce + aad + ct + tag
+
+
+def main():
+    vectors, out = sys.argv[1], sys.argv[2]
+    seeds = {"fuzz_aead": [], "fuzz_cmac": [], "fuzz_persistent": [], "fuzz_canary": []}
+
+    # AES-GCM and AES-GCM-SIV: tcId key iv aad msg ct tag result
+    for name, alg, sizes in (("aes_gcm_wycheproof.txt", 0, {16: 0, 24: 1, 32: 2}),
+                             ("aes_gcm_siv_wycheproof.txt", 1, {16: 0, 32: 1})):
+        for r in rows(os.path.join(vectors, name)):
+            key, iv, aad, ct, tag = (hexa(x) for x in r[1:4] + r[5:7])
+            if len(iv) == 12 and len(key) in sizes and len(tag) == 16:
+                seeds["fuzz_aead"].append(aead_seed(alg, sizes[len(key)], iv, aad, ct, tag, key))
+
+    # AES-SIV, deterministic: tcId key aad msg ct result (ct = tag || ciphertext)
+    siv_sizes = {32: 0, 48: 1, 64: 2}
+    for r in rows(os.path.join(vectors, "aes_siv_wycheproof.txt")):
+        key, aad, out_ct = hexa(r[1]), hexa(r[2]), hexa(r[4])
+        if len(key) in siv_sizes and len(out_ct) >= 16:
+            seeds["fuzz_aead"].append(
+                aead_seed(3, siv_sizes[len(key)], b"", aad, out_ct[16:], out_ct[:16], key))
+
+    # AES-SIV with nonce: key nonce aad msg ct
+    for r in rows(os.path.join(vectors, "aes_siv_ref.txt")):
+        key, nonce, aad, out_ct = hexa(r[0]), hexa(r[1]), hexa(r[2]), hexa(r[4])
+        alg = 3 if r[1] == "none" else 2
+        if len(key) in siv_sizes and len(out_ct) >= 16:
+            seeds["fuzz_aead"].append(
+                aead_seed(alg, siv_sizes[len(key)], nonce, aad, out_ct[16:], out_ct[:16], key))
+
+    # AES-CMAC: tcId key msg tag result
+    cmac_sizes = {16: 0, 24: 1, 32: 2}
+    for r in rows(os.path.join(vectors, "aes_cmac_wycheproof.txt")):
+        key, msg, tag = hexa(r[1]), hexa(r[2]), hexa(r[3])
+        if len(key) in cmac_sizes:
+            seeds["fuzz_cmac"].append(
+                bytes([cmac_sizes[len(key)], (len(tag) - 4) % 13, 3, 0])
+                + key.ljust(32, b"\0") + tag.ljust(16, b"\0") + msg)
+
+    # Persistent counter: a few runs of deliver, restart, failed and torn
+    # writes, from empty storage with New_Key and from damaged slots.
+    for length, ctr, block, new_key, ops in (
+            (12, 8, 10, True, [0x10, 1, 0x20, 2, 3, 1, 0x40, 0x16, 0x10, 1, 0x30]),
+            (12, 0, 1, True, [3, 3, 1, 3, 6, 3, 1, 3]),
+            (4, 1, 100, True, [0xfc, 0xfc, 1, 0xfc, 0xfc]),
+            (16, 16, 300, False, [3, 1, 3])):
+        state = length + 19
+        seeds["fuzz_persistent"].append(
+            bytes([length - 1, ctr, block // 256, block % 256, int(new_key), 1, 1])
+            + bytes(state) + bytes(range(state)) + bytes(range(0x40, 0x40 + length))
+            + bytes(ops))
+
+    seeds["fuzz_canary"] += [b"ABCD", b"zzzz"]
+
+    for target, items in seeds.items():
+        d = os.path.join(out, target)
+        os.makedirs(d, exist_ok=True)
+        unique = list(dict.fromkeys(s for s in items if s is not None))
+        for i, s in enumerate(unique):
+            with open(os.path.join(d, f"seed-{i}"), "wb") as f:
+                f.write(s)
+        print(f"{target}: {len(unique)} seeds")
+
+
+if __name__ == "__main__":
+    main()

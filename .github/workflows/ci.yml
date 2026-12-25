@@ -158,6 +158,31 @@ jobs:
       - name: Examples
         run: make examples
 
+  # Coverage-guided fuzzing (docs/fuzzing.md): the canary first, then one
+  # minute per target. A long run happens weekly (fuzz.yml).
+  fuzz:
+    name: Fuzzing (AFL++)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install GNAT 14 with the GCC plugin headers
+        run: sudo apt-get update && sudo apt-get install -y gnat-14 g++-14 gcc-14-plugin-dev gprbuild
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/build/afl
+          key: afl-${{ runner.os }}-${{ hashFiles('tools/fuzz.sh') }}
+      - name: Fuzz every target for one minute
+        run: FUZZ_TIME=60 make fuzz
+      - name: Keep the findings
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-findings
+          path: fuzz/findings/
+          if-no-files-found: ignore
+
   variant:
     name: Test, ct-check, prove (${{ matrix.arch }})
     needs: changes
@@ -277,13 +302,14 @@ jobs:
 
   native:
     name: Build, test and prove (Linux)
-    needs: [changes, builds, oldest-gnat, variant, optimization, arm64, embedded, ct-arm, release-check, high-integrity, coverage]
+    needs: [changes, builds, fuzz, oldest-gnat, variant, optimization, arm64, embedded, ct-arm, release-check, high-integrity, coverage]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: All jobs passed (or were skipped)
         run: |
           for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
+                        "${{ needs.fuzz.result }}" \
                         "${{ needs.oldest-gnat.result }}" \
                         "${{ needs.variant.result }}" "${{ needs.optimization.result }}" \
                         "${{ needs.arm64.result }}" "${{ needs.embedded.result }}" "${{ needs.ct-arm.result }}" \

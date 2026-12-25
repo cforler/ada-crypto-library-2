@@ -25,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag high-integrity coverage bench ct-check opt-check hardening-check examples clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check opt-check hardening-check examples clean
 
 all: build test prove
 
@@ -182,9 +182,15 @@ examples:
 
 # Throughput of the main operations, release build. Compare runs on the
 # same machine only.
+# Coverage-guided fuzzing with AFL++ (docs/fuzzing.md); FUZZ_TIME seconds
+# per target (default 60). Needs Ubuntu's gnat-14, g++-14,
+# gcc-14-plugin-dev and gprbuild.
+fuzz:
+	tools/fuzz.sh
+
 bench:
 	cd tests && $(ALR) exec -- gprbuild -q -s -P ../bench/adacrypt_bench.gpr $(X) \
 	  -XADACRYPT_BUILD_MODE=release && ../bench/bin/$(ARCH)/bench_main
 
 clean:
-	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj bench/obj bench/bin tests/ct/obj tests/ct/bin examples/obj examples/bin examples/run
+	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj bench/obj bench/bin tests/ct/obj tests/ct/bin examples/obj examples/bin examples/run fuzz/build

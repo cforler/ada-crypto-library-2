@@ -147,6 +147,7 @@ A check that cannot fail proves nothing.
 | T3 | New tests are shown to fail on a deliberately broken implementation (mutation) before they are trusted. | review |
 | T4 | No uncovered statement, decision or MC/DC condition outside justified exemptions. | auto: `make coverage` |
 | T5 | Every check in CI blocks a merge when it fails: the job the branch ruleset requires collects the result of every other job, and CI itself fails if a job is missing from it. | auto: CI step "Every job is collected by the required job" |
+| T6 | Code that takes input from outside (ciphertexts, tags, file formats, stored state) has a fuzz target with checks beyond "does not crash" (round trips, agreement of interfaces, rejection of every flipped bit), seeded from the test vectors; the fuzzer has a canary it must find first. | auto: CI job "Fuzzing (AFL++)", one minute per target per change, 30 minutes weekly |
 
 ## Findings
 
@@ -198,3 +199,4 @@ item above if none fits.
 | B10 | There was no release at all, so users could not check what they use: no tag, no checksums, no SBOM, no provenance, and no statement which versions receive security updates (Grundschutz++ "Entwicklung": SBOM, period for updates, integrity check, documented approval). Now a release workflow, docs/releases.md and a support policy. | review against Grundschutz++ | #64 |
 | B10 | The first release tag was typed by hand and pushed before the version in `alire.toml` was set; the workflow refused it (nothing published). Now `make release-tag` derives the tag from `alire.toml` and makes the workflow's checks before tagging (docs/lessons-learned.md L-1). | release workflow | #66 |
 | B5 | `gnat = ">=14"` was stated but never tested: GNAT 14 (14.1 and 14.2) crashed compiling the library in dev builds (postcondition of `Fault.Inject` with `-gnata -gnatVa`), and the tests did not build (new warnings). Found while building the fuzz targets with Ubuntu's GNAT 14. Now worked around, and CI tests with GNAT 14.1 (docs/lessons-learned.md L-3). | fuzzing setup | #68 |
+| T2 | The first fuzz targets could never report a crash: the GNAT runtime catches `SIGABRT` and ends the program with exit status 1, which AFL++ does not count. `Fuzz_Support.Crash` now restores the default action first. | the fuzzing canary | before merge (#70) |
