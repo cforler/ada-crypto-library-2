@@ -44,7 +44,8 @@ the result under the project's licence.
 - `make all` passes: build, tests and `gnatprove` without unproved checks.
 - `make embedded` passes: the library still builds for a light runtime.
 - New primitives come with test vectors from their standard (NIST, RFC,
-  Project Wycheproof) and a note on what is proved.
+  Project Wycheproof), a note on what is proved, and their row in the
+  comparison with BSI TR-02102-1 (docs/tr-02102-1.md).
 - Every major change (a new or changed interface, a new primitive or
   variant, a fixed bug) adds or updates tests in the automated suite
   (`tests/`): a fixed bug gets a test that fails without the fix, and
