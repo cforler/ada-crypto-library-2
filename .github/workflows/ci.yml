@@ -74,6 +74,16 @@ jobs:
           tools/openssf_answers.py check
           tools/test_openssf_answers.sh
 
+      # The OSCAL component definition for Grundschutz++ is valid, names
+      # requirements of the catalogue at its fixed commit, and states the
+      # current version (docs/oscal.md); the check is shown to refuse errors.
+      - name: OSCAL component definition checked
+        run: |
+          python3 -m pip install --break-system-packages --quiet "jsonschema==4.26.0"
+          curl -sSfL -o /tmp/catalog.json "$(python3 -c 'import json; d = json.load(open("docs/oscal/acl2-component-definition.json"))["component-definition"]; print([r for r in d["back-matter"]["resources"] if r["title"] == "Anwenderkatalog Grundschutz++"][0]["rlinks"][0]["href"])')"
+          tools/check_oscal.py --catalog /tmp/catalog.json
+          tools/test_check_oscal.sh /tmp/catalog.json
+
       # The required job must wait for every other job; a job missing
       # from its "needs" could fail without blocking a merge. (Coverage
       # variants are collected by the job coverage.)

@@ -80,6 +80,8 @@ the result under the project's licence.
   link documents and headings as evidence; a change that moves or renames
   them, or changes a practice they describe, updates the answers and runs
   `tools/openssf_answers.py render` (CI checks it, docs/openssf.md).
+- A change that alters a practice the OSCAL component definition
+  describes (docs/oscal.md) updates it in the same pull request.
 - A change that users notice (new or changed interface, fixed bug,
   security fix, changed requirement) adds a line under "Unreleased" in
   CHANGELOG.md.

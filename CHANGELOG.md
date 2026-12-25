@@ -9,6 +9,14 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ## [Unreleased]
 
+### Added
+
+- Comparison with BSI TR-02102-1, version 2026-01, with the deviations
+  (docs/tr-02102-1.md, #79).
+- OSCAL component definition for Grundschutz++: what ACL 2.0 contributes
+  to 35 requirements, and what remains the application's part
+  (docs/oscal.md).
+
 ## [2.0.0-alpha.2] - 2026-12-25
 
 Second pre-release: no change of the interface; what changed is around

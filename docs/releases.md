@@ -163,7 +163,9 @@ Releases are made from `main` only, from reviewed and tested commits.
    merge it after CI has passed. In the same pull request, rename the
    section "Unreleased" of CHANGELOG.md to `## [X.Y.Z] - date` (with a new,
    empty "Unreleased" above it): the release workflow puts that section
-   into the release notes and refuses a release without one. Only the library crate gets the release
+   into the release notes and refuses a release without one. Set the same
+   version in `docs/oscal/acl2-component-definition.json` (metadata and
+   component); CI checks that it matches. Only the library crate gets the release
    version; the test crates (`tests/`, `embedded_check/`, `tests/ct_arm/`)
    are not released.
 2. On the merged commit of `main`, create the **signed, annotated tag**
