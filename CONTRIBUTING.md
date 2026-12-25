@@ -127,8 +127,19 @@ Names:
 
 ## Releases
 
-Releases are made by the maintainer from signed tags on `main`; the
-process and how users check a release are in [docs/releases.md](docs/releases.md).
+Releases are made by the maintainer from signed tags on `main`, created
+with `make release-tag`; the process and how users check a release are in
+[docs/releases.md](docs/releases.md).
 Changes to what a release contains (the paths in
 `tools/release_archive.sh`) must keep the archive free of executable files
 (`make release-check` fails otherwise).
+
+## Learning from mistakes
+
+When something goes wrong in our processes (a release, a review, CI, the
+way we work), we do not only fix the instance: we change the process so
+that the same kind of mistake cannot happen again, preferably by a check
+that refuses it, and record it in
+[docs/lessons-learned.md](docs/lessons-learned.md). Security findings in
+the code go to the findings table of
+[docs/security-checklist.md](docs/security-checklist.md) instead.

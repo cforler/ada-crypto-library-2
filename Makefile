@@ -25,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check high-integrity coverage bench ct-check opt-check hardening-check examples clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag high-integrity coverage bench ct-check opt-check hardening-check examples clean
 
 all: build test prove
 
@@ -143,6 +143,13 @@ release-check:
 	git archive --format=tar --prefix=ref/ HEAD -- src | tar x -C $(DIST)
 	diff -r $(DIST)/ref/src $(DIST)/adacrypt-$(VERSION)/src
 	rm -rf $(DIST)/ref $(DIST)/adacrypt-$(VERSION)
+	tools/test_release_tag.sh
+
+# Creates the signed release tag v<version in alire.toml> on main after
+# the checks the release workflow makes (tools/release_tag.sh); the
+# maintainer pushes it. Never type the tag by hand (docs/lessons-learned.md).
+release-tag:
+	tools/release_tag.sh
 
 # The programs in examples/, built and run in examples/run/; each checks
 # its own results and fails otherwise.
