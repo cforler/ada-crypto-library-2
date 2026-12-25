@@ -41,3 +41,26 @@ in the release workflow, after the tag was public.
 `make release-check`, run in CI) checks that the script refuses a `-dev`
 version and a version that is not Semantic Versioning, and creates no tag
 then.
+
+## L-2: The instructions for checking a release could not be followed as written (2026-12-25)
+
+**What happened.** Following docs/releases.md to check the first release,
+`gh attestation verify` was run without the file at hand: the
+instructions did not say how to download the release files. The tag
+check would also have failed: for SSH-signed tags `git tag -v` needs a
+list of allowed signers, and `https://github.com/cforler.keys` does not
+list SSH signing keys.
+
+**Why the process allowed it.** The instructions were written, but
+nobody had followed them step by step from an empty directory before
+the release.
+
+**What changed** (#67): docs/releases.md starts with downloading
+(`gh release download`), checks the provenance with the expected
+workflow and tag, explains what the attestation shows, and gives the
+allowed-signers command with the SSH signing keys from the GitHub API.
+The release checklist already asks to check one download as described;
+that step is what found this. `acl-check.sh` now makes all checks in one
+go, and CI runs it against the published release
+(`tools/test_acl_check.sh`), so instructions and reality cannot drift
+apart again unnoticed.

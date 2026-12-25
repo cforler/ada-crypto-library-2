@@ -22,7 +22,40 @@ Published releases are never deleted, and their files are never replaced.
 
 ## Checking a download
 
-1. **Checksums** (in the directory with the downloaded files):
+**In one go:** in a clone of the repository,
+
+```sh
+./acl-check.sh 2.0.0-alpha.1      # or without a version: the newest release
+```
+
+downloads the release into a temporary directory (`-k DIR` keeps it) and
+makes all the checks below: checksums, SBOM, provenance of archive and
+SBOM, the signed tag and that it is on `main`, that tag, SBOM and
+provenance name the same commit, and the reproduction of the archive. It
+needs `curl`, `python3`, `git`, `ssh-keygen` (or `gpg` for a GPG-signed
+tag) and the [GitHub CLI](https://cli.github.com) `gh`. **No GitHub
+account is needed:** the files come from the release page, the
+attestations and the maintainer's keys from GitHub's public API, and `gh`
+verifies the attestations without logging in. It prints OK, FAIL or SKIP
+(a tool is missing) per check; exit status 0 means every check passed.
+CI shows that it can fail (`tools/test_acl_check.sh`: a damaged archive
+must be rejected).
+
+The script comes from the repository it checks; take it from a clone
+whose tag you checked, or read it (it is short). The steps below do the
+same by hand.
+
+1. **Download** the files of the release into an empty directory, from
+   the release page in the browser or with the GitHub CLI:
+
+   ```sh
+   mkdir adacrypt-X.Y.Z && cd adacrypt-X.Y.Z
+   gh release download vX.Y.Z --repo cforler/ada-crypto-library-2
+   ```
+
+   The following commands run in that directory.
+
+2. **Checksums**:
 
    ```sh
    sha512sum -c SHA512SUMS
@@ -32,18 +65,31 @@ Published releases are never deleted, and their files are never replaced.
    show who made them: someone who can replace the archive can replace
    the checksums too.
 
-2. **Provenance** (needs the GitHub CLI):
+3. **Provenance** (needs the GitHub CLI):
 
    ```sh
-   gh attestation verify adacrypt-X.Y.Z.tar.gz --repo cforler/ada-crypto-library-2
-   gh attestation verify adacrypt-X.Y.Z.cdx.json --repo cforler/ada-crypto-library-2
+   gh attestation verify adacrypt-X.Y.Z.tar.gz --repo cforler/ada-crypto-library-2 \
+     --signer-workflow cforler/ada-crypto-library-2/.github/workflows/release.yml \
+     --source-ref refs/tags/vX.Y.Z
+   gh attestation verify adacrypt-X.Y.Z.cdx.json --repo cforler/ada-crypto-library-2 \
+     --signer-workflow cforler/ada-crypto-library-2/.github/workflows/release.yml \
+     --source-ref refs/tags/vX.Y.Z
    ```
 
    This shows that the file was built by the workflow
-   `.github/workflows/release.yml` of this repository, from the commit
-   the tag names. It fails for a file built anywhere else.
+   `.github/workflows/release.yml` of this repository, for the tag
+   `vX.Y.Z`. It fails for a file built anywhere else or changed
+   afterwards. How it works: the workflow signs a statement "the file with
+   this SHA-256 hash was built by this workflow from this commit" (SLSA
+   provenance) with a short-lived Sigstore certificate that GitHub issues
+   for this very workflow run; the signature is recorded in the public
+   Sigstore transparency log. `gh attestation verify` hashes the file,
+   fetches the statements for that hash, and checks certificate,
+   signature, log entry and the workflow identity. It does not show that
+   the code is correct: that is what review, tests and the signed tag are
+   for.
 
-3. **The signed tag** (in a clone of the repository):
+4. **The signed tag** (in a clone of the repository):
 
    ```sh
    git fetch --tags
@@ -51,11 +97,18 @@ Published releases are never deleted, and their files are never replaced.
    ```
 
    This shows that the maintainer signed the release. The maintainer's
-   public keys are those of the GitHub account `cforler`
-   (`https://github.com/cforler.gpg` for GPG, `https://github.com/cforler.keys`
-   for SSH); GitHub marks the tag "Verified".
+   signing keys are those registered in the GitHub account `cforler`
+   (GPG: `https://github.com/cforler.gpg`; SSH signing keys: the API
+   below, not `https://github.com/cforler.keys`, which lists only keys for
+   logging in); GitHub marks the tag "Verified". For a tag signed with
+   SSH, git needs a list of allowed signers first:
 
-4. **Reproduction** (optional): the archive is built reproducibly from
+   ```sh
+   gh api users/cforler/ssh_signing_keys --jq '.[] | "cforler " + .key' > allowed_signers
+   git -c gpg.ssh.allowedSignersFile=allowed_signers tag -v vX.Y.Z
+   ```
+
+5. **Reproduction** (optional): the archive is built reproducibly from
    the tag (`tools/release_archive.sh`). Its contents are exactly the
    files of the tag:
 
@@ -148,8 +201,7 @@ Then record what happened in [lessons-learned.md](lessons-learned.md).
 - [ ] `make release-tag` on `main`, then `git push origin vX.Y.Z`.
 - [ ] Release workflow green; the release shows archive, SBOM,
       `SHA256SUMS`, `SHA512SUMS`.
-- [ ] Download checked once as in "Checking a download" above
-      (`sha512sum -c`, `gh attestation verify`).
+- [ ] Release checked with `./acl-check.sh X.Y.Z`: all checks passed.
 - [ ] Fixed vulnerabilities named in the release notes.
 
 The release itself is the documented approval: the signed tag records

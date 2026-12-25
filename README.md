@@ -422,8 +422,9 @@ there is no fork and no check.
 ## Building
 
 Releases (source archive, SBOM after BSI TR-03183-2, checksums, build
-provenance) are on the GitHub release page; [Releases](docs/releases.md) explains
-how to check them. Only the newest release receives security updates
+provenance) are on the GitHub release page; `./acl-check.sh VERSION`
+checks a release in one go (no GitHub account needed), and
+[Releases](docs/releases.md) explains the checks. Only the newest release receives security updates
 (SECURITY.md).
 
 Requires [Alire](https://alire.ada.dev) and GNAT 14 or later (the
