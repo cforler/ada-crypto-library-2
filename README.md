@@ -1,6 +1,7 @@
 # Ada Crypto Library 2.0
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cforler/ada-crypto-library-2/badge)](https://scorecard.dev/viewer/?uri=github.com/cforler/ada-crypto-library-2)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18698/badge)](https://www.bestpractices.dev/projects/18698)
 [![OpenSSF Baseline](https://www.bestpractices.dev/projects/18698/baseline)](https://www.bestpractices.dev/projects/18698)
 
 Standardised cryptography in pure Ada/SPARK: constant-time, free of C
