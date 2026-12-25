@@ -1,5 +1,7 @@
 # Ada Crypto Library 2.0
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cforler/ada-crypto-library-2/badge)](https://scorecard.dev/viewer/?uri=github.com/cforler/ada-crypto-library-2)
+
 Standardised cryptography in pure Ada/SPARK: constant-time, free of C
 dependencies, and usable on full as well as light/embedded runtimes.
 
@@ -424,7 +426,8 @@ there is no fork and no check.
 Releases (source archive, SBOM after BSI TR-03183-2, checksums, build
 provenance) are on the GitHub release page; `./acl-check.sh VERSION`
 checks a release in one go (no GitHub account needed), and
-[Releases](docs/releases.md) explains the checks. Only the newest release receives security updates
+[Releases](docs/releases.md) explains the checks. The security practices
+of the project are rated by OpenSSF Scorecard ([OpenSSF](docs/openssf.md)). Only the newest release receives security updates
 (SECURITY.md).
 
 Requires [Alire](https://alire.ada.dev) and GNAT 14 or later (the

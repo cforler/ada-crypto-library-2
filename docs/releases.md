@@ -5,13 +5,15 @@ and how to check that what you downloaded is what was released.
 
 ## What a release contains
 
-Every release `vX.Y.Z` on the GitHub release page has four files:
+Every release `vX.Y.Z` on the GitHub release page has these files (the
+provenance bundle from the release after 2.0.0-alpha.1 on):
 
 | File | What it is |
 |---|---|
 | `adacrypt-X.Y.Z.tar.gz` | The library as source code: `src/`, the project files (`adacrypt.gpr`, `restrictions.adc`, `high_integrity.adc`), `alire.toml`, licence, notice and documentation. No tests, tools or CI files; no executable file. |
 | `adacrypt-X.Y.Z.cdx.json` | The SBOM (software bill of materials) of the archive, after [BSI TR-03183-2](https://www.bsi.bund.de/dok/TR-03183-en) v2.1.0 in CycloneDX 1.6 (see below). |
 | `SHA256SUMS`, `SHA512SUMS` | Checksums of the archive and the SBOM. |
+| `adacrypt-X.Y.Z.intoto.jsonl` | The signed build provenance of archive and SBOM (below) as a file: a Sigstore bundle, for checking without GitHub's API (`gh attestation verify FILE --bundle adacrypt-X.Y.Z.intoto.jsonl ...`). |
 
 Besides, GitHub stores a signed **build provenance attestation** for the
 archive and the SBOM: it records that they were built by the release

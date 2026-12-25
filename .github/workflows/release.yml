@@ -68,11 +68,20 @@ jobs:
           sha512sum adacrypt-"$VERSION".* > SHA512SUMS
 
       - name: Attest build provenance
+        id: attest
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/adacrypt-*.tar.gz
             dist/adacrypt-*.cdx.json
+
+      # The signed provenance as a file of the release too: for checking
+      # without GitHub's API (gh attestation verify --bundle), and the
+      # form OpenSSF Scorecard recognizes as a signed release.
+      - name: Provenance bundle as a release file
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" "dist/adacrypt-$VERSION.intoto.jsonl"
 
       - name: Publish the release
         env:
@@ -85,6 +94,10 @@ jobs:
             echo "Release $VERSION of the Ada Crypto Library 2.0."
             echo
             echo "Verify before use (docs/releases.md):"
+            echo
+            echo "    ./acl-check.sh $VERSION        # in a clone: every check at once"
+            echo
+            echo "or by hand:"
             echo
             echo '    sha512sum -c SHA512SUMS'
             echo "    gh attestation verify adacrypt-$VERSION.tar.gz --repo $GITHUB_REPOSITORY"

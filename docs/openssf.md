@@ -1,0 +1,152 @@
+# OpenSSF: Scorecard and Best Practices badge
+
+Two public assessments of the Open Source Security Foundation make the
+security practices of a project visible to its users:
+
+- **[OpenSSF Scorecard](https://scorecard.dev)** checks the repository
+  automatically. `.github/workflows/scorecard.yml` runs it weekly, on
+  every push to `main` and when the branch rules change; the results are
+  published (badge in the README) and appear under Security > Code
+  scanning.
+- **[OpenSSF Best Practices badge](https://www.bestpractices.dev)** is a
+  questionnaire the maintainer fills in once and keeps current; it links
+  every answer to evidence. The answers for the level "passing" are
+  prepared below.
+
+Neither is a certification or an audit. They show that the practices
+around the code are in place; they say nothing about whether the
+cryptography is right (that is what test vectors, proofs and reviews are
+for, see [security-checklist.md](security-checklist.md)).
+
+## Scorecard: what to expect
+
+| Check | Expected | Why |
+|---|---|---|
+| Binary-Artifacts | 10 | no binaries in the repository |
+| Branch-Protection | high | ruleset on `main`: pull requests, required CI job, linear history, no force pushes; the score depends on the ruleset settings (review count) |
+| CI-Tests | 10 | every pull request runs CI |
+| CII-Best-Practices | 0 until the badge exists | see below |
+| Code-Review | low | one maintainer: changes come as pull requests, but nobody else approves them |
+| Contributors | low | one maintainer |
+| Dangerous-Workflow | 10 | no `pull_request_target`, no untrusted input in `run:` |
+| Dependency-Update-Tool | 10 | Dependabot for GitHub Actions |
+| Fuzzing | 0 | AFL++ with the GCC plugin (being added) is not among the setups Scorecard detects (OSS-Fuzz, ClusterFuzzLite, the native fuzzing of some languages) |
+| License | 10 | Apache 2.0 in `LICENSE` |
+| Maintained | 10 | regular commits |
+| Packaging | ? | releases are published by a workflow; Scorecard looks for package registries |
+| Pinned-Dependencies | 10 | every action pinned to a commit hash (checked in CI), tool versions fixed |
+| SAST | low | CodeQL and the like do not analyse Ada; GNATprove and the compiler's checks run on every change, but Scorecard does not recognize them |
+| Security-Policy | 10 | `SECURITY.md` with private reporting |
+| Signed-Releases | 10 from the next release | the release has its signed provenance as a file (`adacrypt-X.Y.Z.intoto.jsonl`) from the release after 2.0.0-alpha.1 on |
+| Token-Permissions | 10 | `contents: read` by default; write permissions only in the jobs that need them |
+| Vulnerabilities | 10 | no known vulnerabilities (OSV) |
+
+A low score in Code-Review and Contributors follows from a project with
+one maintainer; it changes only with more people. SAST and Fuzzing are
+covered by tools Scorecard does not know; this page and the linked
+documents are the evidence.
+
+## Best Practices badge, level "passing": prepared answers
+
+To apply: sign in at <https://www.bestpractices.dev> with the GitHub
+account, "Add project", URL `https://github.com/cforler/ada-crypto-library-2`,
+then answer as below (each answer with the given evidence as URL). After
+that, the README gets the badge, and Scorecard's check
+CII-Best-Practices rises.
+
+### Basics
+
+| Criterion | Answer | Evidence |
+|---|---|---|
+| description_good (MUST) | Met | README, first paragraph |
+| interact (MUST) | Met | README; issues and pull requests on GitHub; CONTRIBUTING.md |
+| contribution (MUST) | Met | CONTRIBUTING.md |
+| contribution_requirements (SHOULD) | Met | CONTRIBUTING.md (style, tests, checklist, English) |
+| floss_license (MUST) | Met | Apache-2.0 |
+| floss_license_osi (SUGGESTED) | Met | Apache-2.0 is OSI-approved |
+| license_location (MUST) | Met | `LICENSE` in the root |
+| documentation_basics (MUST) | Met | README, docs/getting-started.md |
+| documentation_interface (MUST) | Met | the package specifications (`src/*.ads`), docs/ |
+| sites_https (MUST) | Met | GitHub only |
+| discussion (MUST) | Met | GitHub issues and pull requests |
+| english (SHOULD) | Met | all documentation is in English |
+| maintained (MUST) | Met | commit history |
+
+### Change control
+
+| Criterion | Answer | Evidence |
+|---|---|---|
+| repo_public (MUST) | Met | GitHub |
+| repo_track (MUST) | Met | git |
+| repo_interim (MUST) | Met | every change is a commit on `main` via pull request, between releases too |
+| repo_distributed (SUGGESTED) | Met | git |
+| version_unique (MUST) | Met | `alire.toml`, tags `vX.Y.Z` |
+| version_semver (SUGGESTED) | Met | Semantic Versioning (docs/releases.md; `make release-tag` refuses others) |
+| version_tags (SUGGESTED) | Met | signed tags `vX.Y.Z` |
+| release_notes (MUST) | Met | GitHub release notes (written by the release workflow) |
+| release_notes_vulns (MUST) | Met | docs/releases.md, step 4: fixed vulnerabilities are named in the release notes (SECURITY.md) |
+
+### Reporting
+
+| Criterion | Answer | Evidence |
+|---|---|---|
+| report_process (MUST) | Met | GitHub issues of the repository |
+| report_tracker (SHOULD) | Met | GitHub issues |
+| report_responses (MUST) | Met | to be kept: acknowledge most bug reports of the last 2 to 12 months |
+| enhancement_responses (SHOULD) | Met | as above |
+| report_archive (MUST) | Met | GitHub issues are public and kept |
+| vulnerability_report_process (MUST) | Met | SECURITY.md |
+| vulnerability_report_private (MUST) | Met | private vulnerability reporting on GitHub (SECURITY.md) |
+| vulnerability_report_response (MUST) | Met | no reports so far; the criterion asks for a first response within 14 days to every report of the last 6 months (SECURITY.md promises best effort only, which is fine as long as that is kept) |
+
+### Quality
+
+| Criterion | Answer | Evidence |
+|---|---|---|
+| build (MUST) | Met | Alire, gprbuild, `make build` |
+| build_common_tools (SUGGESTED) | Met | Alire, gprbuild, make |
+| build_floss_tools (SHOULD) | Met | GNAT (GPL with runtime exception), gprbuild, Alire |
+| test (MUST) | Met | `make test`; tests/ |
+| test_invocation (SHOULD) | Met | `make test` |
+| test_most (SUGGESTED) | Met | `make coverage`: statement, decision and MC/DC coverage, no uncovered code outside justified exemptions |
+| test_continuous_integration (SUGGESTED) | Met | `.github/workflows/ci.yml` on every pull request |
+| test_policy (MUST) | Met | CONTRIBUTING.md; checklist T1, T3 |
+| tests_are_added (MUST) | Met | every primitive came with test vectors (pull request history) |
+| tests_documented_added (SUGGESTED) | Met | CONTRIBUTING.md (test vectors for new primitives), pull request template |
+| warnings (MUST) | Met | `-gnatwa` and style checks |
+| warnings_fixed (MUST) | Met | warnings are errors in dev builds and CI (`-gnatwe`) |
+| warnings_strict (SUGGESTED) | Met | all warnings, validity checks (`-gnatVa`), GNAT style checks |
+
+### Security
+
+| Criterion | Answer | Evidence |
+|---|---|---|
+| know_secure_design (MUST) | Met | the maintainer is a professor of IT security; docs/security-checklist.md |
+| know_common_errors (MUST) | Met | docs/security-checklist.md (constant time, zeroization, misuse, nonces, faults) |
+| crypto_published (MUST) | Met | only published standards: FIPS 197, SP 800-38B/D, SP 800-108, SP 800-90A, RFC 5297, RFC 8452 |
+| crypto_call (SHOULD) | N/A | the project is a cryptographic library; it does not re-implement another library's functions |
+| crypto_floss (MUST) | Met | every algorithm is implemented in the library itself, Apache-2.0 |
+| crypto_keylength (MUST) | Met | AES with 128, 192, 256-bit keys; no shorter keys possible |
+| crypto_working (MUST) | Met | no broken algorithms (no MD5, SHA-1, DES, RC4, ECB for messages) |
+| crypto_weaknesses (SHOULD) | Met | no algorithm with known serious weaknesses; GCM's nonce limits documented and enforced |
+| crypto_pfs (SHOULD) | N/A | no key agreement protocol |
+| crypto_password_storage (MUST) | N/A | stores no passwords |
+| crypto_random (MUST) | Met | `Random.Entropy` (getrandom, SP 800-90B health tests), CTR_DRBG (SP 800-90A) |
+| delivery_mitm (MUST) | Met | GitHub over HTTPS; signed tags, checksums, provenance (docs/releases.md) |
+| delivery_unsigned (MUST) | Met | checksums are fetched over HTTPS and accompanied by signed provenance; `acl-check.sh` checks all |
+| vulnerabilities_fixed_60_days (MUST) | Met | no known vulnerabilities; SECURITY.md: the newest release is fixed as soon as possible |
+| vulnerabilities_critical_fixed (SHOULD) | Met | as above |
+| no_leaked_credentials (MUST) | Met | no credentials in the repository; releases are signed by keyless Sigstore and the maintainer's key, kept outside |
+
+### Analysis
+
+| Criterion | Answer | Evidence |
+|---|---|---|
+| static_analysis (MUST) | Met | GNATprove (SPARK): absence of runtime errors and functional contracts, every change, every variant (`make prove`) |
+| static_analysis_common_vulnerabilities (SUGGESTED) | Met | SPARK proves absence of buffer overflows, integer overflows, uninitialized reads; `make stack-check` bounds the stack |
+| static_analysis_fixed (MUST) | Met | proof failures block a merge (required CI job) |
+| static_analysis_often (SUGGESTED) | Met | every pull request |
+| dynamic_analysis (SUGGESTED) | Met | Valgrind constant-time check (`make ct-check`), fault-injection campaign |
+| dynamic_analysis_unsafe (SUGGESTED) | Met | Ada runtime checks (index, range, overflow) on in tests; Valgrind |
+| dynamic_analysis_enable_assertions (SUGGESTED) | Met | dev builds with `-gnata` (contracts and assertions) in tests |
+| dynamic_analysis_fixed (MUST) | Met | test and check failures block a merge; none open |
