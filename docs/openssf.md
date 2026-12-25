@@ -10,9 +10,9 @@ security practices of a project visible to its users:
   scanning.
 - **[OpenSSF Best Practices badge](https://www.bestpractices.dev)** is a
   questionnaire the maintainer fills in once and keeps current; it links
-  every answer to evidence. ACL 2.0 holds the OSPS Baseline level 1
+  every answer to evidence. ACL 2.0 holds the OSPS Baseline level 2
   ([project 18698](https://www.bestpractices.dev/projects/18698)); the
-  answers for that and for the level "passing" are below.
+  answers for it and for the level "passing" are below.
 
 Neither is a certification or an audit. They show that the practices
 around the code are in place; they say nothing about whether the
@@ -156,7 +156,7 @@ CII-Best-Practices rises.
 
 The Best Practices site also assesses the
 [OSPS Baseline](https://baseline.openssf.org). ACL 2.0 holds level 1
-since 2026-12-25 ([project 18698](https://www.bestpractices.dev/projects/18698),
+and level 2 since 2026-12-25 ([project 18698](https://www.bestpractices.dev/projects/18698),
 badge in the README). The answers the site did not fill in by itself, to
 be kept true:
 
@@ -175,6 +175,8 @@ be kept true:
 | OSPS-VM-02.01 | Met | SECURITY.md: private reporting through GitHub, the maintainer named |
 
 ## OSPS Baseline, level 2 (baseline-2)
+
+Achieved on 2026-12-25. The answers, to be kept true:
 
 | Criterion | Answer | Justification |
 |---|---|---|
