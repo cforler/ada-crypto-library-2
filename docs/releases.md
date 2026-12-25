@@ -160,7 +160,10 @@ Releases are made from `main` only, from reviewed and tested commits.
 
 1. Set the version in `alire.toml` (Semantic Versioning: `X.Y.Z`, or
    `X.Y.Z-alpha.N` and the like for pre-releases) in a pull request, and
-   merge it after CI has passed. Only the library crate gets the release
+   merge it after CI has passed. In the same pull request, rename the
+   section "Unreleased" of CHANGELOG.md to `## [X.Y.Z] - date` (with a new,
+   empty "Unreleased" above it): the release workflow puts that section
+   into the release notes and refuses a release without one. Only the library crate gets the release
    version; the test crates (`tests/`, `embedded_check/`, `tests/ct_arm/`)
    are not released.
 2. On the merged commit of `main`, create the **signed, annotated tag**
@@ -176,7 +179,8 @@ Releases are made from `main` only, from reviewed and tested commits.
    (`tools/release_tag.sh`) takes it from `alire.toml`, and first checks
    what the release workflow checks: clean working tree, HEAD equals
    `origin/main`, no `-dev` version, valid Semantic Versioning, no tag of
-   that version yet, `make release-check` passes. The signing key (GPG or
+   that version yet, a section in CHANGELOG.md, `make release-check`
+   passes. The signing key (GPG or
    SSH) must be registered in the GitHub account as a signing key, so that
    GitHub shows the tag as "Verified".
 3. The workflow `.github/workflows/release.yml` then:
@@ -198,7 +202,8 @@ Then record what happened in [lessons-learned.md](lessons-learned.md).
 
 ### Checklist
 
-- [ ] Version PR merged; `alire.toml` on `main` has the release version.
+- [ ] Version PR merged; `alire.toml` on `main` has the release version,
+      CHANGELOG.md its section.
 - [ ] CI on `main` green for that commit.
 - [ ] `make release-tag` on `main`, then `git push origin vX.Y.Z`.
 - [ ] Release workflow green; the release shows archive, SBOM,

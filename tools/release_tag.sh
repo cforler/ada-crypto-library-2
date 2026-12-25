@@ -11,6 +11,7 @@
 #   - the working tree is clean and HEAD is the current origin/main;
 #   - the version is a release version (no "-dev"), valid Semantic
 #     Versioning, and has no tag yet;
+#   - CHANGELOG.md has the section of this version;
 #   - make release-check passes for HEAD;
 #   - a signing key is configured.
 #
@@ -42,6 +43,8 @@ fi
 [ -n "$(git config user.signingkey || true)" ] || [ "$(git config gpg.format || echo openpgp)" = openpgp ] \
   || fail "no signing key configured (git config user.signingkey)"
 
+tools/changelog_section.sh "$version" >/dev/null \
+  || fail "CHANGELOG.md needs the section of $version (docs/releases.md, step 1)"
 make release-check >/dev/null || fail "make release-check failed; run it to see why"
 
 git tag -s "$tag" -m "Release $version"

@@ -98,7 +98,7 @@ CII-Best-Practices rises.
 | report_archive (MUST) | Met | GitHub issues are public and kept |
 | vulnerability_report_process (MUST) | Met | SECURITY.md |
 | vulnerability_report_private (MUST) | Met | private vulnerability reporting on GitHub (SECURITY.md) |
-| vulnerability_report_response (MUST) | Met | no reports so far; the criterion asks for a first response within 14 days to every report of the last 6 months (SECURITY.md promises best effort only, which is fine as long as that is kept) |
+| vulnerability_report_response (MUST) | Met | no reports so far; the criterion asks for a first response within 14 days to every report of the last 6 months. SECURITY.md promises 30 days (OSPS Baseline); for this badge the actual responses must stay within 14 days |
 
 ### Quality
 
@@ -173,3 +173,28 @@ be kept true:
 | OSPS-QA-05.01 | Met | no generated executables in the repository (`.gitignore` for build output; checked: no binary file is tracked) |
 | OSPS-QA-05.02 | Met | no binary files at all; test vectors are hex text |
 | OSPS-VM-02.01 | Met | SECURITY.md: private reporting through GitHub, the maintainer named |
+
+## OSPS Baseline, level 2 (baseline-2)
+
+| Criterion | Answer | Justification |
+|---|---|---|
+| OSPS-AC-04.01 | Met | the repository setting "Workflow permissions" is "Read repository contents and packages permissions", so a job without permissions gets read only; besides, every workflow declares its permissions at the top (`contents: read` or `read-all`), and CI rejects a workflow that does not (step "Every workflow declares its permissions") |
+| OSPS-BR-02.01 | Met | every release has a unique Semantic Versioning identifier: version in `alire.toml`, signed tag `vX.Y.Z`; `make release-tag` refuses an existing tag, and the tag ruleset forbids moving or deleting tags |
+| OSPS-BR-04.01 | Met | CHANGELOG.md with the functional and security changes of each release; the release workflow puts the section of the version into the release notes and refuses a release without one |
+| OSPS-BR-05.01 | Met | dependencies come through standard tooling: Alire for the Ada toolchain, pip with exact versions for the SBOM checker, Ubuntu packages, GitHub Actions pinned to commit hashes (docs/dependencies.md) |
+| OSPS-BR-06.01 | Met | every release asset is accounted for in signed build provenance with its SHA-256 (Sigstore, GitHub artifact attestations; from the next release on also as a file `adacrypt-X.Y.Z.intoto.jsonl`); `SHA256SUMS`/`SHA512SUMS`; the source is a signed tag |
+| OSPS-DO-06.01 | Met | docs/dependencies.md: what the library and its tools depend on, how they are selected, obtained, fixed and updated |
+| OSPS-DO-07.01 | Met | README, "Building": Alire, GNAT 14 or later, `make build`; docs/getting-started.md; docs/build-options.md |
+| OSPS-GV-01.01 | Met | GOVERNANCE.md, "Members with access to sensitive resources" |
+| OSPS-GV-01.02 | Met | GOVERNANCE.md, "Roles and responsibilities" |
+| OSPS-GV-03.02 | Met | CONTRIBUTING.md, "Requirements for a change", design principles and API conventions |
+| OSPS-LE-01.01 | Met | CONTRIBUTING.md requires a DCO sign-off on every commit; CI job "DCO sign-off" rejects pull requests with commits that lack it. The only exception, commits of the AI assistant, is documented: the maintainer takes on the statement by merging (CONTRIBUTING.md) |
+| OSPS-QA-03.01 | Met | the branch ruleset requires the CI job that collects all checks before a change reaches `main`; no bypass |
+| OSPS-QA-06.01 | Met | every pull request runs the test suite (dev and release builds, every variant), proofs, constant-time checks and fuzzing before it can be merged |
+| OSPS-SA-01.01 | Met | docs/design.md: components, actors, actions and main flows |
+| OSPS-SA-02.01 | Met | the public package specifications (`src/*.ads`, listed in the README), platform and build interfaces in docs/design.md, "External interfaces" |
+| OSPS-SA-03.01 | Met | docs/design.md, "Security assessment" (threats, guards, what remains), with docs/security-checklist.md and docs/high-integrity.md |
+| OSPS-VM-01.01 | Met | SECURITY.md, "Coordinated vulnerability disclosure": acknowledgement within 30 days, disclosure at the latest 90 days after a report |
+| OSPS-VM-03.01 | Met | SECURITY.md: GitHub private vulnerability reporting to the maintainer |
+| OSPS-VM-04.01 | Met | SECURITY.md: every fixed vulnerability is published as a GitHub security advisory and named in the release notes and CHANGELOG.md; findings of the project's own checks are public in docs/security-checklist.md |
+
