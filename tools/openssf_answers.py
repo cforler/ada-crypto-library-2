@@ -14,8 +14,12 @@ level is edited and proposes its answers (docs/openssf.md). This script
            checks that docs/openssf.md shows exactly these answers;
   render   writes the answer tables into docs/openssf.md (between the
            markers <!-- answers:LEVEL --> and <!-- /answers:LEVEL -->);
-  url      prints a URL that proposes the answers of one level on
-           bestpractices.dev (--force replaces answers already there).
+  url      prints the URL(s) that propose the answers of one level on
+           bestpractices.dev (--force replaces answers already there);
+           a level whose URL would be too long for browsers and the
+           server is split into several, to be opened and saved in turn;
+  diff     compares the answers on bestpractices.dev with the file (needs
+           network access) and lists what differs.
 
 Change an answer in .bestpractices.json, run "render", commit both; CI
 runs "check".
@@ -24,13 +28,14 @@ The criteria (names, order, sections, where N/A is allowed) are those of
 the badge application, ossf/best-practices-badge, criteria/criteria.yml and
 criteria/baseline_criteria.yml at commit ad73dc7a3472.
 
-Usage: tools/openssf_answers.py check | render | url LEVEL [--force]
+Usage: tools/openssf_answers.py check | render | url LEVEL [--force] | diff
 """
 
 import json
 import os
 import re
 import sys
+import urllib.request
 from urllib.parse import urlencode
 
 PROJECT = 18698
@@ -280,18 +285,48 @@ def rendered(data, doc):
 
 # --- url --------------------------------------------------------------------
 
+# The server refuses longer URLs ("URI Too Long" at about 16 000
+# characters); 8 000 leaves room and suits every browser.
+MAX_URL = 8000
+
+
 def url(data, level, force):
-    q = []
+    """Proposal URLs for a level: as few as fit into MAX_URL each."""
+    base = "https://www.bestpractices.dev/en/projects/%d/%s/edit?" % (PROJECT, level)
+    extra = [("overrides", "*")] if force else []
+    urls, part = [], []
     for name, _ in criteria(level):
-        q.append((name + "_status", data[name + "_status"]))
-        q.append((name + "_justification", data[name + "_justification"]))
-    if force:
-        q.append(("overrides", "*"))
-    return "https://www.bestpractices.dev/en/projects/%d/%s/edit?%s" % (PROJECT, level, urlencode(q))
+        pair = [(name + "_status", data[name + "_status"]),
+                (name + "_justification", data[name + "_justification"])]
+        if part and len(base + urlencode(part + pair + extra)) > MAX_URL:
+            urls.append(base + urlencode(part + extra))
+            part = []
+        part += pair
+    urls.append(base + urlencode(part + extra))
+    return urls
+
+
+def diff(data):
+    """Differences between the answers on bestpractices.dev and the file."""
+    with urllib.request.urlopen("https://www.bestpractices.dev/projects/%d.json" % PROJECT,
+                                timeout=30) as r:
+        site = json.load(r)
+    lines = []
+    for level in LEVELS:
+        for name, _ in criteria(level):
+            key = display(name)    # the site's JSON uses OSPS-AC-01.01
+            st = site.get(key + "_status")
+            just = (site.get(key + "_justification") or "").strip()
+            if st != data[name + "_status"]:
+                lines.append("%s %s: status %s on the site, %s in %s"
+                             % (level, display(name), st, data[name + "_status"], ANSWERS))
+            elif just != data[name + "_justification"]:
+                lines.append("%s %s: justification differs" % (level, display(name)))
+    return lines
 
 
 def main(argv):
-    if not argv or argv[0] not in ("check", "render", "url"):
+    if not argv or argv[0] not in ("check", "render", "url", "diff"):
         print(__doc__.strip().splitlines()[-1], file=sys.stderr)
         return 64
     data = load()
@@ -308,6 +343,10 @@ def main(argv):
             return 1
         print("%s: %d criteria answered, links checked; %s up to date"
               % (ANSWERS, sum(len(criteria(l)) for l in LEVELS), DOC))
+    elif argv[0] == "diff":
+        lines = diff(data)
+        print("\n".join(lines) if lines else "bestpractices.dev shows the answers of " + ANSWERS)
+        return 1 if lines else 0
     elif argv[0] == "render":
         with open(DOC, "w", encoding="utf-8") as f:
             f.write(rendered(data, doc))
@@ -315,7 +354,11 @@ def main(argv):
         if len(argv) < 2 or argv[1] not in LEVELS:
             print("url LEVEL: one of " + ", ".join(LEVELS), file=sys.stderr)
             return 64
-        print(url(data, argv[1], "--force" in argv[2:]))
+        urls = url(data, argv[1], "--force" in argv[2:])
+        for i, u in enumerate(urls, 1):
+            if len(urls) > 1:
+                print("# part %d of %d: open, check, save" % (i, len(urls)))
+            print(u)
     return 0
 
 

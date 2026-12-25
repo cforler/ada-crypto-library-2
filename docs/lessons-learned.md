@@ -98,3 +98,23 @@ runs is a guess.
 change (compiler crash) and passes after it; locally with GNAT 14.1.3:
 1397 tests passed (dev and release), ct-check and fault campaign passed.
 
+
+## L-4: A proposal URL too long for the server (2026-12-25)
+
+**What happened.** `tools/openssf_answers.py url passing` printed one URL
+of about 17 000 characters for the 67 answers of the level "passing";
+bestpractices.dev answered "URI Too Long". The six URLs of one section
+each, made by hand, worked.
+
+**Why the process allowed it.** The URLs for the baseline levels (about
+6 000 characters) had worked, and nobody had tried the longest one before
+handing it over. Nothing in the script knew of a limit.
+
+**What changed** (#76): `url` splits a level into as many URLs as needed,
+none longer than 8 000 characters, numbered as parts to open and save in
+turn (proposals fill only empty fields, so the parts do not interfere).
+`diff` compares the site with the file, so it is seen at once whether
+everything arrived.
+
+**How we know it works.** `url passing` now prints three URLs of at most
+8 000 characters; `diff` listed the remaining differences on the site.
