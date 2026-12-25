@@ -121,7 +121,7 @@ ct-arm:
 # The release artefacts for the current commit, as the release workflow
 # builds them for a tag: archive, SBOM (BSI TR-03183-2, CycloneDX 1.6),
 # checksums; the SBOM is checked, and two damaged copies must be rejected
-# (the checks can fail). Needs Python with cyclonedx-python-lib.
+# (the checks can fail). Needs Python with cyclonedx-python-lib[json-validation].
 DIST    := dist
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' alire.toml)
 SBOM_URL = https://github.com/cforler/ada-crypto-library-2/releases/download/v$(VERSION)/adacrypt-$(VERSION).cdx.json

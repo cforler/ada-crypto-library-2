@@ -278,7 +278,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the SBOM checker
-        run: pip install --break-system-packages cyclonedx-python-lib==11.14.0
+        run: pip install --break-system-packages "cyclonedx-python-lib[json-validation]==11.14.0"
       - name: Archive, SBOM (BSI TR-03183-2) and checksums as for a release
         run: make release-check
 

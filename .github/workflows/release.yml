@@ -52,7 +52,7 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
       - name: Install the SBOM checker
-        run: pip install --break-system-packages cyclonedx-python-lib==11.14.0
+        run: pip install --break-system-packages "cyclonedx-python-lib[json-validation]==11.14.0"
 
       - name: Archive, SBOM, checksums
         env:

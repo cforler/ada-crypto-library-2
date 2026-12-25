@@ -2,7 +2,7 @@
 # Ada Crypto Library 2.0
 # SPDX-License-Identifier: Apache-2.0
 """Checks an SBOM from tools/sbom.py: valid CycloneDX 1.6 (strict JSON
-schema, package cyclonedx-python-lib) and the fields BSI TR-03183-2 v2.1.0
+schema, package cyclonedx-python-lib with the extra json-validation) and the fields BSI TR-03183-2 v2.1.0
 requires (5.2.1, 5.2.2 for the primary component, 3.2.4 for the
 identified ones), and that the hash matches the archive.
 
