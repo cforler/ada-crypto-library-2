@@ -277,10 +277,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0   # acl-check.sh checks that the tag is on main
       - name: Install the SBOM checker
         run: pip install --break-system-packages "cyclonedx-python-lib[json-validation]==11.14.0"
       - name: Archive, SBOM (BSI TR-03183-2) and checksums as for a release
         run: make release-check
+      - name: acl-check.sh passes the published release and rejects a damaged archive
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: tools/test_acl_check.sh 2.0.0-alpha.1
 
   ct-arm:
     name: Constant time on ARM Cortex-M (QEMU)

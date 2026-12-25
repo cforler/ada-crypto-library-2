@@ -60,4 +60,7 @@ the release.
 workflow and tag, explains what the attestation shows, and gives the
 allowed-signers command with the SSH signing keys from the GitHub API.
 The release checklist already asks to check one download as described;
-that step is what found this.
+that step is what found this. `acl-check.sh` now makes all checks in one
+go, and CI runs it against the published release
+(`tools/test_acl_check.sh`), so instructions and reality cannot drift
+apart again unnoticed.

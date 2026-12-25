@@ -22,6 +22,29 @@ Published releases are never deleted, and their files are never replaced.
 
 ## Checking a download
 
+**In one go:** in a clone of the repository,
+
+```sh
+./acl-check.sh 2.0.0-alpha.1      # or without a version: the newest release
+```
+
+downloads the release into a temporary directory (`-k DIR` keeps it) and
+makes all the checks below: checksums, SBOM, provenance of archive and
+SBOM, the signed tag and that it is on `main`, that tag, SBOM and
+provenance name the same commit, and the reproduction of the archive. It
+needs `curl`, `python3`, `git`, `ssh-keygen` (or `gpg` for a GPG-signed
+tag) and the [GitHub CLI](https://cli.github.com) `gh`. **No GitHub
+account is needed:** the files come from the release page, the
+attestations and the maintainer's keys from GitHub's public API, and `gh`
+verifies the attestations without logging in. It prints OK, FAIL or SKIP
+(a tool is missing) per check; exit status 0 means every check passed.
+CI shows that it can fail (`tools/test_acl_check.sh`: a damaged archive
+must be rejected).
+
+The script comes from the repository it checks; take it from a clone
+whose tag you checked, or read it (it is short). The steps below do the
+same by hand.
+
 1. **Download** the files of the release into an empty directory, from
    the release page in the browser or with the GitHub CLI:
 
@@ -178,8 +201,7 @@ Then record what happened in [lessons-learned.md](lessons-learned.md).
 - [ ] `make release-tag` on `main`, then `git push origin vX.Y.Z`.
 - [ ] Release workflow green; the release shows archive, SBOM,
       `SHA256SUMS`, `SHA512SUMS`.
-- [ ] Download checked once as in "Checking a download" above
-      (`sha512sum -c`, `gh attestation verify`).
+- [ ] Release checked with `./acl-check.sh X.Y.Z`: all checks passed.
 - [ ] Fixed vulnerabilities named in the release notes.
 
 The release itself is the documented approval: the signed tag records
