@@ -20,7 +20,9 @@ from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 
 def aes(key, block):
-    return Cipher(algorithms.AES(key), modes.ECB()).encryptor().update(block)
+    # One AES block: the first block of CTR mode with this block as the
+    # counter is AES(key, block) xor the (zero) plaintext.
+    return Cipher(algorithms.AES(key), modes.CTR(block)).encryptor().update(bytes(16))
 
 
 def counter(i):

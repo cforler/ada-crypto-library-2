@@ -50,7 +50,10 @@ with SPARK and what has not. In particular:
 ## Supported versions
 
 Only the **newest release** receives security updates. A vulnerability is
-fixed in a new release as soon as possible.
+fixed in a new release as soon as possible. A release stops receiving
+security updates on the day the next release is published; the release
+notes of every release repeat that only the newest release receives
+them.
 
 Older releases and minor versions receive no updates; users of an
 affected version update to the newest release. Within a major version

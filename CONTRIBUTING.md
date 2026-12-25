@@ -45,6 +45,12 @@ the result under the project's licence.
 - `make embedded` passes: the library still builds for a light runtime.
 - New primitives come with test vectors from their standard (NIST, RFC,
   Project Wycheproof) and a note on what is proved.
+- Every major change (a new or changed interface, a new primitive or
+  variant, a fixed bug) adds or updates tests in the automated suite
+  (`tests/`): a fixed bug gets a test that fails without the fix, and
+  code that takes input from outside gets a fuzz target or extends one
+  (docs/fuzzing.md). New tests are shown to fail on a broken
+  implementation before they are trusted (checklist T3).
 - The high-integrity core (`src/`) passes `make high-integrity` (see
   `high_integrity.adc` and `docs/high-integrity.md`).
 - `make coverage` passes: no statement, decision or MC/DC violation
@@ -69,6 +75,25 @@ the result under the project's licence.
   security fix, changed requirement) adds a line under "Unreleased" in
   CHANGELOG.md.
 - Code, comments and documentation are in English.
+
+## Tests: when and how they run
+
+| When | What | How |
+|---|---|---|
+| Before you push | build, tests in dev and release builds, proofs | `make all` (and the other targets of the README, "Building", for what you changed) |
+| Every pull request and every push to `main` | everything below, in parallel; the required job "Build, test and prove (Linux)" collects all results, and a failure blocks the merge | `.github/workflows/ci.yml` |
+| | builds (dev, release, no entropy source), examples | `make build`, `make examples` |
+| | tests, constant time, hardening, fault campaign, proofs, for every architecture variant, on x86-64 and ARM64 | `make test`, `ct-check`, `hardening-check`, `fault-check`, `prove` |
+| | optimization levels, stack scrubbing, profile high_integrity | `make opt-check`, `STRUB=all ...` |
+| | light runtime, stack bounds, constant time on Cortex-M (QEMU) | `make embedded`, `stack-check`, `ct-arm` |
+| | coverage (statement, decision, MC/DC) | `make coverage` |
+| | the oldest supported GNAT | job "Oldest supported GNAT" |
+| | fuzzing, one minute per target | `make fuzz` |
+| | release artefacts, `acl-check.sh` against the published release | `make release-check` |
+| | DCO sign-off, dependency review, CodeQL | jobs of the same names |
+| | (a pull request that changes only documentation skips the builds) | |
+| Weekly | fuzzing, 30 minutes per target; OpenSSF Scorecard | `.github/workflows/fuzz.yml`, `scorecard.yml` |
+| Before a release | `make release-tag` repeats the release checks locally | docs/releases.md |
 
 ## Design principles
 

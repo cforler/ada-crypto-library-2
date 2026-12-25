@@ -38,7 +38,7 @@ jobs:
     name: Changes
     runs-on: ubuntu-24.04
     permissions:
-      pull-requests: read
+      pull-requests: read      # the paths changed by a pull request
     outputs:
       code: ${{ steps.filter.outputs.code }}
     steps:
@@ -111,6 +111,68 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: tools/check_dco.sh "$BASE" "$HEAD"
+
+  # Software composition analysis (docs/analysis-policy.md): a pull
+  # request that adds or updates a dependency with a known vulnerability
+  # or a malware advisory is blocked.
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          license-check: false
+
+  # Static analysis of the workflows and the Python tools with CodeQL
+  # (docs/analysis-policy.md); CodeQL does not analyse Ada, which GNATprove
+  # and the compiler's checks cover. Any finding fails the job; results are
+  # uploaded to code scanning on pushes to main.
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write   # upload the results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}
+          output: sarif-results
+          upload: ${{ github.event_name == 'push' && 'always' || 'never' }}
+      - name: No findings
+        run: |
+          python3 - <<'PY'
+          import glob, json, sys
+          found = 0
+          for path in glob.glob("sarif-results/*.sarif"):
+              for run in json.load(open(path))["runs"]:
+                  for r in run.get("results", []):
+                      if r.get("suppressions"):
+                          continue
+                      found += 1
+                      loc = r["locations"][0]["physicalLocation"]
+                      print("::error file=%s,line=%s::%s: %s" % (
+                          loc["artifactLocation"]["uri"], loc.get("region", {}).get("startLine", 1),
+                          r["ruleId"], r["message"]["text"]))
+          sys.exit(1 if found else 0)
+          PY
 
   builds:
     name: Builds (dev, release, no entropy source)
@@ -330,14 +392,15 @@ jobs:
 
   native:
     name: Build, test and prove (Linux)
-    needs: [changes, dco, builds, fuzz, oldest-gnat, variant, optimization, arm64, embedded, ct-arm, release-check, high-integrity, coverage]
+    needs: [changes, dco, dependency-review, codeql, builds, fuzz, oldest-gnat, variant, optimization, arm64, embedded, ct-arm, release-check, high-integrity, coverage]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: All jobs passed (or were skipped)
         run: |
           for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
-                        "${{ needs.dco.result }}" \
+                        "${{ needs.dco.result }}" "${{ needs.dependency-review.result }}" \
+                        "${{ needs.codeql.result }}" \
                         "${{ needs.fuzz.result }}" \
                         "${{ needs.oldest-gnat.result }}" \
                         "${{ needs.variant.result }}" "${{ needs.optimization.result }}" \
