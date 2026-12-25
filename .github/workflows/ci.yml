@@ -66,6 +66,14 @@ jobs:
             exit 1
           fi
 
+      # The answers of the OpenSSF Best Practices badge (.bestpractices.json)
+      # are complete, link evidence that exists, and match docs/openssf.md;
+      # the check is shown to refuse errors.
+      - name: OpenSSF answers checked
+        run: |
+          tools/openssf_answers.py check
+          tools/test_openssf_answers.sh
+
       # The required job must wait for every other job; a job missing
       # from its "needs" could fail without blocking a merge. (Coverage
       # variants are collected by the job coverage.)
