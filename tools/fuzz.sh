@@ -37,6 +37,18 @@ targets=${*:-$ALL_TARGETS}
 
 fail() { echo "fuzz: $*" >&2; exit 1; }
 
+# Inputs can come from a manual run of the weekly workflow
+# (workflow_dispatch): only a number of seconds and known targets.
+case $time in
+  ''|*[!0-9]*) fail "FUZZ_TIME must be a number of seconds, not '$time'" ;;
+esac
+for t in $targets; do
+  case " $ALL_TARGETS " in
+    *" $t "*) ;;
+    *) fail "unknown target '$t' (targets: $ALL_TARGETS)" ;;
+  esac
+done
+
 for tool in gcc-$GCC_VERSION g++-$GCC_VERSION gnatls-$GCC_VERSION gprbuild git make; do
   command -v "$tool" >/dev/null \
     || fail "$tool missing (Ubuntu: apt install gnat-$GCC_VERSION g++-$GCC_VERSION gcc-$GCC_VERSION-plugin-dev gprbuild)"
