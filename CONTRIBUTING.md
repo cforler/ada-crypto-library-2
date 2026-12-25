@@ -64,6 +64,10 @@ the result under the project's licence.
 - A new object with state that must not repeat (a generator, a nonce
   source) records `Fork.Current` when it is set up, refuses in a copy
   made by fork, and is added to `Test_Fork`.
+- A CI job does the same on pull requests as on `main`; a step that runs
+  only on `main` (an upload, a publication) says in a comment why the pull
+  request cannot run it, since its failure would show only after the merge
+  (docs/lessons-learned.md L-5).
 - A new CI action is pinned to a full commit hash with its version in a
   comment (`uses: owner/repo@<sha> # v1.2.3`); CI rejects anything else.
 - The change is reviewed against the
