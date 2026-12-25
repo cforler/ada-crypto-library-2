@@ -200,3 +200,37 @@ Achieved on 2026-12-25. The answers, to be kept true:
 | OSPS-VM-03.01 | Met | SECURITY.md: GitHub private vulnerability reporting to the maintainer |
 | OSPS-VM-04.01 | Met | SECURITY.md: every fixed vulnerability is published as a GitHub security advisory and named in the release notes and CHANGELOG.md; findings of the project's own checks are public in docs/security-checklist.md |
 
+## OSPS Baseline, level 3 (baseline-3)
+
+20 of 21 criteria are met. **OSPS-QA-07.01** (an approval by a human who
+is not the author before every merge, enforced by GitHub) cannot be met
+with one maintainer: every pull request is opened under the maintainer's
+account, and GitHub does not let anyone approve their own pull request.
+It becomes possible with a second person with review rights
+(GOVERNANCE.md, "Granting access"); the branch ruleset then gets "1
+required approval".
+
+| Criterion | Answer | Justification |
+|---|---|---|
+| OSPS-AC-04.02 | Met | every workflow grants `contents: read` (Scorecard: `read-all`) at the top; write permissions only in the jobs that need them, each with its reason in a comment (release: `contents`, `id-token`, `attestations`; Scorecard and CodeQL: `security-events`; changes: `pull-requests: read`) |
+| OSPS-BR-01.04 | Met | the only collaborator input is the duration of a manual fuzzing run and the tag name of a release; both go through `env` and are validated (`tools/fuzz.sh`: number of seconds, known targets; release workflow: tag = version in `alire.toml`, signed, on `main`) |
+| OSPS-BR-02.02 | Met | every release file carries the version in its name (`adacrypt-X.Y.Z.tar.gz`, `.cdx.json`, `.intoto.jsonl`) and is attached to the release `vX.Y.Z`; `SHA256SUMS`/`SHA512SUMS` list them by these names |
+| OSPS-BR-07.02 | Met | GOVERNANCE.md, "Secrets and credentials": every secret, where it is kept, what it is used for, how it is rotated; no stored secrets in CI |
+| OSPS-DO-03.01 | Met | docs/releases.md, "Checking a download", and `acl-check.sh`: checksums, SBOM, provenance, reproduction |
+| OSPS-DO-03.02 | Met | docs/releases.md: the tag is signed by a signing key of the GitHub account `cforler` (how to check), the provenance names the release workflow of this repository (`gh attestation verify --signer-workflow ... --source-ref ...`); `acl-check.sh` checks both |
+| OSPS-DO-04.01 | Met | SECURITY.md, "Supported versions": only the newest release receives security updates, as soon as possible |
+| OSPS-DO-05.01 | Met | SECURITY.md: a release stops receiving security updates on the day the next release is published |
+| OSPS-GV-04.01 | Met | GOVERNANCE.md, "Granting access": who may get escalated permissions, after which review, and how it is recorded |
+| OSPS-QA-02.02 | Met | every release has an SBOM after BSI TR-03183-2 (CycloneDX 1.6); the released asset is source code, the SBOM describes it and its dependencies |
+| OSPS-QA-04.02 | N/A | one repository |
+| OSPS-QA-06.02 | Met | CONTRIBUTING.md, "Tests: when and how they run" |
+| OSPS-QA-06.03 | Met | CONTRIBUTING.md, "Requirements for a change": every major change adds or updates tests; fixed bugs get a test that fails without the fix |
+| OSPS-QA-07.01 | Unmet | single maintainer, see above |
+| OSPS-SA-03.02 | Met | docs/design.md, "Attack surface" (entry points, critical paths, protection) and "Threat model and security assessment" |
+| OSPS-VM-04.02 | N/A | no known vulnerability in a component of ACL 2.0; docs/analysis-policy.md says that one that does not affect the library gets a VEX statement (OpenVEX) |
+| OSPS-VM-05.01 | Met | docs/analysis-policy.md, "Software composition analysis": thresholds by severity and for licences |
+| OSPS-VM-05.02 | Met | docs/analysis-policy.md: no open SCA finding above the thresholds before a release |
+| OSPS-VM-05.03 | Met | CI job "Dependency review" blocks pull requests that add dependencies with known vulnerabilities (any severity) or malware advisories; exceptions only as declared non-exploitable (docs/analysis-policy.md) |
+| OSPS-VM-06.01 | Met | docs/analysis-policy.md, "Static analysis": every finding fixed before merge; suppressions only with justification |
+| OSPS-VM-06.02 | Met | GNATprove, compiler checks (warnings as errors) and CodeQL (workflows, Python tools) run on every pull request and block it on a finding; suppressions are declared at the place with a reason |
+

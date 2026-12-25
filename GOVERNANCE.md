@@ -38,6 +38,37 @@ settings or private vulnerability reports.
 There are no other collaborators. Changes to this list are made in a pull
 request.
 
+## Granting access
+
+Write access, admin rights, a role in a ruleset's bypass list or access to
+private vulnerability reports are granted only to a person the maintainer
+has reviewed first: someone known to the maintainer, with a record of
+reviewed contributions to this project, who has two-factor
+authentication on their GitHub account and has read CONTRIBUTING.md,
+SECURITY.md and this document. The grant is the smallest that does the
+job (in an organization: a role below admin), recorded in the table
+above in the same pull request, and withdrawn when it is no longer
+needed. A GitHub App gets access only with a stated purpose, recorded in
+the table above.
+
+## Secrets and credentials
+
+| Secret | Kept | Used for | Rotation |
+|---|---|---|---|
+| The maintainer's signing key (SSH or GPG) | on the maintainer's computer, protected by a passphrase (or a hardware key), never in the repository or in CI | signing release tags | replaced when compromise is suspected or the device is lost: the old key is removed from the GitHub account (signatures made before stay checkable in the history of the release notes and the transparency log of the provenance), the new key added, and the change named in CHANGELOG.md |
+| The maintainer's GitHub account | password manager, two-factor authentication | everything the owner does | password and recovery codes renewed when compromise is suspected |
+| `GITHUB_TOKEN` of workflow runs | created by GitHub for each run, expires with it | read access, and in the release and Scorecard jobs the permissions they declare | automatic |
+| Sigstore certificates of the release workflow | created per run (keyless), valid for minutes | signing the build provenance | automatic |
+
+The repository uses no stored secrets (no `secrets.*` in any workflow);
+a new one needs a pull request that states why, where it is stored
+(GitHub encrypted secrets, scoped to the job that needs it) and how it
+is rotated, and adds it to this table. Secret scanning with push
+protection is on: a credential pushed by mistake is blocked, and one
+that got through is revoked first and removed second. Credentials are
+never printed in logs, written to files in the repository, or passed to
+steps that do not need them.
+
 ## How changes are made
 
 Every change reaches `main` through a pull request: the branch ruleset

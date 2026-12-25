@@ -32,6 +32,9 @@ the release workflow puts it into the release notes (docs/releases.md).
   (`adacrypt-X.Y.Z.intoto.jsonl`) (#69).
 - OpenSSF Scorecard and OSPS Baseline (docs/openssf.md), GOVERNANCE.md,
   DCO check of every pull request.
+- Dependency review and CodeQL on every pull request; policy for findings
+  of automated analysis (docs/analysis-policy.md); attack surface in
+  docs/design.md; secrets policy in GOVERNANCE.md.
 
 ## [2.0.0-alpha.1] - 2026-12-25
 

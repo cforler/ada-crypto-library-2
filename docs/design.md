@@ -74,7 +74,29 @@ for files (profile `full`), and the generic formals of
 `adacrypt.gpr` with its scenario variables
 ([build-options.md](build-options.md)).
 
-## Security assessment
+## Attack surface
+
+Where data from outside enters the library, and the code paths an
+attacker reaches through it. Every entry point validates before it acts,
+and every critical path is proved free of runtime errors, tested against
+vectors, fuzzed and checked for constant time.
+
+| Entry point | Data from outside | Critical path | Protection |
+|---|---|---|---|
+| `Decrypt` of AES-GCM, AES-GCM-SIV, AES-SIV, `Explicit_Nonce` | ciphertext, tag, nonce, associated data | GHASH/POLYVAL/S2V, tag comparison, release of plaintext | tag checked in constant time before any output; zeros on failure (proved); lengths checked by contracts; fuzzed (`fuzz_aead`) |
+| `AES_CMAC.Verify`, `Finish_Verify`, truncated variants | message, tag | CMAC, tag comparison | constant-time comparison; truncation only by named lengths; fuzzed (`fuzz_cmac`) |
+| `AES_GCM.Files.File_Decrypt`, `AES_CMAC.Files.File_Verify` | file contents, file names | header parsing, segment loop, temporary files | every header field authenticated; output only after full verification; private temporary files; fuzzed (`fuzz_gcm_file`) |
+| `Nonce_Counters.Persistent.Start` | the two stored slots (from flash, EEPROM, files) | state decoding, choice of the newest slot | checksums, sequence numbers, `Damaged_State` and `No_State` instead of a restart at the initial value; fuzzed with torn writes (`fuzz_persistent`) |
+| `Random.Entropy` | bytes from the kernel | health tests, seeding of generators | SP 800-90B repetition and proportion tests on every request; failure is reported, never ignored |
+| Timing and power of the device | measurements | AES rounds, GHASH, comparisons, key expansion | bitsliced constant-time code checked in the binary; power analysis out of scope |
+| Faults on the device | glitches | AES, key expansion, counters, tag checks | `ADACRYPT_FAULT=detect` |
+| Build and release | the repository, CI, release files | everything users get | rulesets, pinned tools, review, signed tags, SBOM, provenance (GOVERNANCE.md, docs/releases.md) |
+
+Keys and secrets enter only from the application, which is trusted; the
+library does not parse key formats yet (planned for 2.0.0: DER/PEM, with
+the same treatment as above).
+
+## Threat model and security assessment
 
 The most likely and most damaging problems for a library of this kind,
 what guards against them, and what remains. Reassessed with every release
