@@ -71,6 +71,10 @@ the result under the project's licence.
   names the items it touches and how each was checked. A new kind of
   mistake goes into the checklist, and a problem found into its
   findings.
+- The answers of the OpenSSF Best Practices badge (`.bestpractices.json`)
+  link documents and headings as evidence; a change that moves or renames
+  them, or changes a practice they describe, updates the answers and runs
+  `tools/openssf_answers.py render` (CI checks it, docs/openssf.md).
 - A change that users notice (new or changed interface, fixed bug,
   security fix, changed requirement) adds a line under "Unreleased" in
   CHANGELOG.md.
