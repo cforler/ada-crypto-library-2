@@ -85,4 +85,4 @@ Not covered: fuzzing finds wrong behaviour on unusual inputs, not timing
 leaks (`make ct-check`), and not mistakes in what the standards demand
 (test vectors, proofs). OpenSSF Scorecard does not recognize this setup
 (it looks for OSS-Fuzz, ClusterFuzzLite or the fuzzing of a few other
-languages), so its check "Fuzzing" stays at zero.
+languages), so its check "Fuzzing" stays at zero ([openssf.md](openssf.md)).

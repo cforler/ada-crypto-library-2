@@ -30,7 +30,7 @@ for, see [security-checklist.md](security-checklist.md)).
 | Contributors | low | one maintainer |
 | Dangerous-Workflow | 10 | no `pull_request_target`, no untrusted input in `run:` |
 | Dependency-Update-Tool | 10 | Dependabot for GitHub Actions |
-| Fuzzing | 0 | AFL++ with the GCC plugin (being added) is not among the setups Scorecard detects (OSS-Fuzz, ClusterFuzzLite, the native fuzzing of some languages) |
+| Fuzzing | 0 | AFL++ with the GCC plugin ([fuzzing.md](fuzzing.md)) is not among the setups Scorecard detects (OSS-Fuzz, ClusterFuzzLite, the native fuzzing of some languages) |
 | License | 10 | Apache 2.0 in `LICENSE` |
 | Maintained | 10 | regular commits |
 | Packaging | ? | releases are published by a workflow; Scorecard looks for package registries |
@@ -146,7 +146,7 @@ CII-Best-Practices rises.
 | static_analysis_common_vulnerabilities (SUGGESTED) | Met | SPARK proves absence of buffer overflows, integer overflows, uninitialized reads; `make stack-check` bounds the stack |
 | static_analysis_fixed (MUST) | Met | proof failures block a merge (required CI job) |
 | static_analysis_often (SUGGESTED) | Met | every pull request |
-| dynamic_analysis (SUGGESTED) | Met | Valgrind constant-time check (`make ct-check`), fault-injection campaign |
-| dynamic_analysis_unsafe (SUGGESTED) | Met | Ada runtime checks (index, range, overflow) on in tests; Valgrind |
-| dynamic_analysis_enable_assertions (SUGGESTED) | Met | dev builds with `-gnata` (contracts and assertions) in tests |
-| dynamic_analysis_fixed (MUST) | Met | test and check failures block a merge; none open |
+| dynamic_analysis (SUGGESTED) | Met | AFL++ fuzzing in CI and weekly (docs/fuzzing.md), Valgrind constant-time check (`make ct-check`), fault-injection campaign |
+| dynamic_analysis_unsafe (SUGGESTED) | Met | Ada runtime checks (index, range, overflow) on in tests and fuzzing; Valgrind |
+| dynamic_analysis_enable_assertions (SUGGESTED) | Met | dev builds with `-gnata` (contracts and assertions) in tests and fuzzing |
+| dynamic_analysis_fixed (MUST) | Met | test, check and fuzzing failures block a merge; none open |
