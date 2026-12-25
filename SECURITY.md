@@ -67,10 +67,8 @@ as a GitHub security advisory of this repository, with the affected and
 the fixed versions. This section will say from which release on this
 applies; until then, fixes are named in the release notes.
 
-**Long-term support for companies:** support of specific versions over a
-longer period, with agreed response and fix times (SLA), is available by
-individual agreement for a fee. Please contact the maintainer, Christian
-Forler, through the contact details of the GitHub account `cforler`.
+Companies that seek a cooperation, please contact the maintainer,
+Christian Forler (GitHub account `cforler`).
 
 ## Reporting a vulnerability
 
