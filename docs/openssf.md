@@ -10,8 +10,9 @@ security practices of a project visible to its users:
   scanning.
 - **[OpenSSF Best Practices badge](https://www.bestpractices.dev)** is a
   questionnaire the maintainer fills in once and keeps current; it links
-  every answer to evidence. The answers for the level "passing" are
-  prepared below.
+  every answer to evidence. ACL 2.0 holds the OSPS Baseline level 1
+  ([project 18698](https://www.bestpractices.dev/projects/18698)); the
+  answers for that and for the level "passing" are below.
 
 Neither is a certification or an audit. They show that the practices
 around the code are in place; they say nothing about whether the
@@ -48,9 +49,9 @@ documents are the evidence.
 
 ## Best Practices badge, level "passing": prepared answers
 
-To apply: sign in at <https://www.bestpractices.dev> with the GitHub
-account, "Add project", URL `https://github.com/cforler/ada-crypto-library-2`,
-then answer as below (each answer with the given evidence as URL). After
+The project is registered as [18698](https://www.bestpractices.dev/projects/18698);
+to apply for "passing", answer as below there (each answer with the given
+evidence as URL). After
 that, the README gets the badge, and Scorecard's check
 CII-Best-Practices rises.
 
@@ -154,8 +155,10 @@ CII-Best-Practices rises.
 ## OSPS Baseline, level 1 (baseline-1)
 
 The Best Practices site also assesses the
-[OSPS Baseline](https://baseline.openssf.org); project 18698 applies for
-level 1. The answers the site does not fill in by itself:
+[OSPS Baseline](https://baseline.openssf.org). ACL 2.0 holds level 1
+since 2026-12-25 ([project 18698](https://www.bestpractices.dev/projects/18698),
+badge in the README). The answers the site did not fill in by itself, to
+be kept true:
 
 | Criterion | Answer | Justification |
 |---|---|---|
