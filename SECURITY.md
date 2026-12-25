@@ -62,8 +62,10 @@ Published releases are never deleted, and their files (archive, SBOM,
 checksums, provenance) are never replaced; see docs/releases.md for how
 to check them.
 
-Every fixed vulnerability is published as a GitHub security advisory of
-this repository, with the affected and the fixed versions.
+**Planned, not yet in force:** every fixed vulnerability will be published
+as a GitHub security advisory of this repository, with the affected and
+the fixed versions. This section will say from which release on this
+applies; until then, fixes are named in the release notes.
 
 **Long-term support for companies:** support of specific versions over a
 longer period, with agreed response and fix times (SLA), is available by

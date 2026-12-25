@@ -88,8 +88,8 @@ the BSI property taxonomy:
   ("unknown").
 - **SBOM-URI:** the `serialNumber`, a UUID derived from the release.
 - No vulnerability information: the guideline keeps it out of SBOMs.
-  Vulnerabilities are published as GitHub security advisories
-  (SECURITY.md).
+  Fixed vulnerabilities are named in the release notes; publishing them
+  as GitHub security advisories is planned (SECURITY.md).
 
 `tools/sbom.py` writes the SBOM, `tools/check_sbom.py` checks it against
 the CycloneDX 1.6 schema and the fields of the guideline. CI builds and
@@ -124,8 +124,10 @@ Releases are made from `main` only, from reviewed and tested commits.
    - has GitHub attest the provenance of archive and SBOM;
    - publishes the GitHub release; versions with a suffix (`-alpha.1`) as
      pre-releases.
-4. If a security vulnerability was fixed, publish the GitHub security
-   advisory with the fixed version (SECURITY.md).
+4. If a security vulnerability was fixed, name it in the release notes
+   (`gh release edit vX.Y.Z --notes-file ...`). Once security advisories
+   are in force (SECURITY.md), publish the advisory with the fixed
+   version as well.
 
 The release itself is the documented approval: the signed tag records
 who released which commit and when; the commit records the changes and
