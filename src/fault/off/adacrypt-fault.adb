@@ -28,6 +28,10 @@ is
 
    procedure Inject (Data : in out Byte_Array) is
       pragma Unreferenced (Data);
+      --  GNAT 14 (14.1 and 14.2) crashes on the postcondition of Inject
+      --  (Data = Data'Old) with -gnata -gnatVa, that is in dev builds;
+      --  validity checks are pointless in a procedure that does nothing.
+      pragma Validity_Checks (Off);
    begin
       null;
    end Inject;

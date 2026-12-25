@@ -64,3 +64,37 @@ that step is what found this. `acl-check.sh` now makes all checks in one
 go, and CI runs it against the published release
 (`tools/test_acl_check.sh`), so instructions and reality cannot drift
 apart again unnoticed.
+
+## L-3: The oldest supported GNAT was stated, but never tested (2026-12-25)
+
+**What happened.** `alire.toml` says `gnat = ">=14"`, and the README
+"GNAT 14 or later". Building the fuzz targets with Ubuntu's GNAT 14.2
+showed that GNAT 14 crashed (an internal compiler error, "GNAT BUG
+DETECTED") on the postcondition of `Fault.Inject` in dev builds
+(`-gnata -gnatVa`); GNAT 14.1 from Alire does the same. Release builds,
+the default for users, were not affected. The tests, the constant-time
+harness and the benchmarks did not build either: GNAT 14 warns about
+state that a later call overwrites on purpose, and warnings are errors
+there.
+
+**Why the process allowed it.** The minimum was derived from the
+language features the library uses (#60), not from a build: CI tested
+only the one fixed GNAT 16.1. A claim about a version that no check
+runs is a guess.
+
+**What changed** (#68):
+- `Fault.Inject` turns validity checks off in its bodies (a procedure
+  that does nothing, or corrupts on purpose in fault simulation); GNAT 14
+  compiles it then.
+- The test, constant-time and benchmark projects use `-gnatwM` (that
+  warning is expected there).
+- CI job "Oldest supported GNAT (14.1)": builds (dev, release, no
+  entropy source), tests (dev, release), constant time, fault campaign,
+  the profile high_integrity as built, examples. The required job
+  collects it.
+- Checklist B5: the stated oldest GNAT is tested in CI.
+
+**How we know it works.** The new job fails on the code before this
+change (compiler crash) and passes after it; locally with GNAT 14.1.3:
+1397 tests passed (dev and release), ct-check and fault campaign passed.
+

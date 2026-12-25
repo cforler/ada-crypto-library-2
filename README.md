@@ -431,7 +431,9 @@ Requires [Alire](https://alire.ada.dev) and GNAT 14 or later (the
 contracts use `Exceptional_Cases` and `Always_Terminates`; the profile
 `high_integrity` uses stack scrubbing by the compiler). CI tests with
 fixed versions: GNAT 16.1, GNATprove 16.2, gprbuild 26.0, Alire 2.1.1,
-GNATcoverage 26.2, Ubuntu 24.04 (see the top of `.github/workflows/ci.yml`).
+GNATcoverage 26.2, Ubuntu 24.04 (see the top of `.github/workflows/ci.yml`);
+and with the oldest supported GNAT, 14.1 (tests, constant time, fault
+campaign, examples; not proved).
 
 ```
 make build            # build the library

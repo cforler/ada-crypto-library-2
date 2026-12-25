@@ -16,7 +16,9 @@ project CT_Check is
    for Create_Missing_Dirs use "True";
 
    package Compiler is
-      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe", "-O2");
+      --  -gnatwM: see tests/adacrypt_tests.gpr (GNAT 14 warns about state
+      --  that a later call overwrites on purpose).
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwM", "-gnatwe", "-O2");
       for Default_Switches ("C") use ("-O2");
    end Compiler;
 

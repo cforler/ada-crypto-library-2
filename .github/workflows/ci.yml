@@ -17,6 +17,9 @@ permissions:
 env:
   ALR_VERSION: "2.1.1"
   TOOLCHAIN: "gnat_native=16.1.0 gprbuild=26.0.1"
+  # The oldest GNAT the library supports (alire.toml: gnat >= 14), the
+  # oldest GNAT 14 in Alire's index; job oldest-gnat tests with it.
+  OLDEST_TOOLCHAIN: "gnat_native=14.1.3 gprbuild=26.0.1"
   GNATCOV: "gnatcov_bin=26.2.1"
 
 # The architecture variants run in parallel jobs. The job the branch
@@ -109,6 +112,50 @@ jobs:
         run: alr -n build -- -XADACRYPT_RANDOM=none -XADACRYPT_BUILD_MODE=dev
 
       - name: Build and run the examples
+        run: make examples
+
+  # alire.toml promises GNAT 14 or later; this job keeps that promise
+  # true (docs/lessons-learned.md L-3). Not proved: GNATprove is fixed.
+  oldest-gnat:
+    name: Oldest supported GNAT (14.1)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.OLDEST_TOOLCHAIN }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-${{ runner.os }}-${{ runner.arch }}-${{ env.OLDEST_TOOLCHAIN }}-${{ hashFiles('**/alire.toml') }}
+
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+
+      - name: Builds (dev, release, no entropy source)
+        run: |
+          make build
+          alr -n build -- -XADACRYPT_BUILD_MODE=release
+          alr -n build -- -XADACRYPT_RANDOM=none -XADACRYPT_BUILD_MODE=dev
+
+      - name: Test (dev and release)
+        run: make test
+
+      - name: Constant time in the binary
+        run: make ct-check
+
+      - name: Fault-injection campaign
+        run: make fault-check
+
+      - name: As the profile high_integrity builds (strub and fault detection)
+        run: make STRUB=all FAULT=detect test-release ct-check
+
+      - name: Examples
         run: make examples
 
   variant:
@@ -230,13 +277,14 @@ jobs:
 
   native:
     name: Build, test and prove (Linux)
-    needs: [changes, builds, variant, optimization, arm64, embedded, ct-arm, release-check, high-integrity, coverage]
+    needs: [changes, builds, oldest-gnat, variant, optimization, arm64, embedded, ct-arm, release-check, high-integrity, coverage]
     if: always()
     runs-on: ubuntu-24.04
     steps:
       - name: All jobs passed (or were skipped)
         run: |
           for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
+                        "${{ needs.oldest-gnat.result }}" \
                         "${{ needs.variant.result }}" "${{ needs.optimization.result }}" \
                         "${{ needs.arm64.result }}" "${{ needs.embedded.result }}" "${{ needs.ct-arm.result }}" \
                         "${{ needs.release-check.result }}" \
