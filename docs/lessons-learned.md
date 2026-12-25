@@ -118,3 +118,25 @@ everything arrived.
 
 **How we know it works.** `url passing` now prints three URLs of at most
 8 000 characters; `diff` listed the remaining differences on the site.
+
+## L-5: A CI job that behaved differently on main (2026-12-25)
+
+**What happened.** The CodeQL job (#74) uploaded its results to code
+scanning only on pushes to `main`, never on pull requests. On `main` the
+upload failed: the repository has CodeQL's default setup on, and GitHub
+refuses results of a workflow beside it. The pull requests had been
+green, so the failure appeared only after the merge, in the required job
+of `main`.
+
+**Why the process allowed it.** The job had a path (the upload) that
+pull requests never took; CI on a pull request cannot test what only
+happens on `main`.
+
+**What changed** (#77): the job never uploads (the default setup fills
+code scanning) and needs only read permissions; it does the same on pull
+requests and on `main`. Rule for new jobs: no step that runs only on
+`main` unless the pull request runs an equivalent, or the job says why
+not (CONTRIBUTING.md).
+
+**How we know it works.** The pull request runs exactly the steps `main`
+will run; CI on `main` after the merge is green.
