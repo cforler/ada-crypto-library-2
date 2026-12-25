@@ -124,3 +124,11 @@ Names:
 - "Nonce", never "IV"; parameters named after their role
   (`Chosen_Nonce`, `Received_Nonce`).
 - Paths are `Input_Path` and `Output_Path`.
+
+## Releases
+
+Releases are made by the maintainer from signed tags on `main`; the
+process and how users check a release are in [docs/releases.md](docs/releases.md).
+Changes to what a release contains (the paths in
+`tools/release_archive.sh`) must keep the archive free of executable files
+(`make release-check` fails otherwise).

@@ -22,7 +22,8 @@ env:
 # The architecture variants run in parallel jobs. The job the branch
 # ruleset requires, "Build, test and prove (Linux)", collects the results
 # of every other job (builds, variants, optimization levels, ARM64, light
-# runtime, constant time on Cortex-M, high-integrity profile, coverage), so the ruleset does not
+# runtime, constant time on Cortex-M, release artefacts, high-integrity
+# profile, coverage), so the ruleset does not
 # change when jobs or variants are added, and no job can fail unnoticed.
 # A new job must be added to its "needs".
 #
@@ -229,7 +230,7 @@ jobs:
 
   native:
     name: Build, test and prove (Linux)
-    needs: [changes, builds, variant, optimization, arm64, embedded, ct-arm, high-integrity, coverage]
+    needs: [changes, builds, variant, optimization, arm64, embedded, ct-arm, release-check, high-integrity, coverage]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -238,6 +239,7 @@ jobs:
           for result in "${{ needs.changes.result }}" "${{ needs.builds.result }}" \
                         "${{ needs.variant.result }}" "${{ needs.optimization.result }}" \
                         "${{ needs.arm64.result }}" "${{ needs.embedded.result }}" "${{ needs.ct-arm.result }}" \
+                        "${{ needs.release-check.result }}" \
                         "${{ needs.high-integrity.result }}" "${{ needs.coverage.result }}"; do
             case "$result" in
               success|skipped) ;;
@@ -268,6 +270,17 @@ jobs:
 
       - name: Worst-case stack use (static, from the call graph)
         run: make stack-check
+
+  release-check:
+    name: Release artefacts (dry run)
+    needs: changes
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the SBOM checker
+        run: pip install --break-system-packages cyclonedx-python-lib==11.14.0
+      - name: Archive, SBOM (BSI TR-03183-2) and checksums as for a release
+        run: make release-check
 
   ct-arm:
     name: Constant time on ARM Cortex-M (QEMU)

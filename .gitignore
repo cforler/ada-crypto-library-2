@@ -9,3 +9,4 @@ config/
 /coverage/
 examples/run/
 *.srctrace
+dist/
