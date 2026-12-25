@@ -194,6 +194,7 @@ procedure CT_Arm_Main is
       Generate (Ctx, M, T);
       Valid := Verify (Ctx, M, T);
       KDF.Derive (Ctx, [1, 2, 3], [4, 5], Out_1);
+      KDF.Derive_With_K0 (Ctx, [1, 2, 3], [4, 5], Out_1);
       Wipe (Ctx);
       Mark (52);
       Sink := Boolean'Pos (Valid) + Unsigned_32 (Out_1 (0));

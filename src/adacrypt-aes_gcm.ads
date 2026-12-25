@@ -26,9 +26,12 @@
 --  Nonce sources:
 --    Random.Entropy.Initialize (Ctx, Key)
 --                          random nonces (8.2.2), the generator seeded
---                          from the platform's entropy source; at most
---                          2**32 per key. The default: nothing the
---                          caller must keep unique, safe across restarts.
+--                          from the platform's entropy source. The
+--                          default: nothing the caller must keep unique,
+--                          safe across restarts. At most 2**32 per key
+--                          (SP 800-38D 8.3); the context counts its own
+--                          only, so all contexts with one key, in every
+--                          run, must stay below that together.
 --    Random_Seed => S      the same, seeded with S, 32 bytes of real
 --                          entropy from another source.
 --    Fixed => F            deterministic nonces (SP 800-38D, 8.2.1): the
@@ -97,7 +100,9 @@ is
    function Can_Encrypt (Ctx : Encrypt_Context) return Boolean;
 
    --  Messages that can still be encrypted, saturated at
-   --  Unsigned_64'Last; 0 if Can_Encrypt is False.
+   --  Unsigned_64'Last; 0 if Can_Encrypt is False. Counts this context
+   --  only: with random nonces the limit of 2**32 is per key, shared by
+   --  every context that uses the key.
    function Messages_Left (Ctx : Encrypt_Context) return Interfaces.Unsigned_64;
 
    --  Counter nonces: Fixed followed by a 64-bit counter starting at 0.

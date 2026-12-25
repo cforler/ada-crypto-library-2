@@ -35,8 +35,24 @@
 --    - Key control (SP 800-108r1, 6.7): someone who knows the master
 --      key and chooses the Context can steer parts of the output of
 --      CMAC-based derivation. This does not matter when the master key
---      is secret, the usual case; where both parties of a key agreement
---      know it, prefer a KDF based on HMAC or KMAC.
+--      is secret, the usual case. Where both parties of a key agreement
+--      know it, use Derive_With_K0 (the mitigation of SP 800-108r1, 4.1)
+--      or a KDF based on HMAC or KMAC.
+--
+--  Derive_With_K0 is the variant of SP 800-108r1-upd1, section 4.1,
+--  against key control: it first computes
+--
+--     K(0) = CMAC (Master_Key, Label || 16#00# || Context || [L]_32)
+--
+--  and appends it to the input of every block:
+--
+--     CMAC (Master_Key, [i]_32 || Label || 16#00# || Context || [L]_32 || K(0))
+--
+--  Its output differs from Derive's; both sides of a protocol must use
+--  the same one. Derive is the form that NIST ACVP tests and other
+--  libraries implement; use Derive_With_K0 where a protocol specifies it
+--  or where the master key is not secret to everyone who picks the
+--  Context.
 --
 --  Constant time: like AES_CMAC. The lengths of Label, Context and
 --  Output are public.
@@ -56,7 +72,7 @@ is
    with
      Pre               => Is_Initialized (Ctx)
                           and then Output'Length in 1 .. Max_Output_Length,
-     Exceptional_Cases => (Program_Error => True);
+     Exceptional_Cases => (Program_Error => not Is_Initialized (Ctx));
 
    procedure Derive
      (Ctx     : AES_CMAC.Context;
@@ -65,7 +81,7 @@ is
       Output  : out AES.Key_128)
    with
      Pre               => Is_Initialized (Ctx),
-     Exceptional_Cases => (Program_Error => True);
+     Exceptional_Cases => (Program_Error => not Is_Initialized (Ctx));
 
    procedure Derive
      (Ctx     : AES_CMAC.Context;
@@ -74,7 +90,7 @@ is
       Output  : out AES.Key_192)
    with
      Pre               => Is_Initialized (Ctx),
-     Exceptional_Cases => (Program_Error => True);
+     Exceptional_Cases => (Program_Error => not Is_Initialized (Ctx));
 
    procedure Derive
      (Ctx     : AES_CMAC.Context;
@@ -83,7 +99,45 @@ is
       Output  : out AES.Key_256)
    with
      Pre               => Is_Initialized (Ctx),
-     Exceptional_Cases => (Program_Error => True);
+     Exceptional_Cases => (Program_Error => not Is_Initialized (Ctx));
+
+   --  The variant with K(0) (see above).
+   procedure Derive_With_K0
+     (Ctx     : AES_CMAC.Context;
+      Label   : Byte_Array;
+      Context : Byte_Array;
+      Output  : out Byte_Array)
+   with
+     Pre               => Is_Initialized (Ctx)
+                          and then Output'Length in 1 .. Max_Output_Length,
+     Exceptional_Cases => (Program_Error => not Is_Initialized (Ctx));
+
+   procedure Derive_With_K0
+     (Ctx     : AES_CMAC.Context;
+      Label   : Byte_Array;
+      Context : Byte_Array;
+      Output  : out AES.Key_128)
+   with
+     Pre               => Is_Initialized (Ctx),
+     Exceptional_Cases => (Program_Error => not Is_Initialized (Ctx));
+
+   procedure Derive_With_K0
+     (Ctx     : AES_CMAC.Context;
+      Label   : Byte_Array;
+      Context : Byte_Array;
+      Output  : out AES.Key_192)
+   with
+     Pre               => Is_Initialized (Ctx),
+     Exceptional_Cases => (Program_Error => not Is_Initialized (Ctx));
+
+   procedure Derive_With_K0
+     (Ctx     : AES_CMAC.Context;
+      Label   : Byte_Array;
+      Context : Byte_Array;
+      Output  : out AES.Key_256)
+   with
+     Pre               => Is_Initialized (Ctx),
+     Exceptional_Cases => (Program_Error => not Is_Initialized (Ctx));
 
 private
 
