@@ -72,7 +72,7 @@ is
       Auth_Tag : out Tag)
    with
      Pre               => Is_Initialized (Ctx),
-     Exceptional_Cases => (Program_Error => True);
+     Exceptional_Cases => (Program_Error => not Is_Initialized (Ctx));
 
    --  True if Auth_Tag is the tag of Message. The comparison takes the
    --  same time wherever the tags differ.

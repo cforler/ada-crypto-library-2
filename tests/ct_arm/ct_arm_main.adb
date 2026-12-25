@@ -25,6 +25,7 @@ with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
+with Adacrypt.AES_SIV;
 with Adacrypt.Constant_Time;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
@@ -174,6 +175,36 @@ procedure CT_Arm_Main is
       Sink := Boolean'Pos (Ok) + Boolean'Pos (Bad);
    end Check_GCM_SIV;
 
+   -------------
+   -- AES-SIV --
+   -------------
+
+   procedure Check_AES_SIV (V : Variant) is
+      K   : AES_SIV.Key_256;
+      AD  : Byte_Array (0 .. 20);
+      M   : Byte_Array (0 .. 70);
+      M2  : Byte_Array (0 .. 70);
+      C   : Byte_Array (0 .. 70);
+      T   : AES_SIV.Tag;
+      Ctx : AES_SIV.Context;
+      Ok  : Boolean;
+      Bad : Boolean;
+   begin
+      Fill (Byte_Array (K), V, 20);
+      Fill (AD, V, 21);
+      Fill (M, V, 22);
+      Mark (81);
+      AES_SIV.Initialize (Ctx, K);
+      AES_SIV.Encrypt (Ctx, [1, 2, 3], AD, M, C, T);
+      AES_SIV.Decrypt (Ctx, [1, 2, 3], AD, C, T, M2, Ok);
+      T (0) := T (0) xor 1;
+      AES_SIV.Decrypt (Ctx, [1, 2, 3], AD, C, T, M2, Bad);
+      AES_SIV.Encrypt_Deterministic (Ctx, AD, M (0 .. 9), C (0 .. 9), T);
+      AES_SIV.Wipe (Ctx);
+      Mark (82);
+      Sink := Boolean'Pos (Ok) + Boolean'Pos (Bad);
+   end Check_AES_SIV;
+
    --------------------
    -- AES-CMAC, KDF  --
    --------------------
@@ -285,6 +316,7 @@ begin
       Check_GCM (V);
       Check_Explicit (V);
       Check_GCM_SIV (V);
+      Check_AES_SIV (V);
       Check_CMAC (V);
       Check_Random (V);
       Check_Compare (V);

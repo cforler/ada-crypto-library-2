@@ -73,7 +73,7 @@ hard to misuse.
 | M7 | Keys of the wrong size are rejected by the compiler (distinct key types); a key cannot be copied by accident (limited types for schedules and contexts). | design |
 | M8 | The common case is safe by default: a default that is insecure (short tag, explicit nonce, no entropy) needs an explicit choice. | review |
 | M9 | Results the caller must check (`Success`, `Valid`, `Result`) cannot be ignored silently where that matters: in SPARK, unused `out` values are reported; documentation shows the check. | review |
-| M10 | A repeated nonce does not break confidentiality and authenticity (nonce-misuse resistance, AES-GCM-SIV), for systems where counters can go wrong (restarts, restored states). | auto: `AES_GCM_SIV` (RFC 8452), `Test_AES_GCM_SIV` (Wycheproof with RFC 8452, independent implementation, repeated nonce) |
+| M10 | A repeated nonce does not break confidentiality and authenticity (nonce-misuse resistance, AES-GCM-SIV, AES-SIV), for systems where counters can go wrong (restarts, restored states); and one mode needs no polynomial MAC (AES-SIV: CMAC only). | auto: `AES_GCM_SIV` (RFC 8452), `AES_SIV` (RFC 5297); `Test_AES_GCM_SIV`, `Test_AES_SIV` (Wycheproof with the RFC vectors, independent implementation, repeated nonce) |
 
 ## R: Randomness
 
@@ -192,3 +192,4 @@ item above if none fits.
 | F5 | The KDF offered no protection against key control (a party who knows the master key and chooses the Context steers the output of CMAC). Now `Derive_With_K0`, the mitigation of SP 800-108r1-upd1, 4.1, with vectors from an independent computation. | audit | #62 |
 | B7 | `Self_Test.Known_Answers` had no known-answer test of the KDF. Now `KDF_Failed`. | audit | #62 |
 | M3 | The limit of 2**32 random nonces is per key (SP 800-38D 8.3), but the context counts only its own; the documentation said "per key" as if the library enforced it. Now stated where it applies. | audit | #62 |
+| M10 | Every misuse-resistant mode relied on a polynomial MAC (POLYVAL); with AES-GCM, GHASH's key H leaks after one repeated nonce and allows forgeries. Now AES-SIV (RFC 5297): CMAC and counter mode only, nonce-based and deterministic (key wrapping). | review (maintainer) | #63 |

@@ -11,6 +11,7 @@ with Adacrypt.Test_AES;
 with Adacrypt.Test_Nonces;
 with Test_AES_CMAC;
 with Test_AES_GCM_SIV;
+with Test_AES_SIV;
 with Test_KDF_CMAC;
 with Test_AES_GCM;
 with Test_Base;
@@ -35,6 +36,7 @@ begin
    Test_AES_GCM;
    Test_AES_CMAC;
    Test_AES_GCM_SIV;
+   Test_AES_SIV;
    Test_KDF_CMAC;
    Test_CTR_DRBG;
    Test_Fast_Key_Erasure;
