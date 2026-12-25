@@ -150,3 +150,23 @@ CII-Best-Practices rises.
 | dynamic_analysis_unsafe (SUGGESTED) | Met | Ada runtime checks (index, range, overflow) on in tests and fuzzing; Valgrind |
 | dynamic_analysis_enable_assertions (SUGGESTED) | Met | dev builds with `-gnata` (contracts and assertions) in tests and fuzzing |
 | dynamic_analysis_fixed (MUST) | Met | test, check and fuzzing failures block a merge; none open |
+
+## OSPS Baseline, level 1 (baseline-1)
+
+The Best Practices site also assesses the
+[OSPS Baseline](https://baseline.openssf.org); project 18698 applies for
+level 1. The answers the site does not fill in by itself:
+
+| Criterion | Answer | Justification |
+|---|---|---|
+| OSPS-AC-02.01 | Met | personal repository: nobody gets access automatically; a collaborator must be invited by the owner and accept, so every permission is assigned by hand; no collaborators besides the maintainer |
+| OSPS-AC-03.01 | Met | branch ruleset on the default branch: changes only by pull request with the required CI job and linear history; force pushes blocked; no bypass, not even for the owner |
+| OSPS-AC-03.02 | Met | the same ruleset restricts deletion of the default branch, without bypass |
+| OSPS-BR-01.01 | Met | workflows put no untrusted metadata (titles, branch names, comments) into `run:`; the tag name in the release workflow and the inputs of the manual fuzzing run go through `env` and are validated (tag = version in `alire.toml`, signed, on `main`; `tools/fuzz.sh` accepts only a number of seconds and known targets) |
+| OSPS-BR-01.03 | Met | pull requests run with `pull_request` (not `pull_request_target`): no secrets, a read-only token; write permissions only in the release (signed tags on `main`) and Scorecard jobs, which never run on pull requests |
+| OSPS-BR-07.01 | Met | GitHub secret scanning with push protection is on; `.gitignore` keeps build output out; releases are signed keylessly (Sigstore) and with the maintainer's key, kept outside the repository |
+| OSPS-QA-02.01 | Met | `alire.toml` lists the dependencies: only the GNAT toolchain (`gnat >= 14`), no libraries |
+| OSPS-QA-04.01 | N/A | one repository |
+| OSPS-QA-05.01 | Met | no generated executables in the repository (`.gitignore` for build output; checked: no binary file is tracked) |
+| OSPS-QA-05.02 | Met | no binary files at all; test vectors are hex text |
+| OSPS-VM-02.01 | Met | SECURITY.md: private reporting through GitHub, the maintainer named |
