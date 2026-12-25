@@ -591,7 +591,9 @@ to report vulnerabilities (coordinated disclosure: acknowledgement within
 assessment of the main threats: [Design](docs/design.md); dependencies:
 [Dependencies](docs/dependencies.md). How the primitives relate to the
 BSI's recommendations (TR-02102-1, 2026-01), with the deviations:
-[TR-02102-1](docs/tr-02102-1.md).
+[TR-02102-1](docs/tr-02102-1.md). For institutions with a Grundschutz++
+ISMS: an OSCAL component definition of what ACL 2.0 contributes to its
+requirements ([OSCAL](docs/oscal.md)).
 
 ## No warranty
 

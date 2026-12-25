@@ -1,0 +1,755 @@
+{
+  "component-definition": {
+    "uuid": "030dc86d-3887-55f8-ab95-4fd69de2281e",
+    "metadata": {
+      "title": "Ada Crypto Library 2.0 (ACL 2.0): component definition for Grundschutz++",
+      "last-modified": "2026-12-25T00:00:00Z",
+      "version": "2.0.0-alpha.2",
+      "oscal-version": "1.1.2",
+      "remarks": "Describes how ACL 2.0 supports requirements of the BSI catalogue Grundschutz++ (Anwenderkatalog) when an institution uses the library in its software, and what remains the institution's or application's part. Control titles are those of the German catalogue. Not an assessment by the BSI. Kept in docs/oscal/ and checked in CI (docs/oscal.md).",
+      "parties": [
+        {
+          "uuid": "ddb09eb0-0f85-55e6-97d1-a62a28af992e",
+          "type": "person",
+          "name": "Christian Forler",
+          "links": [
+            {
+              "href": "https://github.com/cforler",
+              "rel": "website"
+            }
+          ]
+        }
+      ],
+      "responsible-parties": [
+        {
+          "role-id": "maintainer",
+          "party-uuids": [
+            "ddb09eb0-0f85-55e6-97d1-a62a28af992e"
+          ]
+        }
+      ],
+      "roles": [
+        {
+          "id": "maintainer",
+          "title": "Maintainer of ACL 2.0"
+        }
+      ]
+    },
+    "components": [
+      {
+        "uuid": "3c12e0b7-3b61-5598-b894-907eea9539e3",
+        "type": "software",
+        "title": "Ada Crypto Library 2.0 (ACL 2.0)",
+        "description": "Standardized cryptography in pure Ada/SPARK: AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, CMAC-based KDF, CTR_DRBG, constant-time, free of C dependencies, for full and light/embedded runtimes; intended for high-integrity use. Apache License 2.0.",
+        "purpose": "Cryptographic primitives for applications that protect data at rest and in transit.",
+        "props": [
+          {
+            "name": "version",
+            "value": "2.0.0-alpha.2"
+          }
+        ],
+        "links": [
+          {
+            "href": "https://github.com/cforler/ada-crypto-library-2",
+            "rel": "website"
+          }
+        ],
+        "responsible-roles": [
+          {
+            "role-id": "maintainer",
+            "party-uuids": [
+              "ddb09eb0-0f85-55e6-97d1-a62a28af992e"
+            ]
+          }
+        ],
+        "control-implementations": [
+          {
+            "uuid": "d143f17f-fcec-54b9-b1b2-9c3550442219",
+            "source": "#f5da4fe6-aa7d-5a25-9ade-672fa9c1680e",
+            "description": "Requirements of Grundschutz++ (key management, software development, changes and tests, vulnerability management) that ACL 2.0 meets as a component, or supports with stated responsibilities of the application.",
+            "implemented-requirements": [
+              {
+                "uuid": "fd6bba9e-001a-5694-9cc0-24a271381c28",
+                "control-id": "_d9e08db0-484e-4cce-89de-2f29f1a52e4e",
+                "description": "Etablierte Algorithmen bei der Schlüsselerzeugung: ACL 2.0 provides only established, standardized mechanisms for generating keys: random keys from Random.Entropy (getrandom, blocking until the kernel generator is seeded, with SP 800-90B health tests), CTR_DRBG after NIST SP 800-90A, and derived keys from AES_CMAC.KDF after NIST SP 800-108r1. How they relate to BSI TR-02102-1 is documented, including deviations.",
+                "links": [
+                  {
+                    "href": "#62a33d95-4f53-56da-aadb-86dba5a76d53",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#87c7ce26-b0ef-59b9-a77f-1a09a1ef2ae1",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: The application uses these mechanisms and no others for its keys; key derivation from a non-uniform secret or a password is not covered (see the TR-02102-1 comparison)."
+              },
+              {
+                "uuid": "1b0487c2-023b-5231-9f99-d60a385c1533",
+                "control-id": "_39301f7d-20ca-49c0-97e5-a8b048877e68",
+                "description": "Schlüssellänge: Keys are distinct types of fixed length (AES.Key_128, Key_192, Key_256; SIV keys of 256, 384, 512 bits): shorter keys cannot be passed. All lengths meet the minimum of BSI TR-02102-1; AES-256 is available for long-term protection.",
+                "links": [
+                  {
+                    "href": "#62a33d95-4f53-56da-aadb-86dba5a76d53",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#87c7ce26-b0ef-59b9-a77f-1a09a1ef2ae1",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: The application chooses the key length its parameter requires (AES-256 where TR-02102-1 advises it)."
+              },
+              {
+                "uuid": "bd502f61-8bd3-5840-b7e1-6cb11e0c0075",
+                "control-id": "_426ad852-4455-43a4-b4ff-795ee2caa47b",
+                "description": "Kriterien für die Qualität von Zufallszahlen: Random.Entropy reads the kernel generator through getrandom without flags (as TR-02102-1, 8.5.1 recommends for GNU/Linux) and applies the repetition count and adaptive proportion tests of NIST SP 800-90B to every request; a failure is reported, never ignored. Generators (CTR_DRBG, fast-key-erasure) are seeded from it with at least 256 bits, detect copies made by fork and refuse to run in them.",
+                "links": [
+                  {
+                    "href": "#62a33d95-4f53-56da-aadb-86dba5a76d53",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#51cc82b6-08c0-5951-bba2-3247c418a4a5",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#20427287-1f51-591f-b739-04615f9eb168",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: The generators are not evaluated against the AIS 20/31 classes; where an evaluated generator is required, the application uses one. Snapshots of virtual machines are not detected."
+              },
+              {
+                "uuid": "12d912ad-31d8-5200-b219-d99406ea062c",
+                "control-id": "_88e6ce16-583d-40b4-a0cc-8a31bbb8c62c",
+                "description": "Etablierte Algorithmen beim Transport: For wrapping keys for transport or storage ACL 2.0 offers AEAD modes that TR-02102-1 (3.3) allows for key wrapping: AES-GCM and AES-GCM-SIV. AES-KW/KWP is planned.",
+                "links": [
+                  {
+                    "href": "#62a33d95-4f53-56da-aadb-86dba5a76d53",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: The application follows the wrapping rules of TR-02102-1 (key encryption key at least as strong, no key wrapped twice under one key encryption key, limited unwrapping attempts)."
+              },
+              {
+                "uuid": "981d4c76-611c-592b-aa69-2f75e3d3ee08",
+                "control-id": "_efea2ba5-e5b5-4344-9341-b87340dab114",
+                "description": "Etablierte Algorithmen bei der Schlüsselnutzung: ACL 2.0 implements only published standards (FIPS 197, NIST SP 800-38B/D, SP 800-108r1, SP 800-90A/B, RFC 8452, RFC 5297), tested against their vectors and Project Wycheproof. The comparison with TR-02102-1 marks AES-SIV and CMAC tags below 96 bits as not covered by its recommendations.",
+                "links": [
+                  {
+                    "href": "#62a33d95-4f53-56da-aadb-86dba5a76d53",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#87c7ce26-b0ef-59b9-a77f-1a09a1ef2ae1",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: An application bound to TR-02102-1 uses AES-GCM or AES-GCM-SIV instead of AES-SIV and full CMAC tags."
+              },
+              {
+                "uuid": "e6620721-fc58-5642-89b5-5d094af5ab7d",
+                "control-id": "_c5ed06a9-b144-43a9-b269-ff914304036a",
+                "description": "Zweckbindung: AES_CMAC.KDF derives a separate key for every purpose, bound to it by Label and Context; key types differ by algorithm, so a key of one algorithm cannot be passed to another by mistake.",
+                "links": [
+                  {
+                    "href": "#87c7ce26-b0ef-59b9-a77f-1a09a1ef2ae1",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: The application defines its purposes as labels and does not use one key for two purposes."
+              },
+              {
+                "uuid": "3aed4877-a974-55ab-8509-7a77b37d02f2",
+                "control-id": "_3ec4d43b-001d-4911-9adf-707657321030",
+                "description": "Integrität: Keys wrapped with AES-GCM or AES-GCM-SIV are authenticated: a changed wrapped key is rejected before it is used, and nothing is released. With ADACRYPT_FAULT=detect the key expansion is checked against faults before use; Self_Test.Run checks every primitive against known answers.",
+                "links": [
+                  {
+                    "href": "#20427287-1f51-591f-b739-04615f9eb168",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#e8d068d7-461e-54d8-b8e6-74262d29cab7",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: The application verifies stored keys (by unwrapping or a tag) before each use."
+              },
+              {
+                "uuid": "54226f90-458a-5dae-9152-a077403f71f5",
+                "control-id": "_4eb39607-cb0f-4dac-8a4c-5637fe5f3ab3",
+                "description": "Vorgehensweise nach Nutzung: Every type that holds secrets has a Wipe procedure; every public operation clears the stack and registers it used when it ends (ADACRYPT_STRUB=all makes the compiler guarantee it); tests check that no secret remains in memory.",
+                "links": [
+                  {
+                    "href": "#20427287-1f51-591f-b739-04615f9eb168",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#51cc82b6-08c0-5951-bba2-3247c418a4a5",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: The application calls Wipe when a key is no longer needed and deletes stored copies."
+              },
+              {
+                "uuid": "92d0ce74-53f1-5d01-84d6-c38b0e5e3ca2",
+                "control-id": "_c16e1dd2-8fa8-43db-83e9-32c6efd86d8e",
+                "description": "Security by Design Architektur: Design principles L1-L6 (misuse-resistant interfaces: nonces chosen by the library, distinct key types, no silent failure, constant time, zeros on failure), a high-integrity core proved with SPARK, and a security checklist every change is reviewed against.",
+                "links": [
+                  {
+                    "href": "#6b9b9a94-5248-5cef-b782-4a2658b2b20e",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#28924cf7-ec03-5a1d-a189-e8a177d6b6e4",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#e8d068d7-461e-54d8-b8e6-74262d29cab7",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "8c6cfd37-7a03-5172-bce6-f8e567a8f3b5",
+                "control-id": "_79eb639b-25ed-4ce3-9d8f-c57b573c1ee3",
+                "description": "Dokumentation der (Software-)Architektur: Components, actors, actions, flows, external interfaces and attack surface are documented; every package specification states its contracts and what is proved.",
+                "links": [
+                  {
+                    "href": "#e8d068d7-461e-54d8-b8e6-74262d29cab7",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#87c7ce26-b0ef-59b9-a77f-1a09a1ef2ae1",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "72d44c98-087f-5eb7-b761-5a948d6d3f1b",
+                "control-id": "_65ec8cf9-f2aa-4eb5-85a6-914c3da3e148",
+                "description": "Widerstandsfähigkeit gegen gängige Angriffsmuster: Protection against the common attacks on cryptographic code: constant time checked in the compiled binary, verification before any plaintext is released, nonce reuse prevented, secrets wiped, fault detection, hardened tag comparison; the threat model lists each with its guard.",
+                "links": [
+                  {
+                    "href": "#e8d068d7-461e-54d8-b8e6-74262d29cab7",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#28924cf7-ec03-5a1d-a189-e8a177d6b6e4",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#20427287-1f51-591f-b739-04615f9eb168",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "1b4a2fa3-3a8c-57ff-857b-c8ba558318f4",
+                "control-id": "_467ae9d3-922b-44eb-9527-d617416e5330",
+                "description": "Eingabevalidierung: Every input from outside (ciphertexts, tags, file formats, stored counter states) is validated before use: contracts, SPARK-proved absence of runtime errors, every header field authenticated; fuzzing with AFL++ checks it on every change.",
+                "links": [
+                  {
+                    "href": "#e8d068d7-461e-54d8-b8e6-74262d29cab7",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#247ef7eb-7949-56f5-a962-03997fb2d05d",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "c48c69a8-d600-511f-9aad-044fc1818b7d",
+                "control-id": "_2eeb41fa-2354-4ea3-a641-c7e5a33a3087",
+                "description": "Replay-Angriffe: ACL 2.0 binds segments of encrypted files to their position and file (STREAM), so replayed or reordered segments are rejected; it provides counter nonces that can serve as message numbers.",
+                "links": [
+                  {
+                    "href": "#87c7ce26-b0ef-59b9-a77f-1a09a1ef2ae1",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#e8d068d7-461e-54d8-b8e6-74262d29cab7",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: Replay protection of messages is the protocol's task: the application checks message numbers or nonces it has seen."
+              },
+              {
+                "uuid": "385e65af-9079-596e-aff3-6c248efc8e3e",
+                "control-id": "_e06f7f69-4c90-4e39-b6be-a9428548e824",
+                "description": "Routinen zur Fehlerbehandlung: Failures are reported as results (Success, status types), never ignored; the exceptions that remain are documented per operation (Exceptional_Cases) and proved not to occur otherwise.",
+                "links": [
+                  {
+                    "href": "#87c7ce26-b0ef-59b9-a77f-1a09a1ef2ae1",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#20427287-1f51-591f-b739-04615f9eb168",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "87f87108-1eec-57b7-a092-41f21ae2b6fc",
+                "control-id": "_2b3f6962-b23f-4698-984e-f5b942ab2fdd",
+                "description": "Deaktivierung der Ausgabe schützenswerter Daten durch Fehlermeldungen: A failed decryption or verification returns only a Boolean or status and an all-zero output (proved); no message, exception text or timing reveals why or where it failed.",
+                "links": [
+                  {
+                    "href": "#e8d068d7-461e-54d8-b8e6-74262d29cab7",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#87c7ce26-b0ef-59b9-a77f-1a09a1ef2ae1",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "5524a5b4-1a25-5a1a-a0ae-7a6e1381a194",
+                "control-id": "_54b5a504-5b17-4fea-8514-079d99eb0102",
+                "description": "Einbindung externer Software: The library has no external dependencies besides the Ada runtime and the C library; tools come from standard channels and are fixed to versions or commit hashes; new dependencies need a stated reason.",
+                "links": [
+                  {
+                    "href": "#b9f27bd3-15c2-5b21-be75-c0999b5aef10",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#28924cf7-ec03-5a1d-a189-e8a177d6b6e4",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "a1195a9d-6536-52b8-8c29-358328d9afd9",
+                "control-id": "_5b695087-3a35-441a-b8c9-9937a681a996",
+                "description": "Softwarebestandteile (SBOM): Every release has an SBOM after BSI TR-03183-2 (CycloneDX 1.6), checked in CI.",
+                "links": [
+                  {
+                    "href": "#db3e5782-8cb5-52df-8b48-65520c9448d5",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "aeab21fa-d38c-52b1-8ce7-e5a68f8021c8",
+                "control-id": "_62b75210-9470-456f-a191-9bbe48da5313",
+                "description": "Integrität externer Software: CI actions are pinned to full commit hashes (CI rejects anything else); AFL++ is built from a fixed commit; Python packages are installed at exact versions.",
+                "links": [
+                  {
+                    "href": "#b9f27bd3-15c2-5b21-be75-c0999b5aef10",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#1d6f1315-088f-5fcd-ba21-966db474ef0f",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "05c40de3-0825-5aef-a973-0197c5c3b6f5",
+                "control-id": "_3d451248-af76-44a4-87b9-8a86cdff4c28",
+                "description": "Updates externer Software: Dependabot proposes updates and security updates; dependency review blocks pull requests that add dependencies with known vulnerabilities; thresholds before a release are defined.",
+                "links": [
+                  {
+                    "href": "#be300345-74e7-5a33-933d-85c6f022eb73",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#b9f27bd3-15c2-5b21-be75-c0999b5aef10",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "e02354b6-1276-575b-81c9-9b92aa2083d9",
+                "control-id": "_615f77e2-9734-4778-ba5a-95a6b80a92d9",
+                "description": "Compileroptionen: The library is compiled with stack canaries, stack-clash protection and control-flow integrity (CET, PAC/BTI), checked in the binary on x86-64 and ARM64; optional stack scrubbing by the compiler.",
+                "links": [
+                  {
+                    "href": "#3437900a-8c53-5ad2-98a4-aa484ee7a10d",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#20427287-1f51-591f-b739-04615f9eb168",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "cff53bc3-df31-58cd-a06b-0962b7188758",
+                "control-id": "_973bc793-3acb-4d77-9b7e-9599090c3779",
+                "description": "Deterministischer Binärcode: The released source archive is reproducible bit for bit from the signed tag (git archive, gzip -n); acl-check.sh rebuilds and compares it. The tool versions of CI are fixed.",
+                "links": [
+                  {
+                    "href": "#db3e5782-8cb5-52df-8b48-65520c9448d5",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#8cef54d4-4b99-5c3c-8dd0-f9b89d094297",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: Binaries are built by the application with its own toolchain."
+              },
+              {
+                "uuid": "31ca208b-37df-56ce-a0ed-b4523d52cc38",
+                "control-id": "_fa1f8609-00d9-4d70-84cb-b3616efea279",
+                "description": "Voreinstellungen nach dem Prinzip \"Security by Default\": The defaults are the safe choices: the portable variant (constant time on any CPU), nonces chosen by the library, full tags, the profile high_integrity with every protective option on.",
+                "links": [
+                  {
+                    "href": "#542faab6-9fad-5d93-aae5-7a5af0db3f41",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#3437900a-8c53-5ad2-98a4-aa484ee7a10d",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "b05b892a-0a24-5568-9fd5-1faf3e7164ab",
+                "control-id": "_e2458854-ad5a-433f-896c-e3eef23b6952",
+                "description": "Protokollierung von Codeänderungen: Every change is a commit on main through a pull request (branch ruleset without bypass), with author, time, content and reason; DCO sign-off; changes users notice in CHANGELOG.md.",
+                "links": [
+                  {
+                    "href": "#585b021e-243d-5f2e-b63a-db95932e0ab8",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#7e1e286c-f598-58a9-bde1-169c9663a54c",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "7013b1c6-1c1a-5526-a8f6-f78ce4bc12c2",
+                "control-id": "_080fdbcd-0a91-4374-9d1a-c7a1eb078e97",
+                "description": "Test bei Änderungen am Quellcode: Every pull request runs the tests in every variant and build mode, SPARK proofs, constant-time checks, fault campaign, coverage, fuzzing and the oldest supported compiler; a failure blocks the merge.",
+                "links": [
+                  {
+                    "href": "#6b9b9a94-5248-5cef-b782-4a2658b2b20e",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#1d6f1315-088f-5fcd-ba21-966db474ef0f",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "5965c440-384f-5e48-a272-8509e58b89bc",
+                "control-id": "_649b5b3b-fd58-4bec-84bb-71c93b264f94",
+                "description": "Verankerung des Zeitraums für Updates: The newest release receives security updates as soon as possible; a release stops receiving them when the next one is published.",
+                "links": [
+                  {
+                    "href": "#51cc82b6-08c0-5951-bba2-3247c418a4a5",
+                    "rel": "reference"
+                  }
+                ],
+                "remarks": "Responsibility of the application: This is the support of the open-source project; longer support for particular versions is a matter of agreement with the maintainer."
+              },
+              {
+                "uuid": "73ee6665-03f9-5306-b701-27c0fcfba8e0",
+                "control-id": "_ca255009-1c23-47a7-b0f6-a79693b47b95",
+                "description": "Information über Zeitraum für Updates: The support period is published in the security policy and repeated in the release notes.",
+                "links": [
+                  {
+                    "href": "#51cc82b6-08c0-5951-bba2-3247c418a4a5",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#db3e5782-8cb5-52df-8b48-65520c9448d5",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "475a0a2b-0e01-5148-86ac-deed7c608603",
+                "control-id": "_878e31fd-614f-4034-8d96-2604e4ed6b92",
+                "description": "Integritätsprüfung: Users can verify every release: checksums, signed build provenance (Sigstore), the signed tag and reproduction; acl-check.sh does all in one go without a GitHub account.",
+                "links": [
+                  {
+                    "href": "#db3e5782-8cb5-52df-8b48-65520c9448d5",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#8cef54d4-4b99-5c3c-8dd0-f9b89d094297",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "4782839d-12f5-5244-b9b0-2c82552d5350",
+                "control-id": "_f89b3d65-b38d-4269-80a1-2d5c6b8a9ad9",
+                "description": "Freigabe nach Änderungen und Tests: Releases are made only from signed tags on main, after the reviewed and tested pull requests; make release-tag repeats the release checks.",
+                "links": [
+                  {
+                    "href": "#db3e5782-8cb5-52df-8b48-65520c9448d5",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#585b021e-243d-5f2e-b63a-db95932e0ab8",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "139cec7a-60bb-59ec-88f4-1e53e0863024",
+                "control-id": "_8a9a1a39-1ead-4c8a-bcda-5bf14c970df1",
+                "description": "Sichere Bereitstellung: Releases are built by a workflow from the signed tag, with SBOM, checksums and signed provenance, and published over HTTPS; published releases are never replaced.",
+                "links": [
+                  {
+                    "href": "#db3e5782-8cb5-52df-8b48-65520c9448d5",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "fb4f4bc1-09ac-5f3b-b836-fecec0e66208",
+                "control-id": "_15a34e7f-067f-4f27-92a8-4d32cce4dee6",
+                "description": "Testabdeckung: Statement, decision and MC/DC coverage are measured; no uncovered code outside justified exemptions.",
+                "links": [
+                  {
+                    "href": "#20427287-1f51-591f-b739-04615f9eb168",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "de243b5f-6548-5de0-a2eb-865ebddb67f5",
+                "control-id": "_73fab6c7-c60f-4ee5-bd97-e842915cf98d",
+                "description": "Kontinuierliche Tests: Every change is tested automatically; fuzzing and OpenSSF Scorecard also run weekly.",
+                "links": [
+                  {
+                    "href": "#6b9b9a94-5248-5cef-b782-4a2658b2b20e",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#1d6f1315-088f-5fcd-ba21-966db474ef0f",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "77503549-07ea-5f16-ac64-052bf9e69ad8",
+                "control-id": "_ab876d7f-a36e-4efe-94b3-d62af35b3ca8",
+                "description": "Analyse der Zusammensetzung: Dependency review of every pull request; SBOM of every release.",
+                "links": [
+                  {
+                    "href": "#be300345-74e7-5a33-933d-85c6f022eb73",
+                    "rel": "reference"
+                  },
+                  {
+                    "href": "#db3e5782-8cb5-52df-8b48-65520c9448d5",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "6c25c6b9-c367-58c0-a0cb-182a95e74fd9",
+                "control-id": "_5bd70855-3756-4f70-b5d5-98e5211cd1ed",
+                "description": "Fuzzing: Coverage-guided fuzzing with AFL++ of the authenticated encryption modes, CMAC, the file format and the persistent counter, with checks beyond crashes; in CI and weekly.",
+                "links": [
+                  {
+                    "href": "#247ef7eb-7949-56f5-a962-03997fb2d05d",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "0188e1d5-0380-5cc6-ae1f-f4b04606d342",
+                "control-id": "_9a713453-4359-4383-a94d-5cfeeae045b8",
+                "description": "Signatur: The release is the documented approval: a tag signed by the maintainer, and build provenance signed for the release workflow.",
+                "links": [
+                  {
+                    "href": "#db3e5782-8cb5-52df-8b48-65520c9448d5",
+                    "rel": "reference"
+                  }
+                ]
+              },
+              {
+                "uuid": "ce604341-4942-5f8f-9152-efcf66b78bd6",
+                "control-id": "_cb35b6b0-15c3-488f-8759-ad66fe4883fa",
+                "description": "Koordinierte Offenlegung von Sicherheitslücken: Private reporting through GitHub; acknowledgement within 30 days, disclosure at the latest 90 days after a report; security advisories for every fixed vulnerability.",
+                "links": [
+                  {
+                    "href": "#51cc82b6-08c0-5951-bba2-3247c418a4a5",
+                    "rel": "reference"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "back-matter": {
+      "resources": [
+        {
+          "uuid": "f5da4fe6-aa7d-5a25-9ade-672fa9c1680e",
+          "title": "Anwenderkatalog Grundschutz++",
+          "rlinks": [
+            {
+              "href": "https://raw.githubusercontent.com/BSI-Bund/Stand-der-Technik-Bibliothek/6d4a2b8b9cd9764ae8d7ddb94986758ed3cfaca5/control_layer/Grundschutz++/Grundschutz++-resolved_catalog.json"
+            }
+          ]
+        },
+        {
+          "uuid": "87c7ce26-b0ef-59b9-a77f-1a09a1ef2ae1",
+          "title": "README",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/README.md"
+            }
+          ]
+        },
+        {
+          "uuid": "51cc82b6-08c0-5951-bba2-3247c418a4a5",
+          "title": "Security policy",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/SECURITY.md"
+            }
+          ]
+        },
+        {
+          "uuid": "585b021e-243d-5f2e-b63a-db95932e0ab8",
+          "title": "Governance",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/GOVERNANCE.md"
+            }
+          ]
+        },
+        {
+          "uuid": "6b9b9a94-5248-5cef-b782-4a2658b2b20e",
+          "title": "Contributing",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/CONTRIBUTING.md"
+            }
+          ]
+        },
+        {
+          "uuid": "7e1e286c-f598-58a9-bde1-169c9663a54c",
+          "title": "Changelog",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/CHANGELOG.md"
+            }
+          ]
+        },
+        {
+          "uuid": "e8d068d7-461e-54d8-b8e6-74262d29cab7",
+          "title": "Design and security assessment",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/design.md"
+            }
+          ]
+        },
+        {
+          "uuid": "62a33d95-4f53-56da-aadb-86dba5a76d53",
+          "title": "Comparison with BSI TR-02102-1",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/tr-02102-1.md"
+            }
+          ]
+        },
+        {
+          "uuid": "28924cf7-ec03-5a1d-a189-e8a177d6b6e4",
+          "title": "Security checklist",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/security-checklist.md"
+            }
+          ]
+        },
+        {
+          "uuid": "20427287-1f51-591f-b739-04615f9eb168",
+          "title": "High-integrity use",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/high-integrity.md"
+            }
+          ]
+        },
+        {
+          "uuid": "db3e5782-8cb5-52df-8b48-65520c9448d5",
+          "title": "Releases",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/releases.md"
+            }
+          ]
+        },
+        {
+          "uuid": "b9f27bd3-15c2-5b21-be75-c0999b5aef10",
+          "title": "Dependencies",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/dependencies.md"
+            }
+          ]
+        },
+        {
+          "uuid": "247ef7eb-7949-56f5-a962-03997fb2d05d",
+          "title": "Fuzzing",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/fuzzing.md"
+            }
+          ]
+        },
+        {
+          "uuid": "be300345-74e7-5a33-933d-85c6f022eb73",
+          "title": "Policy for findings of automated analysis",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/analysis-policy.md"
+            }
+          ]
+        },
+        {
+          "uuid": "3437900a-8c53-5ad2-98a4-aa484ee7a10d",
+          "title": "Build options",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/build-options.md"
+            }
+          ]
+        },
+        {
+          "uuid": "542faab6-9fad-5d93-aae5-7a5af0db3f41",
+          "title": "Getting started",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/getting-started.md"
+            }
+          ]
+        },
+        {
+          "uuid": "1d6f1315-088f-5fcd-ba21-966db474ef0f",
+          "title": "CI workflow",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/.github/workflows/ci.yml"
+            }
+          ]
+        },
+        {
+          "uuid": "8cef54d4-4b99-5c3c-8dd0-f9b89d094297",
+          "title": "acl-check.sh",
+          "rlinks": [
+            {
+              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/acl-check.sh"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
