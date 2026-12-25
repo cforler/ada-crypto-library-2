@@ -105,18 +105,25 @@ Releases are made from `main` only, from reviewed and tested commits.
 
 1. Set the version in `alire.toml` (Semantic Versioning: `X.Y.Z`, or
    `X.Y.Z-alpha.N` and the like for pre-releases) in a pull request, and
-   merge it after CI has passed.
-2. On the merged commit of `main`, create a **signed, annotated tag** and
-   push it:
+   merge it after CI has passed. Only the library crate gets the release
+   version; the test crates (`tests/`, `embedded_check/`, `tests/ct_arm/`)
+   are not released.
+2. On the merged commit of `main`, create the **signed, annotated tag**
+   with `make release-tag`, and push it:
 
    ```sh
    git switch main && git pull --ff-only
-   git tag -s vX.Y.Z -m "Release X.Y.Z"
-   git push origin vX.Y.Z
+   make release-tag             # creates v<version in alire.toml>
+   git push origin vX.Y.Z       # the command is printed by make release-tag
    ```
 
-   The signing key (GPG or SSH) must be registered in the GitHub account
-   as a signing key, so that GitHub shows the tag as "Verified".
+   Never type the tag name by hand: `make release-tag`
+   (`tools/release_tag.sh`) takes it from `alire.toml`, and first checks
+   what the release workflow checks: clean working tree, HEAD equals
+   `origin/main`, no `-dev` version, valid Semantic Versioning, no tag of
+   that version yet, `make release-check` passes. The signing key (GPG or
+   SSH) must be registered in the GitHub account as a signing key, so that
+   GitHub shows the tag as "Verified".
 3. The workflow `.github/workflows/release.yml` then:
    - refuses tags that do not match the version in `alire.toml`, are not
      annotated, carry no signature, or do not point to a commit on `main`;
@@ -128,6 +135,22 @@ Releases are made from `main` only, from reviewed and tested commits.
    (`gh release edit vX.Y.Z --notes-file ...`). Once security advisories
    are in force (SECURITY.md), publish the advisory with the fixed
    version as well.
+
+If the workflow refuses a tag anyway, nothing has been published: delete
+the tag (`git push origin :refs/tags/vX.Y.Z` and `git tag -d vX.Y.Z`;
+the tag ruleset lets the maintainer do so), fix the cause, and tag again.
+Then record what happened in [lessons-learned.md](lessons-learned.md).
+
+### Checklist
+
+- [ ] Version PR merged; `alire.toml` on `main` has the release version.
+- [ ] CI on `main` green for that commit.
+- [ ] `make release-tag` on `main`, then `git push origin vX.Y.Z`.
+- [ ] Release workflow green; the release shows archive, SBOM,
+      `SHA256SUMS`, `SHA512SUMS`.
+- [ ] Download checked once as in "Checking a download" above
+      (`sha512sum -c`, `gh attestation verify`).
+- [ ] Fixed vulnerabilities named in the release notes.
 
 The release itself is the documented approval: the signed tag records
 who released which commit and when; the commit records the changes and

@@ -37,7 +37,7 @@ jobs:
           git fetch -q origin +refs/tags/"$TAG":refs/tags/"$TAG"
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' alire.toml)
           if [ "$TAG" != "v$version" ]; then
-            echo "::error::Tag $TAG does not match the version $version in alire.toml"; exit 1
+            echo "::error::Tag $TAG does not match the version $version in alire.toml. Delete the tag (git push origin :refs/tags/$TAG), set the version in a pull request, and tag with make release-tag (docs/releases.md)"; exit 1
           fi
           if [ "$(git cat-file -t "$TAG")" != tag ]; then
             echo "::error::$TAG is not an annotated (signed) tag"; exit 1
