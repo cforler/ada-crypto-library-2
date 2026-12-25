@@ -33,6 +33,9 @@ is
    with Import, Convention => C, External_Name => "adacrypt_fault_corrupt";
 
    procedure Inject (Data : in out Byte_Array) is
+      --  GNAT 14 (14.1 and 14.2) crashes on the postcondition of Inject
+      --  (Data = Data'Old) with -gnata -gnatVa, that is in dev builds.
+      pragma Validity_Checks (Off);
    begin
       Corrupt (Data'Address, Data'Length);
    end Inject;

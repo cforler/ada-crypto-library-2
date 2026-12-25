@@ -14,8 +14,11 @@ project Adacrypt_Tests is
    for Main use ("test_main.adb");
    for Create_Missing_Dirs use "True";
 
+   --  -gnatwM: the tests set state on purpose that a later call (Wipe,
+   --  Initialize) must overwrite; GNAT 14 warns about that ("modified by
+   --  call, but value overwritten"), GNAT 16 does not.
    Common_Switches :=
-     ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatyg", "-gnatyM100", "-g");
+     ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatyg", "-gnatyM100", "-gnatwM", "-g");
 
    package Compiler is
       case Adacrypt.Build_Mode is

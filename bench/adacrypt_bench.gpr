@@ -13,7 +13,8 @@ project Adacrypt_Bench is
 
    package Compiler is
       for Default_Switches ("Ada") use
-        ("-gnat2022", "-gnatwa", "-gnatwe", "-gnatyg", "-gnaty-s", "-gnatyM100", "-O2");
+        --  -gnatwM: see tests/adacrypt_tests.gpr.
+        ("-gnat2022", "-gnatwa", "-gnatwM", "-gnatwe", "-gnatyg", "-gnaty-s", "-gnatyM100", "-O2");
    end Compiler;
 
 end Adacrypt_Bench;
