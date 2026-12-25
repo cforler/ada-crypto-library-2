@@ -9,6 +9,11 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ## [Unreleased]
 
+## [2.0.0-alpha.2] - 2026-12-25
+
+Second pre-release: no change of the interface; what changed is around
+the code. Release 2.0.0-alpha.1 receives no more security updates.
+
 ### Security
 
 - Coordinated vulnerability disclosure in SECURITY.md: acknowledgement
@@ -30,7 +35,9 @@ the release workflow puts it into the release notes (docs/releases.md).
   tag, reproduction) in one go, without a GitHub account (#67).
 - Releases carry their signed build provenance as a file
   (`adacrypt-X.Y.Z.intoto.jsonl`) (#69).
-- OpenSSF Scorecard and OSPS Baseline (docs/openssf.md), GOVERNANCE.md,
+- OpenSSF Best Practices badge (passing), OSPS Baseline levels 1 and 2,
+  OpenSSF Scorecard; the answers with their evidence in
+  `.bestpractices.json`, checked in CI (docs/openssf.md). GOVERNANCE.md,
   DCO check of every pull request.
 - Dependency review and CodeQL on every pull request; policy for findings
   of automated analysis (docs/analysis-policy.md); attack surface in
@@ -69,5 +76,6 @@ The first pre-release. Not audited; the API will change.
 - Release process: signed tags, reproducible archive, SBOM after BSI
   TR-03183-2, checksums, signed build provenance.
 
-[Unreleased]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.1...HEAD
+[Unreleased]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.2...HEAD
+[2.0.0-alpha.2]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.1...v2.0.0-alpha.2
 [2.0.0-alpha.1]: https://github.com/cforler/ada-crypto-library-2/releases/tag/v2.0.0-alpha.1
