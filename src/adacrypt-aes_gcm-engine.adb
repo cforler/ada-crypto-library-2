@@ -1,6 +1,7 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
+with Adacrypt.AES_CTR;
 with Adacrypt.Constant_Time;
 with Adacrypt.Fault;
 with Adacrypt.Tag_Compare;
@@ -21,18 +22,16 @@ is
    procedure GHASH_Update (Y : in out Element; H : Element; Data : Byte_Array);
    --  Absorbs Data, padded with zeros to a multiple of 16 bytes, into Y.
 
-   function Counter_Block (IV : Nonce; Counter : Unsigned_32) return Block;
+   --  IV || 0: the counter block J0 - 1 (SP 800-38D, 96-bit IV). The text
+   --  is encrypted from counter block 2 on (GCTR on inc32 (J0)); the tag
+   --  is masked with counter block 1 (J0). Max_GCM_Length keeps the
+   --  32-bit counter from wrapping.
+   function Counter_Base (IV : Nonce) return Block is
+     [IV (0), IV (1), IV (2), IV (3), IV (4), IV (5),
+      IV (6), IV (7), IV (8), IV (9), IV (10), IV (11), 0, 0, 0, 0];
 
-   --  The keystream block for the 16-byte block of text that starts at
-   --  byte Offset: AES_K (IV || Offset / 16 + 2), SP 800-38D GCTR on
-   --  inc32 (J0). Offset < Max_GCM_Length keeps the counter from
-   --  wrapping.
-   procedure Keystream
-     (Schedule : AES.Key_Schedule;
-      IV       : Nonce;
-      Offset   : Unsigned_64;
-      Stream   : out Block)
-   with Pre => Offset < Max_GCM_Length;
+   Text_Counter : constant := 2;
+   Tag_Counter  : constant := 1;
 
    ----------------
    -- To_Element --
@@ -90,33 +89,6 @@ is
       end if;
    end GHASH_Update;
 
-   -------------------
-   -- Counter_Block --
-   -------------------
-
-   function Counter_Block (IV : Nonce; Counter : Unsigned_32) return Block is
-     [IV (0), IV (1), IV (2), IV (3), IV (4), IV (5),
-      IV (6), IV (7), IV (8), IV (9), IV (10), IV (11),
-      Byte'Mod (Shift_Right (Counter, 24) and 16#FF#),
-      Byte'Mod (Shift_Right (Counter, 16) and 16#FF#),
-      Byte'Mod (Shift_Right (Counter, 8) and 16#FF#),
-      Byte'Mod (Counter and 16#FF#)];
-
-   ---------------
-   -- Keystream --
-   ---------------
-
-   procedure Keystream
-     (Schedule : AES.Key_Schedule;
-      IV       : Nonce;
-      Offset   : Unsigned_64;
-      Stream   : out Block)
-   is
-   begin
-      AES.Encrypt_Block
-        (Schedule, Counter_Block (IV, Unsigned_32 (Offset / 16) + 2), Stream);
-   end Keystream;
-
    -----------
    -- Start --
    -----------
@@ -171,11 +143,10 @@ is
       Output   : out Byte_Array;
       Mode     : Direction)
    is
-      --  Keystream for up to Chunk bytes (four blocks) at a time, so that
-      --  AES can work on several blocks at once (AES.Encrypt_Blocks).
+      --  Up to Chunk bytes (four blocks) at a time: encrypted or decrypted
+      --  in counter mode, then the ciphertext absorbed into GHASH.
       Chunk    : constant := 64;
       Text_Old : constant Unsigned_64 := St.Text_Len with Ghost;
-      Stream   : Byte_Array (0 .. Chunk - 1) := [others => 0];
       Done     : Natural := 0;   --  bytes processed
       Count    : Natural;        --  bytes in this chunk, a multiple of 16
       Base     : Natural;
@@ -190,22 +161,17 @@ is
          pragma Loop_Variant (Increases => Done);
 
          Count := Natural'Min (Chunk, Input'Length - Done);
-         for B in 0 .. Count / 16 - 1 loop
-            Stream (16 * B .. 16 * B + 15) :=
-              Counter_Block (St.IV, Unsigned_32 (St.Text_Len / 16) + Unsigned_32 (B) + 2);
-         end loop;
-         AES.Encrypt_Blocks (Schedule, Stream (0 .. Count - 1));
+         AES_CTR.Xor_Keystream
+           (Schedule, Counter_Base (St.IV), AES_CTR.Big_Endian_32,
+            St.Text_Len / 16 + Text_Counter,
+            Input (Input'First + Done .. Input'First + Done + Count - 1),
+            Output (Output'First + Done .. Output'First + Done + Count - 1));
 
          for B in 0 .. Count / 16 - 1 loop
             pragma Loop_Invariant (St.AAD_Done);
             pragma Loop_Invariant (St.Text_Len = Text_Old + Unsigned_64 (Done));
 
             Base := Done + 16 * B;
-            for I in 0 .. 15 loop
-               Output (Output'First + Base + I) :=
-                 Input (Input'First + Base + I) xor Stream (16 * B + I);
-            end loop;
-
             if Mode = Encrypting then
                C := Output (Output'First + Base .. Output'First + Base + 15);
             else
@@ -223,12 +189,6 @@ is
          pragma Assert (St.Text_Len = Text_Old + Unsigned_64 (Done));
       end loop;
       pragma Assert (Done = Input'Length);
-
-      pragma Warnings (GNATprove, Off, "unused assignment",
-                       Reason => "zeroization of the keystream");
-      Stream := [others => 0];
-      pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (Stream);
    end Update;
 
    ------------
@@ -245,7 +205,6 @@ is
    is
       Full   : constant Natural := Input'Length - Input'Length mod 16;
       Rest   : constant Natural := Input'Length mod 16;
-      Stream : Block;
       C      : Block := [others => 0];
       Mask   : Block;
    begin
@@ -257,9 +216,12 @@ is
               Mode);
 
       if Rest > 0 then
-         Keystream (Schedule, St.IV, St.Text_Len, Stream);
+         AES_CTR.Xor_Keystream
+           (Schedule, Counter_Base (St.IV), AES_CTR.Big_Endian_32,
+            St.Text_Len / 16 + Text_Counter,
+            Input (Input'First + Full .. Input'Last),
+            Output (Output'First + Full .. Output'Last));
          for I in 0 .. Rest - 1 loop
-            Output (Output'First + Full + I) := Input (Input'First + Full + I) xor Stream (I);
             C (I) := (if Mode = Encrypting then Output (Output'First + Full + I)
                       else Input (Input'First + Full + I));
          end loop;
@@ -270,16 +232,17 @@ is
       --  Bit lengths of the associated data and the ciphertext.
       St.Y := Multiply (St.Y xor (Hi => St.AAD_Len * 8, Lo => St.Text_Len * 8), St.H);
 
-      AES.Encrypt_Block (Schedule, Counter_Block (St.IV, 1), Mask);
+      AES.Encrypt_Block
+        (Schedule, AES_CTR.Counter_Block (Counter_Base (St.IV), AES_CTR.Big_Endian_32, Tag_Counter),
+         Mask);
       Auth_Tag := To_Block (St.Y xor To_Element (Mask));
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the keystream and hash state");
-      St     := (others => <>);
-      Stream := [others => 0];
-      C      := [others => 0];
+      St := (others => <>);
+      C  := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (St, Stream, C);
+      pragma Inspection_Point (St, C);
    end Finish;
 
    ----------
@@ -325,37 +288,10 @@ is
       Message    : out Byte_Array;
       Mask       : Byte)
    is
-      Chunk  : constant := 64;
-      Stream : Byte_Array (0 .. Chunk - 1) := [others => 0];
-      Done   : Natural := 0;
-      Count  : Natural;
    begin
-      Message := [others => 0];
-      while Done < Ciphertext'Length loop
-         pragma Loop_Invariant (Done < Ciphertext'Length and then Done mod 16 = 0);
-         pragma Loop_Invariant
-           (if Mask = 0 then (for all I in Message'Range => Message (I) = 0));
-         pragma Loop_Variant (Increases => Done);
-         Count := Natural'Min (Chunk, Ciphertext'Length - Done);
-         for B in 0 .. Chunk / 16 - 1 loop
-            Stream (16 * B .. 16 * B + 15) :=
-              Counter_Block (IV, Unsigned_32 (Done / 16) + Unsigned_32 (B) + 2);
-         end loop;
-         AES.Encrypt_Blocks (Schedule, Stream);
-         for I in 0 .. Count - 1 loop
-            pragma Loop_Invariant
-              (if Mask = 0 then (for all J in Message'Range => Message (J) = 0));
-            Message (Message'First + Done + I) :=
-              (Ciphertext (Ciphertext'First + Done + I) xor Stream (I)) and Mask;
-         end loop;
-         Done := Done + Count;
-      end loop;
-
-      pragma Warnings (GNATprove, Off, "unused assignment",
-                       Reason => "zeroization of the keystream");
-      Stream := [others => 0];
-      pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (Stream);
+      AES_CTR.Xor_Keystream
+        (Schedule, Counter_Base (IV), AES_CTR.Big_Endian_32, Text_Counter,
+         Ciphertext, Message, Mask);
    end Decrypt_Masked;
 
    ----------
@@ -390,7 +326,9 @@ is
          GHASH_Update (St.Y, St.H, Ciphertext);
          St.Y := Multiply
            (St.Y xor (Hi => St.AAD_Len * 8, Lo => Unsigned_64 (Ciphertext'Length) * 8), St.H);
-         AES.Encrypt_Block (Schedule, Counter_Block (IV, 1), J0_Mask);
+         AES.Encrypt_Block
+           (Schedule, AES_CTR.Counter_Block (Counter_Base (IV), AES_CTR.Big_Endian_32, Tag_Counter),
+            J0_Mask);
          Expected := To_Block (St.Y xor To_Element (J0_Mask));
          Mask := Tag_Compare.Mask (Expected, Auth_Tag);
          --  Decrypt with every byte masked as it is written: zeros for a

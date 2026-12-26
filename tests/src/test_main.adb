@@ -8,6 +8,7 @@ with Ada.Environment_Variables;
 with Ada.Text_IO;
 
 with Adacrypt.Test_AES;
+with Adacrypt.Test_AES_CTR;
 with Adacrypt.Test_Nonces;
 with Test_AES_CMAC;
 with Test_AES_GCM_SIV;
@@ -33,6 +34,7 @@ procedure Test_Main is
 begin
    Test_Base;
    Adacrypt.Test_AES;
+   Adacrypt.Test_AES_CTR;
    Test_AES_GCM;
    Test_AES_CMAC;
    Test_AES_GCM_SIV;

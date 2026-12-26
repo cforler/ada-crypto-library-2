@@ -18,6 +18,7 @@
 --  so it uses the GHASH multiplication of the architecture variant.
 
 with Interfaces;
+with Adacrypt.AES_CTR;
 with Adacrypt.Constant_Time;
 with Adacrypt.Fault;
 with Adacrypt.GF128;
@@ -259,51 +260,15 @@ is
       Offset   : Natural := 0;
       Mask     : Byte := 16#FF#)
    is
-      Chunk   : constant := 64;   --  four blocks at a time (AES.Encrypt_Blocks)
       Initial : Block := Auth_Tag;
-      Counter : Unsigned_32;
-      Stream  : Byte_Array (0 .. Chunk - 1) := [others => 0];
-      Done    : Natural := 0;
-      Count   : Natural;
    begin
-      Output := [others => 0];
       Initial (15) := Initial (15) or 16#80#;
-      Counter := Unsigned_32 (Initial (0)) or Shift_Left (Unsigned_32 (Initial (1)), 8)
-        or Shift_Left (Unsigned_32 (Initial (2)), 16) or Shift_Left (Unsigned_32 (Initial (3)), 24);
-      Counter := Counter + Unsigned_32'Mod (Offset);   --  modulo 2**32
-
-      while Done < Input'Length loop
-         pragma Loop_Invariant (Done < Input'Length);
-         pragma Loop_Invariant
-           (if Mask = 0 then (for all J in Output'Range => Output (J) = 0));
-         pragma Loop_Variant (Increases => Done);
-         Count := Natural'Min (Chunk, Input'Length - Done);
-         --  Always all four counter blocks: a loop bound that depends on
-         --  Count would let the compiler compare the (secret until the
-         --  tag is sent) counter against its end value.
-         for B in 0 .. Chunk / 16 - 1 loop
-            Stream (16 * B .. 16 * B + 3) :=
-              [Byte'Mod (Counter and 16#FF#), Byte'Mod (Shift_Right (Counter, 8) and 16#FF#),
-               Byte'Mod (Shift_Right (Counter, 16) and 16#FF#),
-               Byte'Mod (Shift_Right (Counter, 24) and 16#FF#)];
-            Stream (16 * B + 4 .. 16 * B + 15) := Initial (4 .. 15);
-            Counter := Counter + 1;   --  modulo 2**32
-         end loop;
-         AES.Encrypt_Blocks (Enc, Stream);
-         for I in 0 .. Count - 1 loop
-            pragma Loop_Invariant
-              (if Mask = 0 then (for all J in Output'Range => Output (J) = 0));
-            Output (Output'First + Done + I) :=
-              (Input (Input'First + Done + I) xor Stream (I)) and Mask;
-         end loop;
-         Done := Done + Count;
-      end loop;
+      AES_CTR.Xor_Keystream
+        (Enc, Initial, AES_CTR.Little_Endian_32, Unsigned_64 (Offset), Input, Output, Mask);
 
       pragma Warnings (GNATprove, Off, "unused assignment", Reason => "zeroization");
-      Stream := [others => 0];
       Initial := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (Stream);
       pragma Inspection_Point (Initial);
    end Counter_Mode;
 

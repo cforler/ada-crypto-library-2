@@ -1,6 +1,7 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
+with Adacrypt.AES_CTR;
 with Adacrypt.Memory.Scrub_Stack;
 
 package body Adacrypt.Random.CTR_DRBG
@@ -43,7 +44,6 @@ is
    --  Block_Cipher_df (SP 800-90A, Section 10.3.2) applied to the
    --  concatenation Input_1 || Input_2 || Input_3, returning 48 bytes.
 
-   procedure Increment (V : in out AES.Block);
    --  V := V + 1 mod 2**128, big-endian, without data-dependent branches.
 
    procedure Update (Generator : in out State; Provided : Seed_Material);
@@ -169,37 +169,16 @@ is
       pragma Inspection_Point (Temp, X, Y, Acc);
    end Derive;
 
-   ---------------
-   -- Increment --
-   ---------------
-
-   procedure Increment (V : in out AES.Block) is
-      Carry : Unsigned_16 := 1;
-      Sum   : Unsigned_16;
-   begin
-      for I in reverse AES.Block'Range loop
-         Sum   := Unsigned_16 (V (I)) + Carry;
-         V (I) := Byte'Mod (Sum and 16#FF#);
-         Carry := Shift_Right (Sum, 8);
-      end loop;
-   end Increment;
-
    ------------
    -- Update --
    ------------
 
    procedure Update (Generator : in out State; Provided : Seed_Material) is
-      Temp : Seed_Material := [others => 0];
+      Temp : Seed_Material;
    begin
-      for I in 0 .. 2 loop
-         Increment (Generator.V);
-         Temp (16 * I .. 16 * I + 15) := Generator.V;
-      end loop;
-      AES.Encrypt_Blocks (Generator.Cipher, Temp);
-
-      for I in Seed_Material'Range loop
-         Temp (I) := Temp (I) xor Provided (I);
-      end loop;
+      --  Temp := (E (V + 1) || E (V + 2) || E (V + 3)) xor Provided.
+      AES_CTR.Xor_Keystream
+        (Generator.Cipher, Generator.V, AES_CTR.Big_Endian_128, 1, Provided, Temp);
 
       AES.Initialize (Generator.Cipher, AES.Key_256 (Temp (0 .. 31)));
       Generator.V := Temp (32 .. 47);
@@ -301,13 +280,8 @@ is
       Result     : out Status;
       Additional : Byte_Array := No_Bytes)
    is
-      Chunk  : constant := 4;
       Total  : constant Natural := (Output'Length + 15) / 16;   --  blocks needed
       Add    : Seed_Material := [others => 0];
-      Stream : Byte_Array (0 .. 16 * Chunk - 1) := [others => 0];
-      Done   : Natural := 0;    --  blocks generated
-      Count  : Natural;         --  blocks in this chunk
-      Base   : Natural;
       Now    : Fork.Generation;
    begin
       Output := [others => 0];
@@ -331,25 +305,11 @@ is
          Update (Generator, Add);
       end if;
 
-      --  Chunk blocks at a time: the counter values V + 1, V + 2, ...
-      --  in place, encrypted together (AES.Encrypt_Blocks).
-      while Done < Total loop
-         pragma Loop_Invariant (Done < Total);
-         pragma Loop_Variant (Increases => Done);
-
-         Count := Natural'Min (Chunk, Total - Done);
-         for B in 0 .. Count - 1 loop
-            Increment (Generator.V);
-            Stream (16 * B .. 16 * B + 15) := Generator.V;
-         end loop;
-         AES.Encrypt_Blocks (Generator.Cipher, Stream (0 .. 16 * Count - 1));
-
-         Base := 16 * Done;
-         for I in 0 .. Natural'Min (16 * Count, Output'Length - Base) - 1 loop
-            Output (Output'First + Base + I) := Stream (I);
-         end loop;
-         Done := Done + Count;
-      end loop;
+      --  The keystream of the counter values V + 1, V + 2, ..., V + Total;
+      --  V then stands at the last one used.
+      AES_CTR.Keystream (Generator.Cipher, Generator.V, AES_CTR.Big_Endian_128, 1, Output);
+      Generator.V := AES_CTR.Counter_Block
+        (Generator.V, AES_CTR.Big_Endian_128, Unsigned_64 (Total));
 
       Update (Generator, Add);
       Generator.Counter := Generator.Counter + 1;
@@ -357,10 +317,9 @@ is
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of intermediate values");
-      Add    := [others => 0];
-      Stream := [others => 0];
+      Add := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (Add, Stream);
+      pragma Inspection_Point (Add);
       Memory.Scrub_Stack;
    end Generate;
 
