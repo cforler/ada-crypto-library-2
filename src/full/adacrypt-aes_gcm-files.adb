@@ -212,7 +212,7 @@ is
       Header    : Header_Bytes;
       Cipher    : Window_Bytes := [others => 0];
       Plain     : Window_Bytes := [others => 0];
-      Expected  : Tag;
+      Expected  : Tag := [others => 0];
       Received  : Tag;
       IV        : Nonce;
       AD_Length : Unsigned_64 := 0;
@@ -222,7 +222,12 @@ is
       Last      : Boolean;
       Segment   : Unsigned_64;  --  segment size of the file
 
-      --  Ends with Result, closing the files and removing Temp.
+      --  Ends with Result, closing the files and removing Temp, and clears
+      --  the secrets of this frame. The caller then scrubs the stack below
+      --  it (Scrub_Stack must be called from File_Decrypt's own frame).
+      --  Expected is cleared too: after a failed comparison it is the
+      --  valid tag of the file's ciphertext, with which the file could be
+      --  repaired.
       procedure Fail (Status : File_Status);
 
       procedure Fail (Status : File_Status) is
@@ -232,7 +237,10 @@ is
          if Created then
             Remove (Temp);
          end if;
+         St := (others => <>);
+         pragma Inspection_Point (St);
          Memory.Wipe (Plain);
+         Memory.Wipe (Expected);
          Result := Status;
       end Fail;
 
@@ -246,6 +254,7 @@ is
 
       if Remaining < Header_Length + Overhead (0) then
          Fail (Invalid_Format);
+         Memory.Scrub_Stack;
          return;
       end if;
 
@@ -264,6 +273,7 @@ is
         or else AD_Length > Remaining - Overhead (0)
       then
          Fail (Invalid_Format);
+         Memory.Scrub_Stack;
          return;
       end if;
 
@@ -272,6 +282,7 @@ is
          "Only a file of more than 64 GiB can hold associated data this long");
       if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
          Fail (Invalid_Format);
+         Memory.Scrub_Stack;
          return;
       end if;
       pragma Annotate (Xcov, Exempt_Off);
@@ -285,6 +296,7 @@ is
          --  Segment Index: its nonce (if stored), ciphertext and tag.
          if Remaining < Overhead (Index) then
             Fail (Invalid_Format);
+            Memory.Scrub_Stack;
             return;
          end if;
 
@@ -293,6 +305,7 @@ is
 
          if Last and then Index > 0 and then Length = 0 then
             Fail (Invalid_Format);
+            Memory.Scrub_Stack;
             return;
          end if;
 
@@ -344,6 +357,7 @@ is
          Read_Bytes (Input, Received);
          if Tag_Compare.Mask (Expected, Received) /= 16#FF# then
             Fail (Authentication_Failed);
+            Memory.Scrub_Stack;
             return;
          end if;
 
@@ -354,6 +368,7 @@ is
       SIO.Close (Input);
       SIO.Close (Output);
       Memory.Wipe (Plain);
+      Memory.Wipe (Expected);
       Rename (Temp, Output_Path);
       Result := Success;
 
@@ -370,6 +385,7 @@ is
          St := (others => <>);
          pragma Inspection_Point (St);
          Memory.Wipe (Plain);
+         Memory.Wipe (Expected);
          Memory.Scrub_Stack;
          raise;
    end File_Decrypt;

@@ -247,19 +247,14 @@ ea5ad915ed24 src/full/adacrypt-aes_gcm-files.adb:74 SHR (Shift_Right -> Shift_Le
 1385eeea12d2 src/full/adacrypt-aes_gcm-files.adb:192 SDL (statement deleted): Memory.Wipe (Plain);
 85aa97aa895b src/full/adacrypt-aes_gcm-files.adb:193 SDL (statement deleted): Memory.Scrub_Stack;
 0b915bf2b66e src/full/adacrypt-aes_gcm-files.adb:231 SDL (statement deleted): Close (Output);
-26f5db9433d8 src/full/adacrypt-aes_gcm-files.adb:235 SDL (statement deleted): Memory.Wipe (Plain);
 a0040bb32f54 src/full/adacrypt-aes_gcm-files.adb:264 AOR (- -> +): or else AD_Length > Remaining - Overhead (0)
 e538071416a1 src/full/adacrypt-aes_gcm-files.adb:273 ROR (> -> >=): if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
 518c4e2a748f src/full/adacrypt-aes_gcm-files.adb:273 AOR (- -> +): if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
 59a549bd0810 src/full/adacrypt-aes_gcm-files.adb:273 AOR (- -> +): if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
-1538b3da5563 src/full/adacrypt-aes_gcm-files.adb:274 SDL (statement deleted): Fail (Invalid_Format);
 611a38592c10 src/full/adacrypt-aes_gcm-files.adb:314 ROR (> -> >=): while AD_Remaining > Window loop
 98d4b05ebe53 src/full/adacrypt-aes_gcm-files.adb:328 ROR (> -> >=): while Length > Window loop
-b0ed225024ea src/full/adacrypt-aes_gcm-files.adb:356 SDL (statement deleted): Memory.Wipe (Plain);
 f469711c5e73 src/full/adacrypt-aes_gcm-files.adb:360 SDL (statement deleted): Memory.Scrub_Stack;
 a91ac8896b22 src/full/adacrypt-aes_gcm-files.adb:364 SDL (statement deleted): Close (Output);
-21843a8dd59f src/full/adacrypt-aes_gcm-files.adb:372 SDL (statement deleted): Memory.Wipe (Plain);
-6bd85e0771db src/full/adacrypt-aes_gcm-files.adb:373 SDL (statement deleted): Memory.Scrub_Stack;
 440113e27787 src/full/adacrypt-file_io.adb:22 ROR (> -> >=): if Data'Length > 0 then
 ed6419c3a60d src/full/adacrypt-file_io.adb:60 ROR (< -> <=): if FD < 0 then
 344c1013213e src/full/adacrypt-file_io.adb:70 SDL (statement deleted): GNAT.OS_Lib.Close (GNAT.OS_Lib.File_Descriptor (FD));
