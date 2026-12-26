@@ -129,6 +129,7 @@ def statement_lines(lines):
     result = []
     depth = 0             # nesting of begin .. end
     in_aspect = False
+    in_pragma = False     # in a pragma that continues on the next lines
     prev_end = True       # the previous code line ended a statement
     for i, raw in enumerate(lines):
         code = code_part(raw).rstrip()
@@ -136,6 +137,14 @@ def statement_lines(lines):
         if not s:
             continue
         low = s.lower()
+        # A pragma over several lines (Loop_Invariant, Assert): contracts
+        # and ghost code, not behaviour; every line of it is skipped.
+        if in_pragma:
+            in_pragma = not s.endswith(";")
+            continue
+        if low.startswith("pragma") and not s.endswith(";"):
+            in_pragma = True
+            continue
         if re.match(r"(procedure|function)\b", low) and depth == 0:
             in_aspect = low.endswith(" with") or " with " in low
         if in_aspect:
@@ -315,7 +324,19 @@ class Workspace:
                               capture_output=True).returncode == 0
 
     def build(self, flags, mode="dev"):
+        # Without the old executable gprbuild must link a new one: when an
+        # object and the executable carry the same timestamp it may decide
+        # the executable is up to date, and the tests then run the previous
+        # mutant (seen as kills with the previous mutant's failure, #90).
+        self.unlink(self.binary(flags, mode))
         return self.gprbuild("adacrypt_tests.gpr", mode, flags)
+
+    @staticmethod
+    def unlink(path):
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
 
     def binary(self, flags, mode="dev"):
         arch = next((f.split("=")[1] for f in flags if "ADACRYPT_ARCH" in f), "portable")
@@ -343,10 +364,11 @@ class Workspace:
         """make ct-check on the mutant: "leak" if Valgrind reports secret-
         dependent behaviour, "pass" if not, "error" if it cannot judge."""
         tests = os.path.join(self.root, "tests")
-        if not self.gprbuild("ct/ct_check.gpr", "release", flags):
-            return "error"
         arch = next((f.split("=")[1] for f in flags if "ADACRYPT_ARCH" in f), "portable")
         main = os.path.join(tests, "ct", "bin", arch, "ct_main")
+        self.unlink(main)   # see build
+        if not self.gprbuild("ct/ct_check.gpr", "release", flags) or not os.path.exists(main):
+            return "error"
         valgrind = ["valgrind", "-q", "--error-exitcode=1",
                     "--suppressions=" + os.path.join(tests, "ct", "fault.supp")]
         try:

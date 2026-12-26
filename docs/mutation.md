@@ -62,7 +62,8 @@ All bodies in `src/` that one of the build configurations compiles
 (the variant directories with their configuration: `aesni`, `64`, `32`,
 fault `detect`; the `inject` variant is the test's own and is not
 mutated). Mutants are made only on statement lines between `begin` and
-`end`; contracts, pragmas, declarations and comments are left alone
+`end`; contracts, pragmas (every line of one that runs over several),
+declarations and comments are left alone
 (SPARK proves the contracts, and a changed declaration rarely compiles).
 
 | Operator | Change |
@@ -110,6 +111,11 @@ Every run of the test suite starts without `tests/tmp`, where the tests
 keep their files: a mutant that skips a `Close` or `Remove` would
 otherwise leave a file behind that makes the next mutant's run fail, a
 kill that mutant did not earn (seen in the first runs).
+
+Before each build the test executable is deleted, so that gprbuild has
+to link a new one: with an object and the old executable of the same
+timestamp it could take the executable as up to date, and the tests ran
+the previous mutant (docs/lessons-learned.md L-11).
 
 Builds are incremental: only the mutated file is recompiled (forced, as
 gprbuild's timestamps cannot be trusted when files change within a
