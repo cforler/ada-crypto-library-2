@@ -385,6 +385,9 @@ procedure Test_CTR_DRBG is
          Check ("CTR_DRBG: Generate with too long additional input is refused", Raised);
          CTR_DRBG.Generate (Gen, Big (1 .. CTR_DRBG.Max_Request_Length), R);
          Check ("CTR_DRBG: Generate of exactly 2**19 bits is allowed", R = CTR_DRBG.Success);
+         CTR_DRBG.Generate (Gen, Small, R, Additional => Long (1 .. CTR_DRBG.Max_Input_Length));
+         Check ("CTR_DRBG: Generate with additional input of the maximum length is allowed",
+                R = CTR_DRBG.Success);
       end;
       CTR_DRBG.Wipe (Gen);
    end Test_Misuse;

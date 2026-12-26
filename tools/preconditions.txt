@@ -57,7 +57,7 @@ Constant_Time.Equal 23d75b4a result: "Equal: arrays of different lengths are not
 Constant_Time.Equal_Mask 23d75b4a result: "Equal_Mask: arrays of different lengths are not equal"
 Nonce_Counters.Initialize 48b3db5a language: "Nonce_Counters Initialize with more counter bytes than the nonce"; also "Nonce_Counters Initialize from a value of a wrong length" (length check of the assignment)
 Nonce_Counters.Next 1b6fc09f checked: "Counter: Next without Initialize is refused"; also "Counter: Next after the last nonce is refused", "Counter: Next into a nonce of the wrong length"
-Nonce_Counters.Persistent.Next 1b6fc09f checked: "Persistent: Next before Start is refused"
+Nonce_Counters.Persistent.Next 1b6fc09f checked: "Persistent: Next before Start is refused, nothing stored"; also "Persistent: Next into a nonce of the wrong length is refused"
 Nonce_Counters.Persistent.Start 48b3db5a callee: "Nonce_Counters Initialize with more counter bytes than the nonce"; Start passes Initial and Counter_Bytes to Nonce_Counters.Initialize (language, above)
 Random.CTR_DRBG.Generate a698e85a checked: "Generate of more than 2**19 bits is refused"; also "Generate with too long additional input is refused"
 Random.CTR_DRBG.Initialize 70fc6972 checked: "Initialize without entropy is rejected"; and the other "CTR_DRBG: Initialize ..." tests

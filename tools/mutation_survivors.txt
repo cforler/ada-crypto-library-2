@@ -22,3 +22,7 @@ a9f84272cd36 AES_GCM.Files.File_Decrypt: Wipe (Expected) after success: equivale
 9da63f89bf08 AES_GCM.Files.File_Decrypt: Fail after associated data beyond the GCM limit: only files over 64 GiB reach it (coverage exemption); deleting it lets decryption go on and fail later on the GCM limit of the engine.
 5ace5930144e AES_GCM.Files.File_Decrypt: Wipe (Plain) in the exception handler: needed, but only an I/O error in the middle of a segment reaches the handler (lengths are checked before reading; the same reason as the File_IO coverage exemption).
 0a380bec583d AES_GCM.Files.File_Decrypt: Scrub_Stack in the exception handler: as the line above.
+#
+# Defensive checks behind preconditions (#89)
+11112430736c AES_GCM.Generic_Context.Encrypt: Message'Length > Max_Message_Length -> >=: differs only for a message of exactly Max_Message_Length (Natural'Last - 28) bytes, which a test cannot allocate.
+2f5c154343ba AES_GCM.Encrypt: Message'Length > Max_Message_Length -> >=: as the line above.

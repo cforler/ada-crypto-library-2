@@ -222,7 +222,6 @@ eb20945128b2 src/aes/bitsliced/adacrypt-aes.adb:109 SDL (statement deleted): Kee
 47a931d615f4 src/aes/bitsliced/adacrypt-aes.adb:123 SDL (statement deleted): Memory.Wipe (B);
 e243de1b9353 src/aes/bitsliced/adacrypt-aes.adb:137 SDL (statement deleted): Memory.Scrub_Stack;
 43b614e7bf19 src/aes/bitsliced/adacrypt-aes.adb:143 SDL (statement deleted): Memory.Scrub_Stack;
-81f1bfff99e7 src/aes/bitsliced/adacrypt-aes.adb:231 NEG (negated condition): if Fault.Enabled then
 b066ab8abe56 src/aes/bitsliced/adacrypt-aes.adb:232 SDL (statement deleted): Fault.Inject (Output);
 250b29d2d270 src/aes/bitsliced/adacrypt-aes.adb:238 SDL (statement deleted): Memory.Wipe (Check);
 7c1206f8b221 src/aes/bitsliced/adacrypt-aes.adb:257 NEG (negated condition): if Fault.Enabled then

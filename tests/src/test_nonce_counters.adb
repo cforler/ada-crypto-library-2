@@ -398,6 +398,21 @@ procedure Test_Nonce_Counters is
       Check ("Persistent with AES-GCM: nonce from the stored counter, round trip",
              Result = Stored.Success and then C (1 .. 12) = Device & BE64 (0)
                and then Ok and then M = Message and then Writes = 1);
+
+      --  Generic_Context.Encrypt repeats its length precondition (as
+      --  AES_GCM.Encrypt, Test_Preconditions): a too long output buffer is
+      --  refused, not partly filled.
+      declare
+         Long   : Byte_Array (1 .. C'Length + 1) := [others => 16#EE#];
+         Raised : Boolean := False;
+      begin
+         begin
+            Stored_GCM.Encrypt (Ctx, Counter, No_Bytes, Message, Long);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Check ("Generic_Context: Encrypt into a long buffer is refused", Raised);
+      end;
    end Test_With_GCM;
 
    --  Next repeats its precondition in the body (external source audit,
@@ -446,12 +461,32 @@ procedure Test_Nonce_Counters is
       Check ("Counter: Next into a nonce of the wrong length is refused", Raised);
 
       Raised := False;
+      Reset_Flash;
       begin
          Stored.Next (P, X);
       exception
          when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
-      Check ("Persistent: Next before Start is refused", Raised);
+      Check ("Persistent: Next before Start is refused, nothing stored",
+             Raised and then Writes = 0);
+
+      declare
+         Result : Stored.Start_Result;
+         use type Stored.Start_Result;
+      begin
+         Reset_Flash;
+         Stored.Start (P, Initial => [1 .. 12 => 0], Block => 10, New_Key => True,
+                       Result => Result);
+         Raised := False;
+         begin
+            Stored.Next (P, X (1 .. 11));
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Check ("Persistent: Next into a nonce of the wrong length is refused",
+                Result = Stored.Success and then Raised);
+         Stored.Wipe (P);
+      end;
    end Test_Misuse;
 
 begin
