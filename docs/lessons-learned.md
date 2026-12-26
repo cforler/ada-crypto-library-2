@@ -205,3 +205,30 @@ script.
 
 **What changed** (#86): `.gitignore` excludes `__pycache__/` and `*.pyc`;
 the file is removed.
+
+## L-9: Mutants killed by the mutant before them (2026-12-26)
+
+**What happened.** A local mutation run on `AES_GCM.Files` reported seven
+mutants of the backlog as killed, among them a deleted `Close` and a
+deleted `Memory.Wipe`, all by the same failing test ("Files, 0 bytes ...
+encrypt"). The cause was not the mutants: a mutant before them had
+skipped the removal of a file in `tests/tmp`, and every later run of the
+test suite found that file and failed. Kills of this kind make the test
+suite look better than it is, which is the opposite of what mutation
+testing is for; the first full run (#85) may contain some.
+
+**Why the process allowed it.** The tool reset the sources between
+mutants, but not the files the tests write; the tests create `tests/tmp`
+if it is missing and assume it holds nothing from an earlier run.
+
+**What changed** (#87): every run of the test suite by
+`tools/mutation.py` starts without `tests/tmp`. A pull request that
+changes the tool runs every mutant and may rebuild the backlog from that
+run (the ratchet does not apply to it, docs/mutation.md); this one does,
+so the backlog reflects real survivors. The same pull request makes the
+id of a mutant independent of identical lines elsewhere in the file
+(before, one more `Memory.Scrub_Stack;` renumbered every later one, and
+their reviews were lost).
+
+**How we know it works.** The same local run with the fix reports the
+seven mutants as survivors again, as the CI run did.
