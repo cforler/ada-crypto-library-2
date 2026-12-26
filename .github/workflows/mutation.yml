@@ -57,11 +57,18 @@ jobs:
           if [ "$EVENT" != "pull_request" ]; then
             echo "run=all" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          git show "$BASE:tools/mutation_backlog.txt" > /tmp/old-backlog.txt 2>/dev/null \
-            || rm -f /tmp/old-backlog.txt
-          tools/mutation.py ratchet /tmp/old-backlog.txt
           changed=$(git diff --name-only "$BASE" HEAD)
           echo "Changed files:"; echo "$changed"
+          if echo "$changed" | grep -qx 'tools/mutation\.py'; then
+            # A change of the tool can change results (a bug that killed
+            # mutants wrongly, a new operator): the backlog may then be
+            # rebuilt from this run (docs/mutation.md), so no ratchet.
+            echo "::notice::tools/mutation.py changed: the backlog ratchet is not applied"
+          else
+            git show "$BASE:tools/mutation_backlog.txt" > /tmp/old-backlog.txt 2>/dev/null \
+              || rm -f /tmp/old-backlog.txt
+            tools/mutation.py ratchet /tmp/old-backlog.txt
+          fi
           if echo "$changed" | grep -qxE 'tools/mutation\.py|\.github/workflows/mutation\.yml'; then
             echo "run=all" >> "$GITHUB_OUTPUT"; exit 0
           fi

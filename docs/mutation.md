@@ -102,6 +102,11 @@ number, so a reviewed survivor stays reviewed when other code moves. A
 change of the line itself makes a new mutant, which is then reviewed
 again.
 
+Every run of the test suite starts without `tests/tmp`, where the tests
+keep their files: a mutant that skips a `Close` or `Remove` would
+otherwise leave a file behind that makes the next mutant's run fail, a
+kill that mutant did not earn (seen in the first runs).
+
 Builds are incremental: only the mutated file is recompiled (forced, as
 gprbuild's timestamps cannot be trusted when files change within a
 second), so a mutant takes a few seconds; survivors take longer, as they
@@ -118,7 +123,11 @@ later pull requests. The backlog is a ratchet:
   is neither reviewed nor in the backlog does: new code must not add
   untested behaviour;
 - the backlog may only shrink: a pull request that adds an id to it fails
-  (`mutation.py ratchet` compares it with the base of the pull request);
+  (`mutation.py ratchet` compares it with the base of the pull request).
+  The one exception is a pull request that changes `tools/mutation.py`
+  itself: a fixed bug of the tool can turn wrong kills into survivors,
+  and such a pull request may rebuild the backlog from its own full run
+  (`mutation.py backlog`), with the reason in its description;
 - an entry whose mutant a test now kills, or which is reviewed in
   `tools/mutation_survivors.txt`, must leave the backlog (`check` and
   `lint` fail otherwise);

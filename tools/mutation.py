@@ -299,6 +299,10 @@ class Workspace:
 
     def test(self, flags, timeout, mode="dev"):
         self.detail = ""
+        # The tests keep files in tests/tmp; a mutant that leaves one
+        # behind (a skipped Close or Remove) must not make the next run
+        # fail. Every run starts without them.
+        shutil.rmtree(os.path.join(self.root, "tests", "tmp"), ignore_errors=True)
         try:
             r = subprocess.run([self.binary(flags, mode)], cwd=os.path.join(self.root, "tests"),
                                env=self.env, capture_output=True, text=True, timeout=timeout,
