@@ -174,6 +174,42 @@ is
       Q := [S7, S6, S5, S4, S3, S2, S1, S0];
    end Sub_Bytes;
 
+   -------------------
+   -- Inv_Sub_Bytes --
+   -------------------
+
+   procedure Inv_Sub_Bytes (Q : in out Planes) is
+
+      --  A' (y) = M' (y xor 16#63#): bit K of the result is the xor of
+      --  the bits K + 2, K + 5 and K + 7 (mod 8) of y xor 16#63#, whose
+      --  bits 0, 1, 5 and 6 are inverted.
+      procedure Inverse_Affine (Q : in out Planes);
+      procedure Inverse_Affine (Q : in out Planes) is
+         Q0 : constant Word := not Q (0);
+         Q1 : constant Word := not Q (1);
+         Q2 : constant Word := Q (2);
+         Q3 : constant Word := Q (3);
+         Q4 : constant Word := Q (4);
+         Q5 : constant Word := not Q (5);
+         Q6 : constant Word := not Q (6);
+         Q7 : constant Word := Q (7);
+      begin
+         Q := [Q2 xor Q5 xor Q7,
+               Q3 xor Q6 xor Q0,
+               Q4 xor Q7 xor Q1,
+               Q5 xor Q0 xor Q2,
+               Q6 xor Q1 xor Q3,
+               Q7 xor Q2 xor Q4,
+               Q0 xor Q3 xor Q5,
+               Q1 xor Q4 xor Q6];
+      end Inverse_Affine;
+
+   begin
+      Inverse_Affine (Q);
+      Sub_Bytes (Q);
+      Inverse_Affine (Q);
+   end Inv_Sub_Bytes;
+
    -----------
    -- S_Box --
    -----------
@@ -193,6 +229,26 @@ is
       end loop;
       return Result;
    end S_Box;
+
+   ---------------
+   -- Inv_S_Box --
+   ---------------
+
+   function Inv_S_Box (X : Byte) return Byte is
+      Q      : Planes;
+      Result : Byte := 0;
+   begin
+      for K in Planes'Range loop
+         Q (K) := Word'Mod (Shift_Right (X, K) and 1);
+      end loop;
+
+      Inv_Sub_Bytes (Q);
+
+      for K in Planes'Range loop
+         Result := Result or Shift_Left (Byte (Q (K) and 1), K);
+      end loop;
+      return Result;
+   end Inv_S_Box;
 
    --------------
    -- Sub_Word --

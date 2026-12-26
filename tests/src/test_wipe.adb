@@ -22,6 +22,7 @@ with System.Storage_Elements;
 
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
+with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
@@ -196,6 +197,14 @@ procedure Test_Wipe is
    procedure Check_GCM_SIV_256 is
      new Check_Wipe (AES_GCM_SIV.Context, Use_GCM_SIV_256, AES_GCM_SIV.Wipe);
 
+   procedure Use_KW_192 (Ctx : out AES.KW.Context);
+   procedure Use_KW_192 (Ctx : out AES.KW.Context) is
+   begin
+      AES.KW.Initialize (Ctx, K192);
+   end Use_KW_192;
+
+   procedure Check_KW_192 is new Check_Wipe (AES.KW.Context, Use_KW_192, AES.KW.Wipe);
+
    subtype Counter_12 is Nonce_Counters.Nonce_Counter (Length => 12);
    package Counter_GCM is
      new AES_GCM.Generic_Context (Counter_12, Nonce_Counters.Can_Next, Nonce_Counters.Next);
@@ -291,6 +300,7 @@ begin
    Check_GCM_Explicit ("Wipe AES-GCM explicit-nonce context");
    Check_GCM_SIV_128 ("Wipe AES-GCM-SIV context, AES-128");
    Check_GCM_SIV_256 ("Wipe AES-GCM-SIV context, AES-256");
+   Check_KW_192 ("Wipe AES-KW context, AES-192");
    Check_GCM_Generic ("Wipe AES-GCM generic context");
    Check_Counter ("Wipe nonce counter");
    Check_RNG_256 ("Wipe fast-key-erasure generator (256)");

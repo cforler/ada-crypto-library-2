@@ -15,6 +15,7 @@ with Adacrypt;               use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
+with Adacrypt.AES.KW;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_SIV;
 with Adacrypt.Random.CTR_DRBG;
@@ -175,6 +176,33 @@ procedure Bench_Main is
       Free (C);
    end Bench_AES_SIV;
 
+   --  Key wrap of a 256-bit key, as in practice (MB/s of key data).
+   procedure Bench_KW;
+   procedure Bench_KW is
+      Ctx : AES.KW.Context;
+      K   : Byte_Array (0 .. 31) := [others => 16#5A#];
+      W   : Byte_Array (0 .. 39);
+      Ok  : Boolean;
+
+      procedure Wrap is
+      begin
+         AES.KW.Wrap (Ctx, K, W);
+      end Wrap;
+
+      procedure Unwrap is
+      begin
+         AES.KW.Unwrap (Ctx, W, K, Ok);
+      end Unwrap;
+
+      procedure Run_Wrap is new Measure (Wrap);
+      procedure Run_Unwrap is new Measure (Unwrap);
+   begin
+      AES.KW.Initialize (Ctx, Key_128);
+      Run_Wrap ("AES-128-KW Wrap 32 B", 32);
+      Run_Unwrap ("AES-128-KW Unwrap 32 B", 32);
+      AES.KW.Wipe (Ctx);
+   end Bench_KW;
+
    procedure Bench_CMAC (Length : Positive; Label : String) is
       use AES_CMAC;
       Ctx : Context;
@@ -273,6 +301,7 @@ begin
    Bench_AES_SIV (64, "64 B");
    Bench_AES_SIV (1_024, "1 KiB");
    Bench_AES_SIV (1_048_576, "1 MiB");
+   Bench_KW;
    Bench_CMAC (16, "16 B");
    Bench_CMAC (1_048_576, "1 MiB");
    Bench_Random;

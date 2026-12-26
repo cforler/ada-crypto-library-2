@@ -40,7 +40,7 @@
         "uuid": "3c12e0b7-3b61-5598-b894-907eea9539e3",
         "type": "software",
         "title": "Ada Crypto Library 2.0 (ACL 2.0)",
-        "description": "Standardized cryptography in pure Ada/SPARK: AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, CMAC-based KDF, CTR_DRBG, constant-time, free of C dependencies, for full and light/embedded runtimes; intended for high-integrity use. Apache License 2.0.",
+        "description": "Standardized cryptography in pure Ada/SPARK: AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-KW/KWP, AES-CMAC, CMAC-based KDF, CTR_DRBG, constant-time, free of C dependencies, for full and light/embedded runtimes; intended for high-integrity use. Apache License 2.0.",
         "purpose": "Cryptographic primitives for applications that protect data at rest and in transit.",
         "props": [
           {
@@ -135,7 +135,7 @@
               {
                 "uuid": "981d4c76-611c-592b-aa69-2f75e3d3ee08",
                 "control-id": "_efea2ba5-e5b5-4344-9341-b87340dab114",
-                "description": "Etablierte Algorithmen bei der Schlüsselnutzung: ACL 2.0 implements only published standards (FIPS 197, NIST SP 800-38B/D, SP 800-108r1, SP 800-90A/B, RFC 8452, RFC 5297), tested against their vectors and Project Wycheproof. The comparison with TR-02102-1 marks AES-SIV and CMAC tags below 96 bits as not covered by its recommendations.",
+                "description": "Etablierte Algorithmen bei der Schlüsselnutzung: ACL 2.0 implements only published standards (FIPS 197, NIST SP 800-38B/D/F, SP 800-108r1, SP 800-90A/B, RFC 8452, RFC 5297, RFC 3394, RFC 5649), tested against their vectors and Project Wycheproof. The comparison with TR-02102-1 marks AES-SIV and CMAC tags below 96 bits as not covered by its recommendations.",
                 "links": [
                   {
                     "href": "#62a33d95-4f53-56da-aadb-86dba5a76d53",

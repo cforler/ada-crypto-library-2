@@ -81,4 +81,19 @@ private
       Round_Keys : Round_Key_Array := [others => [others => 0]];
    end record;
 
+   --  For the children of AES that must clear their output before a
+   --  fault stops them (AES.KW): Encrypt_Block without the stop of
+   --  ADACRYPT_FAULT. With Fault.Enabled the block is encrypted twice,
+   --  and Fault_Mask becomes 0 if the two results differ; otherwise it
+   --  is left as it is. The caller clears its output if Fault_Mask is 0
+   --  and then stops (Fault.Check_Equal).
+   procedure Encrypt_Block_Masked
+     (Schedule   : Key_Schedule;
+      Input      : Block;
+      Output     : out Block;
+      Fault_Mask : in out Byte)
+   with
+     Always_Terminates,
+     Post => Fault_Mask = 0 or else Fault_Mask = Fault_Mask'Old;
+
 end Adacrypt.AES;

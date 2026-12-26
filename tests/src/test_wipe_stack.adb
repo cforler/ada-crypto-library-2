@@ -37,6 +37,7 @@ with System;
 
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
+with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
@@ -224,6 +225,7 @@ procedure Test_Wipe_Stack is
    procedure Use_GCM_Decrypt (Ctx : out AES_GCM.Decrypt_Context);
    procedure Use_GCM_Explicit (Ctx : out AES_GCM.Explicit_Nonce.Context);
    procedure Use_GCM_SIV (Ctx : out AES_GCM_SIV.Context);
+   procedure Use_KW (Ctx : out AES.KW.Context);
    procedure Use_RNG (Gen : out Random.Fast_Key_Erasure.RNG_256.Generator);
    procedure Use_DRBG (Gen : out Random.CTR_DRBG.State);
 
@@ -274,6 +276,17 @@ procedure Test_Wipe_Stack is
       AES_GCM_SIV.Encrypt (Ctx, [others => 3], Data, Data, C, T);
    end Use_GCM_SIV;
 
+   --  Wraps and unwraps too (the unwrapping runs the inverse cipher).
+   procedure Use_KW (Ctx : out AES.KW.Context) is
+      W  : Byte_Array (1 .. 40);
+      K  : Byte_Array (1 .. 32);
+      Ok : Boolean;
+   begin
+      AES.KW.Initialize (Ctx, K256);
+      AES.KW.Wrap (Ctx, Data (1 .. 32), W);
+      AES.KW.Unwrap (Ctx, W, K, Ok);
+   end Use_KW;
+
    procedure Use_RNG (Gen : out Random.Fast_Key_Erasure.RNG_256.Generator) is
       X : Byte_Array (1 .. 5);
    begin
@@ -300,6 +313,7 @@ procedure Test_Wipe_Stack is
                       AES_GCM.Explicit_Nonce.Wipe);
    procedure Check_GCM_SIV is
      new Check_Stack (AES_GCM_SIV.Context, Use_GCM_SIV, AES_GCM_SIV.Wipe);
+   procedure Check_KW is new Check_Stack (AES.KW.Context, Use_KW, AES.KW.Wipe);
    procedure Check_RNG is
      new Check_Stack (Random.Fast_Key_Erasure.RNG_256.Generator, Use_RNG,
                       Random.Fast_Key_Erasure.RNG_256.Wipe);
@@ -314,6 +328,7 @@ begin
    Check_GCM_Decrypt ("Stack: AES-GCM decrypt context");
    Check_GCM_Explicit ("Stack: AES-GCM explicit-nonce context");
    Check_GCM_SIV ("Stack: AES-GCM-SIV context");
+   Check_KW ("Stack: AES-KW context");
    Check_RNG ("Stack: fast-key-erasure generator");
    Check_DRBG ("Stack: CTR_DRBG");
 end Test_Wipe_Stack;

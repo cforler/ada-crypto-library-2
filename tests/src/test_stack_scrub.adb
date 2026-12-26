@@ -24,6 +24,7 @@ with Ada.Text_IO;
 
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
+with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_CMAC.KDF;
@@ -357,6 +358,32 @@ procedure Test_Stack_Scrub is
       AES_GCM_SIV.Wipe (SIV.all);
    end Operate_GCM_SIV;
 
+   type KW_Access is access AES.KW.Context;
+   KW      : constant KW_Access := new AES.KW.Context;
+   Wrapped : constant Bytes_Access := new Byte_Array (1 .. 40);
+   Opened  : constant Bytes_Access := new Byte_Array (1 .. 32);
+   Length  : Natural := 0
+   with Volatile;
+
+   --  Wrapping and unwrapping, with and without padding; unwrapping of
+   --  forgeries (rejected under either key). The KWP unwrapping takes the
+   --  same input in both runs, as the decryptions above do: its own frame
+   --  may hold a copy of the (public) wrapped key, which differs between
+   --  the keys.
+   procedure Operate_KW;
+   procedure Operate_KW is
+      Len : Natural;
+   begin
+      AES.KW.Initialize (KW.all, Key.all);
+      AES.KW.Wrap (KW.all, Data (1 .. 32), Wrapped.all);
+      AES.KW.Unwrap (KW.all, Wrapped.all, Opened.all, Valid);
+      AES.KW.Unwrap (KW.all, Data (1 .. 40), Opened.all, Valid);
+      AES.KW.Wrap_Padded (KW.all, Data (1 .. 29), Wrapped.all);
+      AES.KW.Unwrap_Padded (KW.all, Data (1 .. 40), Opened.all, Len, Valid);
+      Length := Len;
+      AES.KW.Wipe (KW.all);
+   end Operate_KW;
+
    procedure Operate_KDF;
    procedure Operate_KDF is
    begin
@@ -368,6 +395,7 @@ procedure Test_Stack_Scrub is
    procedure Check_Canary is new Check_Scrub (Operate_Canary);
    procedure Check_GCM_SIV is new Check_Scrub (Operate_GCM_SIV);
    procedure Check_KDF is new Check_Scrub (Operate_KDF);
+   procedure Check_KW is new Check_Scrub (Operate_KW);
    procedure Check_AES is new Check_Scrub (Operate_AES);
    procedure Check_CMAC is new Check_Scrub (Operate_CMAC);
    procedure Check_GCM is new Check_Scrub (Operate_GCM);
@@ -389,6 +417,7 @@ begin
    Check_GCM_Explicit ("Scrub: AES-GCM explicit nonce");
    Check_GCM_SIV ("Scrub: AES-GCM-SIV encryption and decryption (tag check fails)");
    Check_KDF ("Scrub: AES-CMAC key derivation");
+   Check_KW ("Scrub: AES-KW and AES-KWP wrapping and unwrapping (also of a forgery)");
    Check_DRBG ("Scrub: CTR_DRBG");
    Check_RNG ("Scrub: fast-key-erasure generator");
 end Test_Stack_Scrub;

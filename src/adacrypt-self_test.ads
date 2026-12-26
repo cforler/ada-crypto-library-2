@@ -6,10 +6,10 @@
 --  as certification of high-integrity systems often expects):
 --
 --    Known_Answers: every primitive computes a test vector of its standard
---    (FIPS 197, the GCM specification, RFC 8452, RFC 5297, RFC 4493,
---    SP 800-108r1, NIST ACVP) and
+--    (FIPS 197, the GCM specification, RFC 8452, RFC 5297, RFC 3394,
+--    RFC 5649, RFC 4493, SP 800-108r1, NIST ACVP) and
 --    must give the published answer; AES-GCM, AES-GCM-SIV and AES-SIV
---    must also reject a changed tag. This
+--    must also reject a changed tag, AES-KW a changed wrapped key. This
 --    detects damaged code and faulty hardware (a defective AES unit, a
 --    broken multiplier) before they produce wrong keys or accept forged
 --    messages.
@@ -44,6 +44,7 @@ is
       GCM_Failed,         --  AES-GCM, encryption, decryption, tag check
       GCM_SIV_Failed,     --  AES-GCM-SIV (RFC 8452), AES-128 and AES-256
       AES_SIV_Failed,     --  AES-SIV (RFC 5297), deterministic, AES-128
+      KW_Failed,          --  AES-KW (RFC 3394) and AES-KWP (RFC 5649), with the inverse cipher
       CMAC_Failed,        --  RFC 4493
       KDF_Failed,         --  SP 800-108r1 counter mode with AES-CMAC
       CTR_DRBG_Failed,    --  NIST ACVP

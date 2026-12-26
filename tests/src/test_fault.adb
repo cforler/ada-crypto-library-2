@@ -18,6 +18,7 @@ with Ada.Text_IO;
 
 with Adacrypt;                      use Adacrypt;
 with Adacrypt.AES;
+with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
@@ -333,6 +334,120 @@ procedure Test_Fault is
       Safe := not Ok and then (for all X of Out_Data.all => X = 0);
    end Op_ASIV_Forged;
 
+   --  AES-KW and AES-KWP ---------------------------------------------------
+
+   KW_Ctx     : AES.KW.Context;
+   KW_Wrapped : Byte_Array (0 .. 39);    --  32 bytes of key data, KW
+   KWP_Long   : Byte_Array (0 .. 31);    --  21 bytes, KWP with W
+   KWP_Short  : Byte_Array (0 .. 15);    --  7 bytes, KWP in one block
+   KW_Length  : Natural;
+
+   procedure Set_KW (Length : Natural);
+   procedure Set_KW (Length : Natural) is
+   begin
+      Use_Output (Length);
+      AES.KW.Initialize (KW_Ctx, Key);
+      AES.KW.Wrap (KW_Ctx, Data (0 .. 31), KW_Wrapped);
+      AES.KW.Wrap_Padded (KW_Ctx, Data (0 .. 20), KWP_Long);
+      AES.KW.Wrap_Padded (KW_Ctx, Data (0 .. 6), KWP_Short);
+   end Set_KW;
+
+   procedure Set_KW_Wrap;
+   procedure Set_KW_Wrap is
+   begin
+      Set_KW (40);
+   end Set_KW_Wrap;
+
+   procedure Op_KW_Wrap (Safe : out Boolean);
+   procedure Op_KW_Wrap (Safe : out Boolean) is
+   begin
+      AES.KW.Wrap (KW_Ctx, Data (0 .. 31), Out_Data.all);
+      Safe := True;
+   end Op_KW_Wrap;
+
+   procedure Set_KW_Unwrap;
+   procedure Set_KW_Unwrap is
+   begin
+      Set_KW (32);
+   end Set_KW_Unwrap;
+
+   procedure Op_KW_Unwrap (Safe : out Boolean);
+   procedure Op_KW_Unwrap (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES.KW.Unwrap (KW_Ctx, KW_Wrapped, Out_Data.all, Ok);
+      Safe := Ok or else (for all X of Out_Data.all => X = 0);
+   end Op_KW_Unwrap;
+
+   procedure Set_KW_Forged;
+   procedure Set_KW_Forged is
+   begin
+      Set_KW (32);
+      KW_Wrapped (20) := KW_Wrapped (20) xor 4;
+   end Set_KW_Forged;
+
+   procedure Op_KW_Forged (Safe : out Boolean);
+   procedure Op_KW_Forged (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES.KW.Unwrap (KW_Ctx, KW_Wrapped, Out_Data.all, Ok);
+      Safe := not Ok and then (for all X of Out_Data.all => X = 0);
+   end Op_KW_Forged;
+
+   procedure Set_KWP_Wrap;
+   procedure Set_KWP_Wrap is
+   begin
+      Set_KW (32);
+   end Set_KWP_Wrap;
+
+   procedure Op_KWP_Wrap (Safe : out Boolean);
+   procedure Op_KWP_Wrap (Safe : out Boolean) is
+   begin
+      AES.KW.Wrap_Padded (KW_Ctx, Data (0 .. 20), Out_Data.all);
+      Safe := True;
+   end Op_KWP_Wrap;
+
+   procedure Set_KWP_Unwrap;
+   procedure Set_KWP_Unwrap is
+   begin
+      Set_KW (24);
+   end Set_KWP_Unwrap;
+
+   procedure Op_KWP_Unwrap (Safe : out Boolean);
+   procedure Op_KWP_Unwrap (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES.KW.Unwrap_Padded (KW_Ctx, KWP_Long, Out_Data.all, KW_Length, Ok);
+      Safe := (Ok and then KW_Length = 21) or else (for all X of Out_Data.all => X = 0);
+   end Op_KWP_Unwrap;
+
+   procedure Set_KWP_Short;
+   procedure Set_KWP_Short is
+   begin
+      Set_KW (8);
+   end Set_KWP_Short;
+
+   procedure Op_KWP_Short (Safe : out Boolean);
+   procedure Op_KWP_Short (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES.KW.Unwrap_Padded (KW_Ctx, KWP_Short, Out_Data.all, KW_Length, Ok);
+      Safe := (Ok and then KW_Length = 7) or else (for all X of Out_Data.all => X = 0);
+   end Op_KWP_Short;
+
+   procedure Set_KWP_Short_Wrap;
+   procedure Set_KWP_Short_Wrap is
+   begin
+      Set_KW (16);
+   end Set_KWP_Short_Wrap;
+
+   procedure Op_KWP_Short_Wrap (Safe : out Boolean);
+   procedure Op_KWP_Short_Wrap (Safe : out Boolean) is
+   begin
+      AES.KW.Wrap_Padded (KW_Ctx, Data (0 .. 6), Out_Data.all);
+      Safe := True;
+   end Op_KWP_Short_Wrap;
+
    --  AES-CMAC and the KDF -------------------------------------------------
 
    CMAC : AES_CMAC.Context;
@@ -439,6 +554,13 @@ procedure Test_Fault is
    procedure C_ASIV_Encrypt is new Campaign (Set_ASIV, Op_ASIV_Encrypt);
    procedure C_ASIV_Decrypt is new Campaign (Set_ASIV_Decrypt, Op_ASIV_Decrypt);
    procedure C_ASIV_Forged is new Campaign (Set_ASIV_Forged, Op_ASIV_Forged);
+   procedure C_KW_Wrap is new Campaign (Set_KW_Wrap, Op_KW_Wrap);
+   procedure C_KW_Unwrap is new Campaign (Set_KW_Unwrap, Op_KW_Unwrap);
+   procedure C_KW_Forged is new Campaign (Set_KW_Forged, Op_KW_Forged);
+   procedure C_KWP_Wrap is new Campaign (Set_KWP_Wrap, Op_KWP_Wrap);
+   procedure C_KWP_Unwrap is new Campaign (Set_KWP_Unwrap, Op_KWP_Unwrap);
+   procedure C_KWP_Short_Wrap is new Campaign (Set_KWP_Short_Wrap, Op_KWP_Short_Wrap);
+   procedure C_KWP_Short is new Campaign (Set_KWP_Short, Op_KWP_Short);
    procedure C_CMAC is new Campaign (Set_CMAC, Op_CMAC);
    procedure C_CMAC_Forged is new Campaign (Set_CMAC, Op_CMAC_Forged);
    procedure C_KDF is new Campaign (Set_KDF, Op_KDF);
@@ -465,6 +587,13 @@ begin
    C_ASIV_Encrypt ("AES-SIV encryption");
    C_ASIV_Decrypt ("AES-SIV decryption");
    C_ASIV_Forged ("AES-SIV decryption of a forgery");
+   C_KW_Wrap ("AES-KW wrapping");
+   C_KW_Unwrap ("AES-KW unwrapping");
+   C_KW_Forged ("AES-KW unwrapping of a forgery");
+   C_KWP_Wrap ("AES-KWP wrapping");
+   C_KWP_Unwrap ("AES-KWP unwrapping");
+   C_KWP_Short_Wrap ("AES-KWP wrapping, one block");
+   C_KWP_Short ("AES-KWP unwrapping, one block");
    C_CMAC ("AES-CMAC tag");
    C_CMAC_Forged ("AES-CMAC verification of a forgery");
    C_KDF ("AES-CMAC KDF");

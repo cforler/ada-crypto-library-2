@@ -23,6 +23,7 @@ with Interfaces;             use Interfaces;
 with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
+with Adacrypt.AES.KW;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_SIV;
 with Adacrypt.AES_GCM;
@@ -304,6 +305,43 @@ procedure CT_Main is
       AES_SIV.Wipe (Ctx);
    end Check_AES_SIV;
 
+   --  AES-KW and AES-KWP: secret KEK and key data; the wrapped keys are
+   --  sent, the result of the check and the length are public. Unwrapping
+   --  of a forgery; KWP in one block and with W, with padding.
+   procedure Check_KW;
+   procedure Check_KW is
+      Ctx : AES.KW.Context;
+      K   : AES.Key_256 := [others => 4];
+      K1  : AES.Key_128 := [others => 6];
+      D   : Byte_Array (0 .. 39) := [others => 16#66#];
+      W   : Byte_Array (0 .. 47);
+      O   : Byte_Array (0 .. 39);
+      Ok  : Boolean;
+      Len : Natural;
+   begin
+      Secret (Byte_Array (K));
+      Secret (Byte_Array (K1));
+      Secret (D);
+      AES.KW.Initialize (Ctx, K);
+      AES.KW.Wrap (Ctx, D, W);
+      Public (W);
+      AES.KW.Unwrap (Ctx, W, O, Ok);
+      Public_Flag (Ok);
+      W (20) := W (20) xor 1;
+      AES.KW.Unwrap (Ctx, W, O, Ok);
+      Public_Flag (Ok);
+      AES.KW.Initialize (Ctx, K1);
+      AES.KW.Wrap_Padded (Ctx, D (0 .. 20), W (0 .. 31));
+      Public (W (0 .. 31));
+      AES.KW.Unwrap_Padded (Ctx, W (0 .. 31), O (0 .. 23), Len, Ok);
+      Public_Flag (Ok);
+      AES.KW.Wrap_Padded (Ctx, D (0 .. 4), W (0 .. 15));
+      Public (W (0 .. 15));
+      AES.KW.Unwrap_Padded (Ctx, W (0 .. 15), O (0 .. 7), Len, Ok);
+      Public_Flag (Ok);
+      AES.KW.Wipe (Ctx);
+   end Check_KW;
+
    --  Key derivation: secret master key, public Label and Context; the
    --  output stays secret.
    procedure Check_KDF;
@@ -377,4 +415,5 @@ begin
    Check_KDF;
    Check_GCM_SIV;
    Check_AES_SIV;
+   Check_KW;
 end CT_Main;

@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt.AES;
+with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM.Explicit_Nonce;
@@ -44,6 +45,28 @@ is
    GCM_Tag : constant AES_GCM.Tag :=
      [16#AB#, 16#6E#, 16#47#, 16#D4#, 16#2C#, 16#EC#, 16#13#, 16#BD#,
       16#F5#, 16#3A#, 16#67#, 16#B2#, 16#12#, 16#57#, 16#BD#, 16#DF#];
+
+   --  RFC 3394, 4.1: 128-bit key data under a 128-bit KEK (unwrapping
+   --  runs the inverse cipher).
+   KW_KEK : constant AES.Key_128 :=
+     [16#00#, 16#01#, 16#02#, 16#03#, 16#04#, 16#05#, 16#06#, 16#07#,
+      16#08#, 16#09#, 16#0A#, 16#0B#, 16#0C#, 16#0D#, 16#0E#, 16#0F#];
+   KW_Data : constant Byte_Array (0 .. 15) := AES_Plaintext;
+   KW_Wrapped : constant Byte_Array (0 .. 23) :=
+     [16#1F#, 16#A6#, 16#8B#, 16#0A#, 16#81#, 16#12#, 16#B4#, 16#47#,
+      16#AE#, 16#F3#, 16#4B#, 16#D8#, 16#FB#, 16#5A#, 16#7B#, 16#82#,
+      16#9D#, 16#3E#, 16#86#, 16#23#, 16#71#, 16#D2#, 16#CF#, 16#E5#];
+
+   --  RFC 5649, 6: 7 bytes of key data under a 192-bit KEK (one block).
+   KWP_KEK : constant AES.Key_192 :=
+     [16#58#, 16#40#, 16#DF#, 16#6E#, 16#29#, 16#B0#, 16#2A#, 16#F1#,
+      16#AB#, 16#49#, 16#3B#, 16#70#, 16#5B#, 16#F1#, 16#6E#, 16#A1#,
+      16#AE#, 16#83#, 16#38#, 16#F4#, 16#DC#, 16#C1#, 16#76#, 16#A8#];
+   KWP_Data : constant Byte_Array (0 .. 6) :=
+     [16#46#, 16#6F#, 16#72#, 16#50#, 16#61#, 16#73#, 16#69#];
+   KWP_Wrapped : constant Byte_Array (0 .. 15) :=
+     [16#AF#, 16#BE#, 16#B0#, 16#F0#, 16#7D#, 16#FB#, 16#F5#, 16#41#,
+      16#92#, 16#00#, 16#F2#, 16#CC#, 16#B5#, 16#0B#, 16#B2#, 16#4F#];
 
    --  RFC 4493, example 2: one block.
    CMAC_Key : constant AES.Key_128 :=
@@ -172,6 +195,7 @@ is
    procedure KDF_Passes (Ok : out Boolean);
    procedure GCM_SIV_Passes (Ok : out Boolean);
    procedure AES_SIV_Passes (Ok : out Boolean);
+   procedure KW_Passes (Ok : out Boolean);
    procedure DRBG_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
    procedure Generator_Passes (Ok : out Boolean)
@@ -291,6 +315,47 @@ is
       pragma Warnings (GNATprove, On, "statement has no effect");
    end AES_SIV_Passes;
 
+   ---------------
+   -- KW_Passes --
+   ---------------
+
+   --  Wrapping reproduces the wrapped keys; unwrapping gives the key data
+   --  back and rejects a changed wrapped key.
+   procedure KW_Passes (Ok : out Boolean) is
+      Ctx       : AES.KW.Context;
+      W         : Byte_Array (0 .. 23);
+      K         : Byte_Array (0 .. 15);
+      WP        : Byte_Array (0 .. 15);
+      KP        : Byte_Array (0 .. 7);
+      Changed   : Byte_Array (0 .. 23) := KW_Wrapped;
+      Length    : Natural;
+      Opened    : Boolean;
+      Opened_P  : Boolean;
+      Forged    : Boolean;
+   begin
+      AES.KW.Initialize (Ctx, KW_KEK);
+      AES.KW.Wrap (Ctx, KW_Data, W);
+      Changed (23) := Changed (23) xor 16#80#;
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "only the success of the forged unwrapping is checked");
+      AES.KW.Unwrap (Ctx, Changed, K, Forged);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      AES.KW.Unwrap (Ctx, KW_Wrapped, K, Opened);
+      Ok := W = KW_Wrapped and Opened and K = KW_Data and not Forged;
+
+      AES.KW.Initialize (Ctx, KWP_KEK);
+      AES.KW.Wrap_Padded (Ctx, KWP_Data, WP);
+      AES.KW.Unwrap_Padded (Ctx, KWP_Wrapped, KP, Length, Opened_P);
+      Ok := Ok and WP = KWP_Wrapped and Opened_P and Length = KWP_Data'Length
+        and KP (0 .. 6) = KWP_Data;
+      pragma Warnings (GNATprove, Off, "statement has no effect", Reason => "zeroization");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization");
+      AES.KW.Wipe (Ctx);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      pragma Warnings (GNATprove, On, "statement has no effect");
+   end KW_Passes;
+
    -----------------
    -- CMAC_Passes --
    -----------------
@@ -396,6 +461,12 @@ is
          AES_SIV_Passes (Ok);
          if not Ok then
             Result := AES_SIV_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         KW_Passes (Ok);
+         if not Ok then
+            Result := KW_Failed;
          end if;
       end if;
       if Result = Passed then

@@ -17,6 +17,16 @@ the release workflow puts it into the release notes (docs/releases.md).
   to 35 requirements, and what remains the application's part
   (docs/oscal.md).
 
+- AES-KW and AES-KWP (NIST SP 800-38F, RFC 3394, RFC 5649) in
+  `Adacrypt.AES.KW`: key wrap for PKCS #11, KMIP, CMS, JOSE, HSMs and
+  cloud key services. Unwrapping rejects wrapped keys of impossible
+  lengths like forgeries and returns only zeros on failure (proved).
+  Tested with the RFC vectors, Project Wycheproof, NIST ACVP and a
+  reference implementation; fuzz target `fuzz_kw`.
+- The inverse AES cipher, private (`AES.Inverse`), for AES-KW only.
+- `Self_Test.Known_Answers` tests AES-KW and AES-KWP; new outcome
+  `KW_Failed`.
+
 ### Changed
 
 - Counter mode is implemented once, in the private package `AES_CTR`,

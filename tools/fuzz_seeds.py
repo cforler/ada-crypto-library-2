@@ -11,7 +11,7 @@ itself (fuzz_gcm_file --seeds DIR).
 
 Usage: tools/fuzz_seeds.py VECTORS_DIR OUT_DIR
   writes OUT_DIR/<target>/seed-N for fuzz_aead, fuzz_cmac,
-  fuzz_persistent and fuzz_canary.
+  fuzz_persistent, fuzz_kw and fuzz_canary.
 """
 
 import os
@@ -39,7 +39,8 @@ def aead_seed(alg, key_sel, nonce, aad, ct, tag, key):
 
 def main():
     vectors, out = sys.argv[1], sys.argv[2]
-    seeds = {"fuzz_aead": [], "fuzz_cmac": [], "fuzz_persistent": [], "fuzz_canary": []}
+    seeds = {"fuzz_aead": [], "fuzz_cmac": [], "fuzz_persistent": [], "fuzz_kw": [],
+             "fuzz_canary": []}
 
     # AES-GCM and AES-GCM-SIV: tcId key iv aad msg ct tag result
     for name, alg, sizes in (("aes_gcm_wycheproof.txt", 0, {16: 0, 24: 1, 32: 2}),
@@ -73,6 +74,16 @@ def main():
             seeds["fuzz_cmac"].append(
                 bytes([cmac_sizes[len(key)], (len(tag) - 4) % 13, 3, 0])
                 + key.ljust(32, b"\0") + tag.ljust(16, b"\0") + msg)
+
+    # AES-KW and AES-KWP: tcId key msg ct result (wrapped keys, valid and
+    # invalid, as the data to unwrap)
+    kw_sizes = {16: 0, 24: 1, 32: 2}
+    for name, mode in (("aes_kw_wycheproof.txt", 0), ("aes_kwp_wycheproof.txt", 1)):
+        for r in rows(os.path.join(vectors, name)):
+            key, ct = hexa(r[1]), hexa(r[3])
+            if len(key) in kw_sizes:
+                seeds["fuzz_kw"].append(bytes([mode, kw_sizes[len(key)], 0, 5])
+                                        + key.ljust(32, b"\0") + ct)
 
     # Persistent counter: a few runs of deliver, restart, failed and torn
     # writes, from empty storage with New_Key and from damaged slots.
