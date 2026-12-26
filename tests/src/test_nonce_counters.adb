@@ -9,6 +9,7 @@
 --  counter; finally a
 --  persistent counter drives an AES-GCM context.
 
+with Ada.Assertions;
 with Interfaces;                       use Interfaces;
 
 with Adacrypt;                         use Adacrypt;
@@ -399,8 +400,63 @@ procedure Test_Nonce_Counters is
                and then Ok and then M = Message and then Writes = 1);
    end Test_With_GCM;
 
+   --  Next repeats its precondition in the body (external source audit,
+   --  F4): without assertions an uninitialized counter would deliver the
+   --  zero nonce and an exhausted one would wrap around to a used nonce.
+   --  Each call must be refused, with assertions (Assertion_Error) and
+   --  without (Program_Error).
+   procedure Test_Misuse;
+
+   procedure Test_Misuse is
+      Fresh  : Nonce_Counter (12);
+      One    : Nonce_Counter (1);
+      X      : Byte_Array (1 .. 12) := [others => 16#EE#];
+      B      : Byte_Array (1 .. 1);
+      Raised : Boolean;
+      P      : Stored.Persistent_Counter (12);
+   begin
+      Raised := False;
+      begin
+         Next (Fresh, X);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("Counter: Next without Initialize is refused", Raised);
+
+      Initialize (One, Initial => [0 => 0]);
+      for I in 1 .. 256 loop
+         Next (One, B);
+      end loop;
+      Raised := False;
+      begin
+         Next (One, B);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("Counter: Next after the last nonce is refused (no wrap-around)",
+             Raised and then not Can_Next (One));
+
+      Initialize (Fresh);
+      Raised := False;
+      begin
+         Next (Fresh, X (1 .. 11));
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("Counter: Next into a nonce of the wrong length is refused", Raised);
+
+      Raised := False;
+      begin
+         Stored.Next (P, X);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("Persistent: Next before Start is refused", Raised);
+   end Test_Misuse;
+
 begin
    Test_Counter;
+   Test_Misuse;
    Test_Persistent;
    Test_With_GCM;
 end Test_Nonce_Counters;

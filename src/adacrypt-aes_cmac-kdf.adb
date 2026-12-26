@@ -70,9 +70,12 @@ is
       Output  : out Byte_Array)
    is
    begin
-      --  Defensive check for builds without preconditions.
+      --  Defensive checks for builds without preconditions. The length:
+      --  its bit count is encoded in 32 bits and would wrap.
       if not Is_Initialized (Ctx) then
          raise Program_Error with "AES_CMAC.KDF.Derive: context not initialized";
+      elsif Output'Length not in 1 .. Max_Output_Length then
+         raise Program_Error with "AES_CMAC.KDF.Derive: output length out of range";
       end if;
 
       Expand (Ctx, Label, [0 => 16#00#], Context,
@@ -117,13 +120,17 @@ is
       Context : Byte_Array;
       Output  : out Byte_Array)
    is
-      L  : constant Word := Encode_32 (Unsigned_32 (Output'Length) * 8);
+      L  : Word;
       St : State;
       K0 : Tag;
    begin
+      --  Defensive checks, as in Derive.
       if not Is_Initialized (Ctx) then
          raise Program_Error with "AES_CMAC.KDF.Derive_With_K0: context not initialized";
+      elsif Output'Length not in 1 .. Max_Output_Length then
+         raise Program_Error with "AES_CMAC.KDF.Derive_With_K0: output length out of range";
       end if;
+      L := Encode_32 (Unsigned_32 (Output'Length) * 8);
 
       --  K(0) = CMAC (Key, Label || 16#00# || Context || [L]_32)
       Absorb (Ctx, St, Label);

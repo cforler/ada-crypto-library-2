@@ -52,6 +52,10 @@ is
       --  nonce reuse when assertions are disabled.
       if not Can_Encrypt (Ctx, Source) then
          raise Program_Error with "Generic_Context.Encrypt: context cannot encrypt";
+      elsif Message'Length > Max_Message_Length
+        or else Ciphertext'Length /= Message'Length + Overhead
+      then
+         raise Program_Error with "Generic_Context.Encrypt: lengths do not match";
       end if;
 
       --  Set up before a fork: the source is likely shared with the parent.

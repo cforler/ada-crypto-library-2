@@ -92,6 +92,9 @@ the result under the project's licence.
   parts, `check` runs in CI); docs/consistency.md lists what is covered.
   A new statement in prose about a property of the code gets a check, or
   names the one that makes it true.
+- A new or changed precondition of a public subprogram gets a line in
+  `tools/preconditions.txt`: how a build without assertions refuses a
+  call that breaks it, and the test that shows it.
 - A change that alters a practice the OSCAL component definition
   describes (docs/oscal.md) updates it in the same pull request.
 - A change that users notice (new or changed interface, fixed bug,

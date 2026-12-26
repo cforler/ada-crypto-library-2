@@ -359,6 +359,8 @@ is
    begin
       if not Ctx.Initialized then
          raise Program_Error with "AES_GCM_SIV.Encrypt: context not initialized";
+      elsif Ciphertext'Length /= Message'Length then
+         raise Program_Error with "AES_GCM_SIV.Encrypt: lengths do not match";
       end if;
 
       Derive_Keys (Ctx, Chosen_Nonce, Auth_Key, Enc);
@@ -396,6 +398,8 @@ is
    begin
       if not Ctx.Initialized then
          raise Program_Error with "AES_GCM_SIV.Decrypt: context not initialized";
+      elsif Message'Length /= Ciphertext'Length then
+         raise Program_Error with "AES_GCM_SIV.Decrypt: lengths do not match";
       end if;
 
       Derive_Keys (Ctx, Received_Nonce, Auth_Key, Enc);

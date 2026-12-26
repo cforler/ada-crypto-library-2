@@ -311,6 +311,12 @@ is
       First : Index;
       Last  : Index;
    begin
+      --  The precondition again, for builds without assertions: the bytes
+      --  after the last whole block would be left unencrypted.
+      if Data'Length mod 16 /= 0 then
+         raise Program_Error with "AES.Encrypt_Blocks: length not a multiple of 16";
+      end if;
+
       if not Fault.Enabled then
          Encrypt_Blocks_Once (Schedule, Data);
          return;

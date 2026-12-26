@@ -1,6 +1,7 @@
 --  Ada Crypto Library 2.0 -- tests of the base packages
 --  SPDX-License-Identifier: Apache-2.0
 
+with Ada.Assertions;
 with Adacrypt;               use Adacrypt;
 with Adacrypt.Constant_Time;
 with Adacrypt.Memory;
@@ -39,6 +40,28 @@ procedure Test_Base is
       Check ("Equal: first byte differs",     not Constant_Time.Equal (A, First_Differs));
       Check ("Equal: last byte differs",      not Constant_Time.Equal (A, Last_Differs));
       Check ("Equal: empty arrays",           Constant_Time.Equal (Empty, Empty));
+
+      --  Different lengths break the precondition; with assertions that is
+      --  an Assertion_Error, without them the body refuses (external source
+      --  audit: defensive checks behind preconditions), where it used to
+      --  compare only the first Left'Length bytes.
+      declare
+         Longer  : constant Byte_Array (0 .. 4) := [16#DE#, 16#AD#, 16#BE#, 16#EF#, 0];
+         Refused : Boolean;
+      begin
+         begin
+            Refused := not Constant_Time.Equal (A, Longer);
+         exception
+            when Ada.Assertions.Assertion_Error => Refused := True;
+         end;
+         Check ("Equal: arrays of different lengths are not equal", Refused);
+         begin
+            Refused := Constant_Time.Equal_Mask (A, Longer) = 0;
+         exception
+            when Ada.Assertions.Assertion_Error => Refused := True;
+         end;
+         Check ("Equal_Mask: arrays of different lengths are not equal", Refused);
+      end;
 
       Check ("Equal_Mask: identical arrays",
              Constant_Time.Equal_Mask (A, Shifted) = 16#FF#);

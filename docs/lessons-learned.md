@@ -232,3 +232,36 @@ their reviews were lost).
 
 **How we know it works.** The same local run with the fix reports the
 seven mutants as survivors again, as the CI run did.
+## L-10: A promise in prose that the code did not keep (2026-12-26)
+
+**What happened.** docs/build-options.md said that the defensive checks
+behind every precondition are always on. The external source audit
+found three public subprograms whose bodies did not repeat their
+precondition (F4 `Nonce_Counters.Next`, F7 `CTR_DRBG.Generate`, F8 the
+CMAC KDF). A test of every length relation in a release build, written
+for the fix, found more: encryption into too long a buffer and
+decryption of a valid message into one were accepted with the extra
+bytes left as they were, `AES.Encrypt_Blocks` left a partial block
+unencrypted, `Constant_Time.Equal` compared only as far as the shorter
+array.
+
+**Why the process allowed it.** The promise was a sentence. The checks
+that existed had been added one by one, mostly for uninitialized
+contexts; nothing listed the preconditions or asked, for each, what a
+build without assertions does when a caller breaks it. The tests ran in
+the release build, but only for the cases someone had thought of.
+
+**What changed** (#89): `tools/preconditions.txt` records, for every
+public subprogram with a precondition, how a release build refuses a
+call that breaks it (a check in the body, a refusing result, Ada's
+run-time checks, a callee, or why breaking it is harmless) and the test
+that shows it. `tools/check_docs.py` fails when a public precondition has
+no line, when a precondition changed since its line was reviewed (a
+fingerprint), when a "checked" body has no raise with its name, or when
+the named test does not exist. `Test_Preconditions` covers the length
+relations. CONTRIBUTING: a new precondition gets a line.
+
+**How we know it works.** The new tests fail on the old code in the
+release build; `tools/test_check_docs.sh` shows each part of the check
+refusing a missing line, a changed precondition, a missing raise and a
+missing test.

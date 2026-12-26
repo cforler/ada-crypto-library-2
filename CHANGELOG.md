@@ -53,6 +53,18 @@ the release workflow puts it into the release notes (docs/releases.md).
   cleared on every exit, and the stack is scrubbed on every failure
   (external source audit, finding F3).
 
+- Calls that break a precondition are now refused also in builds
+  without assertions (`release`), as docs/build-options.md promised:
+  `Nonce_Counters.Next` (uninitialized or used-up counter: zero or
+  repeated nonces), `CTR_DRBG.Generate` (requests over 2^19 bits),
+  `AES_CMAC.KDF` (output over 2^29 - 1 bytes), encryption and decryption
+  into output buffers of a wrong length (AES-GCM, explicit nonce,
+  AES-GCM-SIV, AES-SIV: bytes were left as they were),
+  `AES.Encrypt_Blocks` with a partial block (left unencrypted) and
+  `Constant_Time.Equal` of arrays of different lengths. They raise
+  `Program_Error` or return a refusal; `tools/preconditions.txt` lists
+  how for every public subprogram (external source audit, F4, F7, F8).
+
 - Documentation: the table of exceptions the core raises
   (docs/high-integrity.md) lacked most of them, among them the reachable
   `Program_Error` of AES-GCM on a context copied by fork and of fault

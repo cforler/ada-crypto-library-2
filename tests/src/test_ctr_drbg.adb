@@ -357,6 +357,35 @@ procedure Test_CTR_DRBG is
          when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("CTR_DRBG: Reseed without entropy is rejected", Raised);
+
+      --  Generate repeats its length limits in the body (external source
+      --  audit, F7): a request over 2**19 bits or too long additional
+      --  input is refused, also without assertions, and the output is not
+      --  filled.
+      declare
+         Big   : Byte_Array (1 .. CTR_DRBG.Max_Request_Length + 1) := [others => 16#EE#];
+         Long  : constant Byte_Array (1 .. CTR_DRBG.Max_Input_Length + 1) := [others => 1];
+         Small : Byte_Array (1 .. 16) := [others => 16#EE#];
+         R     : CTR_DRBG.Status := CTR_DRBG.Success;
+      begin
+         Raised := False;
+         begin
+            CTR_DRBG.Generate (Gen, Big, R);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Check ("CTR_DRBG: Generate of more than 2**19 bits is refused",
+                Raised and then (for all B of Big => B = 16#EE# or else B = 0));
+         Raised := False;
+         begin
+            CTR_DRBG.Generate (Gen, Small, R, Additional => Long);
+         exception
+            when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+         end;
+         Check ("CTR_DRBG: Generate with too long additional input is refused", Raised);
+         CTR_DRBG.Generate (Gen, Big (1 .. CTR_DRBG.Max_Request_Length), R);
+         Check ("CTR_DRBG: Generate of exactly 2**19 bits is allowed", R = CTR_DRBG.Success);
+      end;
       CTR_DRBG.Wipe (Gen);
    end Test_Misuse;
 
