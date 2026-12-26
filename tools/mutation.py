@@ -37,6 +37,8 @@ make ct-check): killed-fault and killed-ct.
   mutation.py report RESULTS.jsonl ...     (summary as Markdown)
   mutation.py check RESULTS.jsonl ...      (every survivor reviewed?)
   mutation.py lint                         (reviewed survivors still mutants, with reasons?)
+  mutation.py backlog RESULTS.jsonl ...    (write the unreviewed survivors as the backlog)
+  mutation.py ratchet OLD_BACKLOG          (the backlog only shrank?)
   mutation.py affected PATH ...            (the bodies whose mutants a change touches)
 
 Run from the root of the repository; run needs the Alire toolchain
@@ -57,6 +59,10 @@ import tempfile
 import time
 
 SURVIVORS = "tools/mutation_survivors.txt"
+# Survivors not reviewed yet, from the first full run: a ratchet. They do
+# not fail the check, but the file may only shrink (ratchet), and an
+# entry that is killed or reviewed must leave it.
+BACKLOG = "tools/mutation_backlog.txt"
 
 # Which build configuration compiles a variant directory; files of other
 # variants are not mutated (inject is the fault campaign's, off and none
@@ -353,7 +359,13 @@ class Workspace:
 
 
 def run(args):
-    mutants = all_mutants(args.files)
+    if args.backlog:
+        # The mutants of the given files and those in the backlog.
+        back = backlog()
+        chosen = {m["id"] for m in all_mutants(args.files)} if args.files else set()
+        mutants = [m for m in all_mutants(None) if m["id"] in back or m["id"] in chosen]
+    else:
+        mutants = all_mutants(args.files)
     if args.rerun:
         again = {m["id"] for m in load(args.rerun) if m["result"] == "survived"}
         mutants = [m for m in mutants if m["id"] in again]
@@ -448,7 +460,7 @@ def reviewed():
 
 def report(paths):
     results = load(paths)
-    rev = reviewed()
+    rev, back = reviewed(), backlog()
     by_file = {}
     for m in results:
         by_file.setdefault(m["file"], []).append(m)
@@ -474,9 +486,51 @@ def report(paths):
     if surv:
         print("Survivors:\n")
         for m in surv:
-            note = rev.get(m["id"], "**not reviewed**")
+            note = rev.get(m["id"]) or ("backlog" if m["id"] in back else "**not reviewed**")
             print(f"- `{m['id']}` `{m['file']}:{m['line']}` {m['op']} ({m['desc']}): "
                   f"`{m['original']}` → `{m['mutated']}` — {note}")
+
+
+def backlog(path=BACKLOG, text=None):
+    if text is None:
+        if not os.path.exists(path):
+            return set()
+        text = open(path, encoding="utf-8").read()
+    return {line.split()[0] for line in text.splitlines()
+            if line.strip() and not line.startswith("#")}
+
+
+def ratchet(old_path):
+    """The backlog only shrinks: no id in it that the old one (from the
+    base of a pull request) did not have."""
+    old = backlog(old_path) if os.path.exists(old_path) else None
+    if old is None:
+        print("mutation: no old backlog, nothing to compare")
+        return
+    new = backlog() - old
+    for mid in sorted(new):
+        print(f"mutation: {BACKLOG}: {mid} added; the backlog may only shrink. "
+              f"Kill the survivor with a test or review it in {SURVIVORS}", file=sys.stderr)
+    if new:
+        sys.exit(1)
+    print(f"mutation: backlog {len(old)} -> {len(backlog())}")
+
+
+def write_backlog(paths):
+    """Write the unreviewed survivors of these results as the backlog
+    (once, from the first full run)."""
+    rev = reviewed()
+    surv = sorted((m for m in load(paths) if m["result"] == "survived" and m["id"] not in rev),
+                  key=lambda m: (m["file"], m["line"]))
+    with open(BACKLOG, "w", encoding="utf-8") as f:
+        f.write("# Survivors of mutation testing not reviewed yet (docs/mutation.md).\n"
+                "# A ratchet: this file may only shrink. Kill a survivor with a test, or\n"
+                f"# review it in {SURVIVORS}, and remove its line here.\n"
+                "# Format: id file:line operator (change): original line\n")
+        for m in surv:
+            f.write(f"{m['id']} {m['file']}:{m['line']} {m['op']} ({m['desc']}): "
+                    f"{m['original']}\n")
+    print(f"mutation: {len(surv)} survivors in {BACKLOG}")
 
 
 def lint():
@@ -484,13 +538,20 @@ def lint():
     without) and is still a mutant of the current sources: a changed
     line makes a new mutant, which must be reviewed again."""
     ids = {m["id"] for m in all_mutants(None)}
-    stale = [mid for mid in reviewed() if mid not in ids]
-    for mid in stale:
-        print(f"mutation: {SURVIVORS}: {mid} is no longer a mutant (its line changed); "
-              "remove it, and review the new mutant if it survives", file=sys.stderr)
-    if stale:
+    rev, back = reviewed(), backlog()
+    bad = 0
+    for name, entries in ((SURVIVORS, rev), (BACKLOG, back)):
+        for mid in entries:
+            if mid not in ids:
+                print(f"mutation: {name}: {mid} is no longer a mutant (its line changed); "
+                      "remove it, and review the new mutant if it survives", file=sys.stderr)
+                bad += 1
+    for mid in sorted(back & set(rev)):
+        print(f"mutation: {mid} is reviewed, remove it from {BACKLOG}", file=sys.stderr)
+        bad += 1
+    if bad:
         sys.exit(1)
-    print(f"mutation: {SURVIVORS} is consistent with the sources")
+    print(f"mutation: {SURVIVORS} and {BACKLOG} are consistent with the sources")
 
 
 def affected(paths):
@@ -510,15 +571,26 @@ def affected(paths):
 
 
 def check(paths):
-    rev = reviewed()
-    open_ = [m for m in load(paths) if m["result"] == "survived" and m["id"] not in rev]
+    rev, back = reviewed(), backlog()
+    results = load(paths)
+    gone = [m for m in results if m["id"] in back and m["result"].startswith("killed")]
+    for m in gone:
+        print(f"mutation: {m['id']} ({m['file']}:{m['line']}) is killed now; "
+              f"remove it from {BACKLOG}", file=sys.stderr)
+    if gone:
+        sys.exit(f"mutation: {len(gone)} killed mutants still in {BACKLOG}")
+    waiting = sum(1 for m in results if m["result"] == "survived" and m["id"] in back)
+    if waiting:
+        print(f"mutation: {waiting} survivors in the backlog ({BACKLOG}), still to review")
+    open_ = [m for m in results if m["result"] == "survived"
+             and m["id"] not in rev and m["id"] not in back]
     for m in open_:
         print(f"mutation: survivor not reviewed: {m['id']} {m['file']}:{m['line']} "
               f"{m['op']} ({m['desc']}): {m['original']}", file=sys.stderr)
     if open_:
         sys.exit(f"mutation: {len(open_)} survivors to review (add them to {SURVIVORS} "
                  "with a reason, or add a test that kills them)")
-    print("mutation: every survivor reviewed")
+    print("mutation: no survivor outside the reviewed list and the backlog")
 
 
 def main():
@@ -532,9 +604,15 @@ def main():
     pr.add_argument("--limit", type=int)
     pr.add_argument("--out")
     pr.add_argument("--rerun", nargs="*", help="only the survivors of these results")
+    pr.add_argument("--backlog", action="store_true",
+                    help="also (without --files: only) the mutants in the backlog")
     pr.add_argument("--no-second", dest="second", action="store_false",
                     help="no fault campaign and constant-time check for survivors")
     sub.add_parser("lint")
+    prt = sub.add_parser("ratchet")
+    prt.add_argument("old")
+    pb = sub.add_parser("backlog")
+    pb.add_argument("results", nargs="+")
     pa = sub.add_parser("affected")
     pa.add_argument("paths", nargs="*")
     for name in ("report", "check"):
@@ -548,6 +626,10 @@ def main():
         print(f"{len(ms)} mutants", file=sys.stderr)
     elif a.cmd == "run":
         run(a)
+    elif a.cmd == "ratchet":
+        ratchet(a.old)
+    elif a.cmd == "backlog":
+        write_backlog(a.results)
     elif a.cmd == "lint":
         lint()
     elif a.cmd == "affected":

@@ -6,9 +6,11 @@ name: Mutation testing
 #     every mutant (hours);
 #   a PR that changes bodies or specs in src/: only the mutants of the
 #     affected bodies (minutes);
-#   a PR that changes only tools/mutation_survivors.txt: no mutants, only
-#     the check that every reviewed survivor is still a mutant and has a
-#     reason (mutation.py lint).
+#   a PR that changes tests/: the mutants in the backlog (has a new test
+#     killed some?), together with those of changed src/ bodies;
+#   a PR that changes only the survivor lists: no mutants.
+# Every run checks the lists (mutation.py lint); a PR also checks that
+# the backlog only shrank (mutation.py ratchet).
 # The last job writes the report to the run's summary and fails if a
 # survivor is not reviewed. Not part of the required job (see the docs).
 
@@ -19,7 +21,9 @@ on:
   pull_request:
     paths:
       - src/**
+      - tests/**
       - tools/mutation.py
+      - tools/mutation_backlog.txt
       - tools/mutation_survivors.txt
       - .github/workflows/mutation.yml
 
@@ -36,6 +40,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       files: ${{ steps.plan.outputs.files }}
+      backlog: ${{ steps.plan.outputs.backlog }}
       run: ${{ steps.plan.outputs.run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,6 +57,9 @@ jobs:
           if [ "$EVENT" != "pull_request" ]; then
             echo "run=all" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          git show "$BASE:tools/mutation_backlog.txt" > /tmp/old-backlog.txt 2>/dev/null \
+            || rm -f /tmp/old-backlog.txt
+          tools/mutation.py ratchet /tmp/old-backlog.txt
           changed=$(git diff --name-only "$BASE" HEAD)
           echo "Changed files:"; echo "$changed"
           if echo "$changed" | grep -qxE 'tools/mutation\.py|\.github/workflows/mutation\.yml'; then
@@ -59,13 +67,16 @@ jobs:
           fi
           # shellcheck disable=SC2086 # one path per word
           files=$(tools/mutation.py affected $changed | tr '\n' ' ')
-          if [ -n "$files" ]; then
-            echo "run=files" >> "$GITHUB_OUTPUT"
+          backlog=""
+          if echo "$changed" | grep -q '^tests/'; then backlog=yes; fi
+          if [ -n "$files$backlog" ]; then
+            echo "run=some" >> "$GITHUB_OUTPUT"
             echo "files=$files" >> "$GITHUB_OUTPUT"
+            echo "backlog=$backlog" >> "$GITHUB_OUTPUT"
           else
             echo "run=none" >> "$GITHUB_OUTPUT"
           fi
-          echo "Mutants of: ${files:-(none)}"
+          echo "Mutants of: ${files:-(no bodies)}; backlog: ${backlog:-no}"
 
   shard:
     name: Mutants, shard ${{ matrix.shard }}/8
@@ -94,13 +105,15 @@ jobs:
       - name: Run the mutants of this shard
         env:
           FILES: ${{ needs.plan.outputs.files }}
+          BACKLOG: ${{ needs.plan.outputs.backlog }}
         run: |
+          args=()
           if [ -n "$FILES" ]; then
-            # shellcheck disable=SC2086 # one path per word
-            tools/mutation.py run --files $FILES --shard ${{ matrix.shard }}/8 --out results-${{ matrix.shard }}.jsonl
-          else
-            tools/mutation.py run --shard ${{ matrix.shard }}/8 --out results-${{ matrix.shard }}.jsonl
+            # shellcheck disable=SC2206 # one path per word
+            args+=(--files $FILES)
           fi
+          if [ -n "$BACKLOG" ]; then args+=(--backlog); fi
+          tools/mutation.py run "${args[@]}" --shard ${{ matrix.shard }}/8 --out results-${{ matrix.shard }}.jsonl
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutation-${{ matrix.shard }}

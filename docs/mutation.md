@@ -39,7 +39,8 @@ In CI the workflow `.github/workflows/mutation.yml` decides what to run:
 |-------|---------|------|
 | weekly (Saturday night), on demand, or a pull request that changes `tools/mutation.py` or the workflow | all | hours |
 | a pull request that changes bodies or specs in `src/` | those of the affected bodies (`mutation.py affected`: a changed body, and the bodies of a changed spec in every variant) | minutes |
-| a pull request that changes only `tools/mutation_survivors.txt` | none | seconds |
+| a pull request that changes `tests/` | those in the backlog (did a new test kill some?), plus those of changed bodies | about half an hour |
+| a pull request that changes only the survivor lists | none | seconds |
 
 Every run first checks the list of reviewed survivors
 (`mutation.py lint`): each entry has a reason and is still a mutant of
@@ -106,6 +107,27 @@ gprbuild's timestamps cannot be trusted when files change within a
 second), so a mutant takes a few seconds; survivors take longer, as they
 go through all stages.
 
+## The backlog (a ratchet)
+
+The first full run left 247 survivors unreviewed. Reviewing them all
+before the tool could be used would have held everything else up, so
+they are recorded in `tools/mutation_backlog.txt` and worked off in
+later pull requests. The backlog is a ratchet:
+
+- a survivor in the backlog does not fail the check, but a survivor that
+  is neither reviewed nor in the backlog does: new code must not add
+  untested behaviour;
+- the backlog may only shrink: a pull request that adds an id to it fails
+  (`mutation.py ratchet` compares it with the base of the pull request);
+- an entry whose mutant a test now kills, or which is reviewed in
+  `tools/mutation_survivors.txt`, must leave the backlog (`check` and
+  `lint` fail otherwise);
+- an entry whose line changed is stale (`lint` fails); if the new mutant
+  survives, it is not in the backlog and must be reviewed.
+
+The line numbers in the backlog are those of the first run, for
+orientation; the id is what counts.
+
 ## Reviewing a survivor
 
 1. Look at the mutant (`tools/mutation.py report` lists file, line,
@@ -117,6 +139,7 @@ go through all stages.
    too large to test), add a line to `tools/mutation_survivors.txt`:
    the id, a space, and why. A reason is required; the check refuses an
    id without one.
+4. Remove the line from `tools/mutation_backlog.txt` if it is there.
 
 ## Findings
 
@@ -138,5 +161,12 @@ found two gaps in the tests, which are now closed:
   in a check of its own.
 
 Two survivors are reviewed as practically untestable (they differ only
-for inputs of 16 MiB and 256 MiB). The full results come from the
-weekly CI run.
+for inputs of 16 MiB and 256 MiB).
+
+The first full run (2 270 mutants): 1 797 killed, 249 survived, 224
+stillborn (mostly `or` in a chain of `xor`, which Ada does not accept
+without parentheses), a score of 87.8 %. Of the 247 unreviewed
+survivors, 115 delete a zeroization (`Wipe`, `Scrub_Stack`): the same
+kind of gap as in AES-KW, where a later operation hides what an earlier
+one left. Others are release-build checks that coincide with findings
+of the external source audit (defensive checks behind preconditions).
