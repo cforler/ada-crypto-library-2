@@ -47,6 +47,12 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Fixed
 
+- `AES_GCM.Files.File_Decrypt` cleared the tag it computed only on
+  success: after a failed authentication it stayed in memory, where it
+  would let someone who can read that memory repair the forged file. Now
+  cleared on every exit, and the stack is scrubbed on every failure
+  (external source audit, finding F3).
+
 - Documentation: the table of exceptions the core raises
   (docs/high-integrity.md) lacked most of them, among them the reachable
   `Program_Error` of AES-GCM on a context copied by fork and of fault

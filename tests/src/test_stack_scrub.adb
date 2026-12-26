@@ -20,6 +20,7 @@
 --  leaves both copies equal. A canary that leaves a key-dependent array
 --  on the stack must show differences first.
 
+with Ada.Directories;
 with Ada.Text_IO;
 
 with Adacrypt;                         use Adacrypt;
@@ -29,6 +30,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.AES_GCM.Files;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Memory.Scrub_Stack;
 with Adacrypt.Random.CTR_DRBG;
@@ -67,7 +69,7 @@ procedure Test_Stack_Scrub is
 
    procedure Select_Key is
    begin
-      Key.all := (if Run = 1 then Key_B.all else Key_A.all);
+      Key.all := (if Run mod 2 = 1 then Key_B.all else Key_A.all);
    end Select_Key;
 
    --  Bytes below the caller's frame that are cleared and compared.
@@ -94,6 +96,11 @@ procedure Test_Stack_Scrub is
    Current : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
    Copy_A  : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
    Copy_B  : constant Bytes_Access := new Byte_Array (1 .. Area_Length);
+   --  Noisy checks only: where later runs with the same key differ from
+   --  the first one.
+   type Flags is array (1 .. Area_Length) of Boolean;
+   type Flags_Access is access Flags;
+   Unstable : constant Flags_Access := new Flags'(others => False);
 
    --  Copies the stack area below the caller to Current (on the heap).
    procedure Snapshot
@@ -128,8 +135,34 @@ procedure Test_Stack_Scrub is
       return Image;
    end Word_Image;
 
+   --  Noisy: Operate leaves data on the stack that differs from run to
+   --  run whatever the key (file operations: the random name of the
+   --  temporary file). More runs, Noisy_Runs with each key, show where: a
+   --  byte that differs between runs with the same key is noise and is
+   --  not compared. A secret is not hidden by this: with the same key it
+   --  lies at the same place with the same value in every run. A noisy
+   --  byte that happens to be equal in all runs of each key, but differs
+   --  between the keys, would be reported: with random characters and
+   --  three runs per key that is about one in 15 million per byte.
+   Noisy_Runs : constant := 3;
+
+   --  Marks the bytes where Current differs from First (heap to heap).
+   procedure Mark_Unstable (First : Bytes_Access)
+   with No_Inline;
+   pragma Machine_Attribute (Mark_Unstable, "noipa");
+
+   procedure Mark_Unstable (First : Bytes_Access) is
+   begin
+      for I in First'Range loop
+         if First (I) /= Current (I) then
+            Unstable (I) := True;
+         end if;
+      end loop;
+   end Mark_Unstable;
+
    generic
       with procedure Operate;
+      Noisy : Boolean := False;
    procedure Check_Scrub (Name : String; Canary : Boolean := False);
 
    procedure Check_Scrub (Name : String; Canary : Boolean := False) is
@@ -162,22 +195,29 @@ procedure Test_Stack_Scrub is
          Snapshot;
          if Run = 0 then
             Copy_A.all := Current.all;
-         else
+         elsif Run = 1 then
             Copy_B.all := Current.all;
+         else
+            Mark_Unstable (if Run mod 2 = 0 then Copy_A else Copy_B);
          end if;
       end Run_Once;
 
       Differences : Natural := 0;
+      Noise       : Natural := 0;
    begin
+      --  Even runs use Key_A, odd runs Key_B (Select_Key).
+      Unstable.all := [others => False];
       Run := 0;
       loop
          Run_Once;
          Run := Run + 1;
-         exit when Run = 2;
+         exit when Run = (if Noisy then 2 * Noisy_Runs else 2);
       end loop;
 
       for I in Copy_A'Range loop
-         if Copy_A (I) /= Copy_B (I) then
+         if Unstable (I) then
+            Noise := Noise + 1;
+         elsif Copy_A (I) /= Copy_B (I) then
             Differences := Differences + 1;
             --  Where, to find the frame it belongs to (the first few).
             if not Canary and then Differences <= 8 then
@@ -196,6 +236,11 @@ procedure Test_Stack_Scrub is
       else
          Check (Name & ": nothing left on the stack depends on the secret (bytes:"
                 & Differences'Image & ")", Differences = 0);
+      end if;
+      if Noisy then
+         --  The noise must stay small, or it could hide what is compared.
+         Check (Name & ": noise from run to run is small (bytes:" & Noise'Image & ")",
+                Noise < 256);
       end if;
    end Check_Scrub;
 
@@ -296,6 +341,45 @@ procedure Test_Stack_Scrub is
    --  leave the expected tag behind, and the result is the same.
    Forged : constant Bytes_Access :=
      new Byte_Array'([for I in 1 .. 100 + AES_GCM.Overhead => Byte (I mod 251)]);
+
+   --  A file encrypted under Key_A with its tag changed: decryption fails
+   --  with either key, after a segment was decrypted (external source
+   --  audit, F3: the failure paths of File_Decrypt).
+   Forged_F : constant String := "tmp/scrub_forged.bin";
+   Opened_F : constant String := "tmp/scrub_opened.bin";
+   File_Result : AES_GCM.Files.File_Status := AES_GCM.Files.Success;
+
+   procedure Prepare_Forged_File;
+
+   procedure Prepare_Forged_File is
+      Ctx    : AES_GCM.Encrypt_Context;
+      Result : AES_GCM.Files.File_Status;
+   begin
+      if not Ada.Directories.Exists ("tmp") then
+         Ada.Directories.Create_Directory ("tmp");
+      end if;
+      AES_GCM.Initialize (Ctx, Key_A.all, Fixed => [1, 2, 3, 4]);
+      Write_File ("tmp/scrub_plain.bin", Data.all);
+      AES_GCM.Files.File_Encrypt
+        (Ctx, Data (1 .. 5), "tmp/scrub_plain.bin", "tmp/scrub_sealed.bin", Result);
+      AES_GCM.Wipe (Ctx);
+      declare
+         F : Byte_Array := Read_File ("tmp/scrub_sealed.bin");
+      begin
+         F (F'Last) := F (F'Last) xor 1;
+         Write_File (Forged_F, F);
+      end;
+      Memory.Scrub_Stack;
+   end Prepare_Forged_File;
+
+   procedure Operate_File_Decrypt;
+
+   procedure Operate_File_Decrypt is
+   begin
+      AES_GCM.Initialize (Decrypt.all, Key.all);
+      AES_GCM.Files.File_Decrypt (Decrypt.all, Forged_F, Opened_F, File_Result);
+      AES_GCM.Wipe (Decrypt.all);
+   end Operate_File_Decrypt;
 
    procedure Operate_GCM_Decrypt is
    begin
@@ -448,6 +532,7 @@ procedure Test_Stack_Scrub is
    procedure Check_CMAC_Verify is new Check_Scrub (Operate_CMAC_Verify);
    procedure Check_CMAC_Stream is new Check_Scrub (Operate_CMAC_Stream);
    procedure Check_GCM_Decrypt is new Check_Scrub (Operate_GCM_Decrypt);
+   procedure Check_File_Decrypt is new Check_Scrub (Operate_File_Decrypt, Noisy => True);
    procedure Check_GCM_Explicit is new Check_Scrub (Operate_GCM_Explicit);
    procedure Check_DRBG is new Check_Scrub (Operate_DRBG);
    procedure Check_RNG is new Check_Scrub (Operate_RNG);
@@ -460,6 +545,8 @@ begin
    Check_CMAC_Stream ("Scrub: AES-CMAC incremental");
    Check_GCM ("Scrub: AES-GCM encryption");
    Check_GCM_Decrypt ("Scrub: AES-GCM decryption (tag check fails)");
+   Prepare_Forged_File;
+   Check_File_Decrypt ("Scrub: AES-GCM file decryption (tag check fails)");
    Check_GCM_Explicit ("Scrub: AES-GCM explicit nonce");
    Check_GCM_SIV ("Scrub: AES-GCM-SIV encryption and decryption (tag check fails)");
    Check_KDF ("Scrub: AES-CMAC key derivation");

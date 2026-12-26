@@ -33,6 +33,7 @@
 --  the canary is what makes the result trustworthy on a given compiler
 --  and optimization level.
 
+with Ada.Directories;
 with System;
 
 with Adacrypt;                         use Adacrypt;
@@ -42,6 +43,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.AES_GCM.Files;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
@@ -320,6 +322,103 @@ procedure Test_Wipe_Stack is
    procedure Check_DRBG is
      new Check_Stack (Random.CTR_DRBG.State, Use_DRBG, Random.CTR_DRBG.Wipe);
 
+   --  File_Decrypt computes the tag a segment should have (Expected).
+   --  When the file's tag differs, Expected is the valid tag of the
+   --  file's ciphertext, which would let whoever reads it afterwards
+   --  repair the file: it must not be left behind (external source audit,
+   --  finding F3). The file here has a changed tag, so Expected is the
+   --  original tag, which the test knows and which appears nowhere else.
+   procedure Check_File_Decrypt;
+
+   procedure Check_File_Decrypt is
+      use AES_GCM.Files;
+      Plain_F  : constant String := "tmp/stack_plain.bin";
+      Sealed_F : constant String := "tmp/stack_sealed.bin";
+      Forged_F : constant String := "tmp/stack_forged.bin";
+      Opened_F : constant String := "tmp/stack_opened.bin";
+      Tag      : Byte_Array (1 .. 16);
+
+      procedure Decrypt (Result : out File_Status)
+      with No_Inline;
+      pragma Machine_Attribute (Decrypt, "noipa");
+
+      procedure Decrypt (Result : out File_Status) is
+         Ctx : AES_GCM.Decrypt_Context;
+      begin
+         AES_GCM.Initialize (Ctx, K256);
+         File_Decrypt (Ctx, Forged_F, Opened_F, Result);
+         AES_GCM.Wipe (Ctx);
+      end Decrypt;
+
+      --  The canary: the tag in a local object, left behind.
+      procedure Leave_Tag
+      with No_Inline;
+      pragma Machine_Attribute (Leave_Tag, "noipa");
+
+      procedure Leave_Tag is
+         Copy : Byte_Array (1 .. 16);
+      begin
+         Copy := Tag;
+         Escape (Copy'Address);
+      end Leave_Tag;
+
+      Result : File_Status;
+      N      : Natural;
+
+      --  Calls Leave_Tag or Decrypt with its frame well inside the scanned
+      --  area (as Deep_Scope above).
+      procedure Deep (Canary : Boolean)
+      with No_Inline;
+      pragma Machine_Attribute (Deep, "noipa");
+
+      procedure Deep (Canary : Boolean) is
+         Pad : Byte_Array (1 .. 4_096)
+         with Volatile;
+      begin
+         Pad (Pad'First) := 0;
+         if Canary then
+            Leave_Tag;
+         else
+            Decrypt (Result);
+         end if;
+         Pad (Pad'Last) := Pad (Pad'First);
+      end Deep;
+
+      Canary_Switch : Boolean := True
+      with Volatile;
+   begin
+      if not Ada.Directories.Exists ("tmp") then
+         Ada.Directories.Create_Directory ("tmp");
+      end if;
+      declare
+         Ctx : AES_GCM.Encrypt_Context;
+      begin
+         AES_GCM.Initialize (Ctx, K256, Fixed => [1, 2, 3, 4]);
+         Write_File (Plain_F, Data);
+         File_Encrypt (Ctx, Data (1 .. 5), Plain_F, Sealed_F, Result);
+         AES_GCM.Wipe (Ctx);
+      end;
+      declare
+         F : Byte_Array := Read_File (Sealed_F);
+      begin
+         Tag := F (F'Last - 15 .. F'Last);
+         F (F'Last) := F (F'Last) xor 1;
+         Write_File (Forged_F, F);
+      end;
+
+      Clear_Stack;
+      Deep (Canary_Switch);
+      N := Pieces_Found (Tag);
+      Check ("Stack: File_Decrypt, canary (the scan finds a tag left behind)", N = 1);
+
+      Canary_Switch := False;
+      Clear_Stack;
+      Deep (Canary_Switch);
+      N := Pieces_Found (Tag);
+      Check ("Stack: File_Decrypt of a forged file leaves no expected tag",
+             Result = Authentication_Failed and then N = 0);
+   end Check_File_Decrypt;
+
 begin
    Check_Key ("Stack: AES-256 key");
    Check_Schedule ("Stack: AES-256 key schedule");
@@ -331,4 +430,5 @@ begin
    Check_KW ("Stack: AES-KW context");
    Check_RNG ("Stack: fast-key-erasure generator");
    Check_DRBG ("Stack: CTR_DRBG");
+   Check_File_Decrypt;
 end Test_Wipe_Stack;
