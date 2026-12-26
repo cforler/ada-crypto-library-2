@@ -140,3 +140,25 @@ not (CONTRIBUTING.md).
 
 **How we know it works.** The pull request runs exactly the steps `main`
 will run; CI on `main` after the merge is green.
+
+## L-6: A script that only worked when called through python3 (2026-12-26)
+
+**What happened.** The new mutation workflow (#85) ran
+`tools/mutation.py` directly; all eight shards failed at once with
+"Permission denied". The file had been committed without the executable
+bit. Locally the tool had always been started as `python3
+tools/mutation.py`, which does not need the bit, so every local run
+passed.
+
+**Why the process allowed it.** Nothing checked the mode of a file in
+git, and the local runs used a different way of starting the script
+than the Makefile and the workflow. Fourteen other scripts in `tools/`
+had a `#!` line without the bit; they were only ever called through
+`python3`, so it had not mattered yet.
+
+**What changed** (#85): every tracked script with a `#!` line is now
+executable, and a CI step ("Scripts with a shebang are executable")
+fails on one that is not.
+
+**How we know it works.** Before the fix the same check listed the
+fifteen scripts; afterwards none, and the mutation shards start.

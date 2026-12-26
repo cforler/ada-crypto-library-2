@@ -1,0 +1,136 @@
+name: Mutation testing
+
+# tools/mutation.py (docs/mutation.md): mutants of src/ against the test
+# suite, in parallel shards. What runs:
+#   weekly, on demand, or a PR that changes the tool or this workflow:
+#     every mutant (hours);
+#   a PR that changes bodies or specs in src/: only the mutants of the
+#     affected bodies (minutes);
+#   a PR that changes tests/: the mutants in the backlog (has a new test
+#     killed some?), together with those of changed src/ bodies;
+#   a PR that changes only the survivor lists: no mutants.
+# Every run checks the lists (mutation.py lint); a PR also checks that
+# the backlog only shrank (mutation.py ratchet).
+# The last job writes the report to the run's summary and fails if a
+# survivor is not reviewed. Not part of the required job (see the docs).
+
+on:
+  schedule:
+    - cron: "41 2 * * 6"   # Saturdays, 02:41 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - src/**
+      - tests/**
+      - tools/mutation.py
+      - tools/mutation_backlog.txt
+      - tools/mutation_survivors.txt
+      - .github/workflows/mutation.yml
+
+permissions:
+  contents: read
+
+env:
+  ALR_VERSION: "2.1.1"
+  TOOLCHAIN: "gnat_native=16.1.0 gprbuild=26.0.1"
+
+jobs:
+  plan:
+    name: Which mutants
+    runs-on: ubuntu-24.04
+    outputs:
+      files: ${{ steps.plan.outputs.files }}
+      backlog: ${{ steps.plan.outputs.backlog }}
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Reviewed survivors consistent with the sources
+        run: tools/mutation.py lint
+      - name: Decide
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "run=all" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git show "$BASE:tools/mutation_backlog.txt" > /tmp/old-backlog.txt 2>/dev/null \
+            || rm -f /tmp/old-backlog.txt
+          tools/mutation.py ratchet /tmp/old-backlog.txt
+          changed=$(git diff --name-only "$BASE" HEAD)
+          echo "Changed files:"; echo "$changed"
+          if echo "$changed" | grep -qxE 'tools/mutation\.py|\.github/workflows/mutation\.yml'; then
+            echo "run=all" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # shellcheck disable=SC2086 # one path per word
+          files=$(tools/mutation.py affected $changed | tr '\n' ' ')
+          backlog=""
+          if echo "$changed" | grep -q '^tests/'; then backlog=yes; fi
+          if [ -n "$files$backlog" ]; then
+            echo "run=some" >> "$GITHUB_OUTPUT"
+            echo "files=$files" >> "$GITHUB_OUTPUT"
+            echo "backlog=$backlog" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=none" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Mutants of: ${files:-(no bodies)}; backlog: ${backlog:-no}"
+
+  shard:
+    name: Mutants, shard ${{ matrix.shard }}/8
+    needs: plan
+    if: needs.plan.outputs.run != 'none'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.local/share/alire
+            ~/.cache/alire
+          key: alire-${{ runner.os }}-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/alire.toml') }}
+      - name: Install Valgrind
+        run: sudo apt-get update && sudo apt-get install -y valgrind
+      - name: Run the mutants of this shard
+        env:
+          FILES: ${{ needs.plan.outputs.files }}
+          BACKLOG: ${{ needs.plan.outputs.backlog }}
+        run: |
+          args=()
+          if [ -n "$FILES" ]; then
+            # shellcheck disable=SC2206 # one path per word
+            args+=(--files $FILES)
+          fi
+          if [ -n "$BACKLOG" ]; then args+=(--backlog); fi
+          tools/mutation.py run "${args[@]}" --shard ${{ matrix.shard }}/8 --out results-${{ matrix.shard }}.jsonl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-${{ matrix.shard }}
+          path: results-${{ matrix.shard }}.jsonl
+
+  report:
+    name: Mutation report
+    needs: [plan, shard]
+    if: needs.plan.outputs.run != 'none'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-*
+          merge-multiple: true
+      - name: Report and check the survivors
+        run: |
+          tools/mutation.py report results-*.jsonl >> "$GITHUB_STEP_SUMMARY"
+          tools/mutation.py check results-*.jsonl

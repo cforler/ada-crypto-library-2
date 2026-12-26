@@ -1,0 +1,251 @@
+# Survivors of mutation testing not reviewed yet (docs/mutation.md).
+# A ratchet: this file may only shrink. Kill a survivor with a test, or
+# review it in tools/mutation_survivors.txt, and remove its line here.
+# Format: id file:line operator (change): original line
+0665f5a951ed src/adacrypt-aes-kw.adb:314 MSK (16#FF# -> 16#7F#): Byte'Mod (Shift_Right (MLI, 24)), Byte'Mod (Shift_Right (MLI, 16) and 16#FF#),
+df2f30ccc744 src/adacrypt-aes-kw.adb:314 SHR (Shift_Right -> Shift_Left): Byte'Mod (Shift_Right (MLI, 24)), Byte'Mod (Shift_Right (MLI, 16) and 16#FF#),
+976ecbe92b44 src/adacrypt-aes-kw.adb:315 MSK (16#FF# -> 16#7F#): Byte'Mod (Shift_Right (MLI, 8) and 16#FF#), Byte'Mod (MLI and 16#FF#)];
+4d2b6cf77bf8 src/adacrypt-aes-kw.adb:435 AOR (+ -> -): elsif Wrapped'Length not in Overhead .. Max_Length + Overhead
+212c8cab441e src/adacrypt-aes_cmac-kdf.adb:144 SDL (statement deleted): Memory.Scrub_Stack;
+a828da8103a1 src/adacrypt-aes_cmac-kdf.adb:189 SDL (statement deleted): Memory.Scrub_Stack;
+e21d46036b56 src/adacrypt-aes_cmac-siv.adb:226 SDL (statement deleted): S2V_Final (Ctx, D, Message, Cipher => False, Received => Auth_Tag, V => Expected);
+defe4b6e6e42 src/adacrypt-aes_cmac-siv.adb:227 LOR (and -> or): Mask := Mask and Tag_Compare.Mask (Expected, Auth_Tag);
+20b0d118dedc src/adacrypt-aes_cmac-siv.adb:244 SDL (statement deleted): Memory.Wipe (Expected);
+591245bbb88c src/adacrypt-aes_cmac-siv.adb:264 SDL (statement deleted): AES.Wipe (K1);
+2e2bdf5b2777 src/adacrypt-aes_cmac-siv.adb:265 SDL (statement deleted): AES.Wipe (K2);
+be62bfd6b06e src/adacrypt-aes_cmac-siv.adb:268 SDL (statement deleted): Memory.Scrub_Stack;
+2a143a394931 src/adacrypt-aes_cmac-siv.adb:281 SDL (statement deleted): AES.Wipe (K1);
+1153f2db2b89 src/adacrypt-aes_cmac-siv.adb:282 SDL (statement deleted): AES.Wipe (K2);
+ef9065862e69 src/adacrypt-aes_cmac-siv.adb:285 SDL (statement deleted): Memory.Scrub_Stack;
+0c94990bbedf src/adacrypt-aes_cmac-siv.adb:298 SDL (statement deleted): AES.Wipe (K1);
+5bd800f76bea src/adacrypt-aes_cmac-siv.adb:299 SDL (statement deleted): AES.Wipe (K2);
+56daf0105fd8 src/adacrypt-aes_cmac-siv.adb:302 SDL (statement deleted): Memory.Scrub_Stack;
+1dd3fc824816 src/adacrypt-aes_cmac-siv.adb:330 SDL (statement deleted): Memory.Wipe (D);
+51995fa8777c src/adacrypt-aes_cmac-siv.adb:333 SDL (statement deleted): Memory.Scrub_Stack;
+4ef483a773f9 src/adacrypt-aes_cmac-siv.adb:354 SDL (statement deleted): Memory.Wipe (D);
+331fc43ff755 src/adacrypt-aes_cmac-siv.adb:357 SDL (statement deleted): Memory.Scrub_Stack;
+1ede6fca489f src/adacrypt-aes_cmac-siv.adb:385 SDL (statement deleted): Memory.Wipe (D);
+cc62f49c1ef3 src/adacrypt-aes_cmac-siv.adb:388 SDL (statement deleted): Memory.Scrub_Stack;
+0058f4b7868c src/adacrypt-aes_cmac-siv.adb:410 SDL (statement deleted): Memory.Wipe (D);
+9455aca6b2ba src/adacrypt-aes_cmac-siv.adb:413 SDL (statement deleted): Memory.Scrub_Stack;
+f87318d3e728 src/adacrypt-aes_cmac-siv.adb:422 SDL (statement deleted): AES_CMAC.Wipe (Ctx.Mac);
+89eceecbe808 src/adacrypt-aes_cmac-siv.adb:423 SDL (statement deleted): AES.Wipe (Ctx.Schedule);
+ede78f6ce196 src/adacrypt-aes_cmac.adb:97 SDL (statement deleted): Clear (L);
+928baed5aa6b src/adacrypt-aes_cmac.adb:109 SDL (statement deleted): Memory.Scrub_Stack;
+f2ed3c4e097c src/adacrypt-aes_cmac.adb:115 SDL (statement deleted): Memory.Scrub_Stack;
+4147633204e2 src/adacrypt-aes_cmac.adb:121 SDL (statement deleted): Memory.Scrub_Stack;
+f523c741ac95 src/adacrypt-aes_cmac.adb:159 SDL (statement deleted): Clear (Input);
+a96c9d7c12e0 src/adacrypt-aes_cmac.adb:197 SDL (statement deleted): Clear (Last);
+9dd9b2fa863c src/adacrypt-aes_cmac.adb:273 SDL (statement deleted): Clear (T);
+b3b5353f7222 src/adacrypt-aes_cmac.adb:287 SDL (statement deleted): Memory.Scrub_Stack;
+819d8441850d src/adacrypt-aes_cmac.adb:346 SDL (statement deleted): Memory.Scrub_Stack;
+51c306e1a72f src/adacrypt-aes_cmac.adb:421 SDL (statement deleted): Clear (T);
+cf4394cc271a src/adacrypt-aes_cmac.adb:436 SDL (statement deleted): Memory.Scrub_Stack;
+f2926ddfaf9a src/adacrypt-aes_cmac.adb:460 SDL (statement deleted): Memory.Scrub_Stack;
+f5daded54754 src/adacrypt-aes_core.adb:307 LOR (xor -> or): Rcon := (Shift_Left (Rcon, 1) and 16#FF#) xor (if Rcon >= 16#80# then 16#1B# else 0);
+d92680ece55b src/adacrypt-aes_ctr.adb:64 MSK (16#FF# -> 16#7F#): Sum    := Unsigned_64 (R (I)) + (Addend and 16#FF#) + Carry;
+dc0a697f7c7b src/adacrypt-aes_gcm-explicit_nonce.adb:15 SDL (statement deleted): Memory.Scrub_Stack;
+ea456cd7b085 src/adacrypt-aes_gcm-explicit_nonce.adb:22 SDL (statement deleted): Memory.Scrub_Stack;
+6f78c256d7b4 src/adacrypt-aes_gcm-explicit_nonce.adb:29 SDL (statement deleted): Memory.Scrub_Stack;
+bcc656f268ef src/adacrypt-aes_gcm-explicit_nonce.adb:73 SDL (statement deleted): Memory.Scrub_Stack;
+bba142d211ac src/adacrypt-aes_gcm-generic_context.adb:17 SDL (statement deleted): Fork.Current (Ctx.Fork_Gen);
+4682232cd4a2 src/adacrypt-aes_gcm-generic_context.adb:18 SDL (statement deleted): Memory.Scrub_Stack;
+92ec662fc644 src/adacrypt-aes_gcm-generic_context.adb:25 SDL (statement deleted): Fork.Current (Ctx.Fork_Gen);
+0905bb1be79d src/adacrypt-aes_gcm-generic_context.adb:26 SDL (statement deleted): Memory.Scrub_Stack;
+aa6b8b62036f src/adacrypt-aes_gcm-generic_context.adb:33 SDL (statement deleted): Fork.Current (Ctx.Fork_Gen);
+22236023bc1b src/adacrypt-aes_gcm-generic_context.adb:34 SDL (statement deleted): Memory.Scrub_Stack;
+904625475e06 src/adacrypt-aes_gcm-generic_context.adb:66 SDL (statement deleted): Memory.Scrub_Stack;
+9c196a159c3c src/adacrypt-aes_gcm.adb:24 SDL (statement deleted): Memory.Scrub_Stack;
+92933b3e3b95 src/adacrypt-aes_gcm.adb:36 SDL (statement deleted): Random_Nonces.Wipe (Ctx.Random);
+083a04ee7c12 src/adacrypt-aes_gcm.adb:38 SDL (statement deleted): Fork.Current (Ctx.Fork_Gen);
+b59406a4a1a8 src/adacrypt-aes_gcm.adb:39 SDL (statement deleted): Memory.Scrub_Stack;
+0e2cd2343526 src/adacrypt-aes_gcm.adb:49 SDL (statement deleted): Memory.Scrub_Stack;
+e661cb25bc0c src/adacrypt-aes_gcm.adb:61 SDL (statement deleted): Random_Nonces.Wipe (Ctx.Random);
+0ede383cab7c src/adacrypt-aes_gcm.adb:63 SDL (statement deleted): Fork.Current (Ctx.Fork_Gen);
+345ce345919f src/adacrypt-aes_gcm.adb:64 SDL (statement deleted): Memory.Scrub_Stack;
+7f6bbe83c4ac src/adacrypt-aes_gcm.adb:74 SDL (statement deleted): Memory.Scrub_Stack;
+ee93c6c54c56 src/adacrypt-aes_gcm.adb:86 SDL (statement deleted): Random_Nonces.Wipe (Ctx.Random);
+9e8ce9bbb8e6 src/adacrypt-aes_gcm.adb:88 SDL (statement deleted): Fork.Current (Ctx.Fork_Gen);
+fe44678cfb90 src/adacrypt-aes_gcm.adb:89 SDL (statement deleted): Memory.Scrub_Stack;
+162766b36638 src/adacrypt-aes_gcm.adb:99 SDL (statement deleted): Nonce_Counters.Wipe (Ctx.Counter);
+6ab331e3d9ff src/adacrypt-aes_gcm.adb:102 SDL (statement deleted): Fork.Current (Ctx.Fork_Gen);
+5bf0f7306f79 src/adacrypt-aes_gcm.adb:103 SDL (statement deleted): Memory.Scrub_Stack;
+888698ccb51c src/adacrypt-aes_gcm.adb:113 SDL (statement deleted): Nonce_Counters.Wipe (Ctx.Counter);
+aea950ef7141 src/adacrypt-aes_gcm.adb:114 SDL (statement deleted): Random_Nonces.Initialize (Ctx.Random, Random_Seed);
+d483ea7ae6cc src/adacrypt-aes_gcm.adb:116 SDL (statement deleted): Fork.Current (Ctx.Fork_Gen);
+bc333213874d src/adacrypt-aes_gcm.adb:117 SDL (statement deleted): Memory.Scrub_Stack;
+318c82430676 src/adacrypt-aes_gcm.adb:127 SDL (statement deleted): Nonce_Counters.Wipe (Ctx.Counter);
+6128576d9295 src/adacrypt-aes_gcm.adb:131 SDL (statement deleted): Memory.Scrub_Stack;
+7979d9906a50 src/adacrypt-aes_gcm.adb:210 SDL (statement deleted): Memory.Scrub_Stack;
+917baaf513d5 src/adacrypt-aes_gcm.adb:217 SDL (statement deleted): Memory.Scrub_Stack;
+43bae35b0aeb src/adacrypt-aes_gcm.adb:224 SDL (statement deleted): Memory.Scrub_Stack;
+fb30bfcc9622 src/adacrypt-aes_gcm_siv.adb:157 SDL (statement deleted): AES.Wipe (K128);
+8eb6e81c095e src/adacrypt-aes_gcm_siv.adb:166 SDL (statement deleted): AES.Wipe (K256);
+d071d1fb4c67 src/adacrypt-aes_gcm_siv.adb:174 SDL (statement deleted): Memory.Wipe (Blocks);
+d95960fba417 src/adacrypt-aes_gcm_siv.adb:334 SDL (statement deleted): Memory.Scrub_Stack;
+fa4684250c05 src/adacrypt-aes_gcm_siv.adb:342 SDL (statement deleted): Memory.Scrub_Stack;
+6bc835efde4b src/adacrypt-aes_gcm_siv.adb:372 SDL (statement deleted): AES.Wipe (Enc);
+e763922cb581 src/adacrypt-aes_gcm_siv.adb:376 SDL (statement deleted): Memory.Scrub_Stack;
+40cb4e88829f src/adacrypt-aes_gcm_siv.adb:416 SDL (statement deleted): Compute_Tag (Auth_Key, Enc, Received_Nonce, Associated_Data, Message, Expected);
+04eb362f332d src/adacrypt-aes_gcm_siv.adb:417 LOR (and -> or): Mask := Mask and Tag_Compare.Mask (Expected, Auth_Tag);
+c8a453bb9ee0 src/adacrypt-constant_time.adb:16 AOR (- -> +): Diff := Diff or (Left (I) xor Right ((I - Left'First) + Right'First));
+6c37e1aac696 src/adacrypt-constant_time.adb:21 AOR (- -> +): Left (J) = Right ((J - Left'First) + Right'First)));
+4f60da881c47 src/adacrypt-memory.adb:16 NEG (negated condition): if Fault.Enabled then
+5c4c60e1a3bc src/adacrypt-memory.adb:17 SDL (statement deleted): Fault.Inject (Buffer);   --  simulates a skipped store
+0a2d1c01d480 src/adacrypt-nonce_counters-persistent.adb:81 SHR (Shift_Right -> Shift_Left): State (F + 7 + I) := Byte'Mod (Shift_Right (Seq, 56 - 8 * I) and 16#FF#);
+449e97663949 src/adacrypt-nonce_counters-persistent.adb:81 MSK (16#FF# -> 16#7F#): State (F + 7 + I) := Byte'Mod (Shift_Right (Seq, 56 - 8 * I) and 16#FF#);
+cee9cf5573b6 src/adacrypt-nonce_counters-persistent.adb:193 SDL (statement deleted): Wipe (N.Counter);
+2a3df014049f src/adacrypt-nonce_counters-persistent.adb:202 LOR (or else -> and then): if Status_A = Read_Failure or else Status_B = Read_Failure then
+9b00ed103546 src/adacrypt-nonce_counters-persistent.adb:222 ROR (> -> >=): or else Seq_Of (State_A (1 .. Last)) > Seq_Of (State_B (1 .. Last)));
+c8f007d45993 src/adacrypt-nonce_counters-persistent.adb:246 SDL (statement deleted): Wipe (N.Counter);
+883dfc552bb2 src/adacrypt-nonce_counters-persistent.adb:279 SDL (statement deleted): Wipe (N.Counter);
+ef5ce0440520 src/adacrypt-nonce_counters.adb:53 ROR (> -> >=): if N.First_Count > N.Length then
+e270f35fff7a src/adacrypt-nonce_counters.adb:60 ROR (> -> >=): if N.Length - N.First_Count + 1 > 8 then
+6294b7d9b6d6 src/adacrypt-nonce_counters.adb:60 AOR (+ -> -): if N.Length - N.First_Count + 1 > 8 then
+dd249ca47ae6 src/adacrypt-nonce_counters.adb:60 NEG (negated condition): if N.Length - N.First_Count + 1 > 8 then
+2d928b7789f8 src/adacrypt-nonce_counters.adb:60 AOR (- -> +): if N.Length - N.First_Count + 1 > 8 then
+97b7643bb12e src/adacrypt-nonce_counters.adb:74 AOR (+ -> -): Max := (if N.Length - Low_First + 1 = 8 then Unsigned_64'Last
+d65c66ef1129 src/adacrypt-nonce_counters.adb:107 SDL (statement deleted): Fault.Inject (N.Value);   --  simulates a corrupted increment
+19cb70c8bcfe src/adacrypt-nonce_counters.adb:137 NEG (negated condition): if Fault.Enabled then
+c3db3ee8b1dc src/adacrypt-nonce_counters.adb:138 SDL (statement deleted): Check_Increment (N, Old (1 .. N.Length));
+dc7b1a985203 src/adacrypt-nonce_counters.adb:152 MSK (16#FF# -> 16#7F#): Sum         := Unsigned_64 (N.Value (I)) + (Carry and 16#FF#);
+d75c141119d5 src/adacrypt-nonce_counters.adb:153 MSK (16#FF# -> 16#7F#): N.Value (I) := Byte'Mod (Sum and 16#FF#);
+1572c9c55409 src/adacrypt-nonce_counters.adb:154 AOR (+ -> -): Carry       := Shift_Right (Carry, 8) + Shift_Right (Sum, 8);
+f030649631aa src/adacrypt-nonce_counters.adb:154 SHR (Shift_Right -> Shift_Left): Carry       := Shift_Right (Carry, 8) + Shift_Right (Sum, 8);
+59878e9750f4 src/adacrypt-random-ctr_drbg.adb:94 SHR (Shift_Right -> Shift_Left): Absorb_Byte (Acc, Cipher, Byte'Mod (Shift_Right (Value, 8 * Shift) and 16#FF#));
+90dbc36d5c2a src/adacrypt-random-ctr_drbg.adb:134 AOR (- -> +): Padding := (16 - Acc.Fill) mod 16;
+5dfa310f6845 src/adacrypt-random-ctr_drbg.adb:157 SDL (statement deleted): AES.Wipe (Fixed);
+f06e401250f7 src/adacrypt-random-ctr_drbg.adb:158 SDL (statement deleted): AES.Wipe (Derived);
+5ba691351c00 src/adacrypt-random-ctr_drbg.adb:210 ROR (> -> >=): or else Personalization'Length > Max_Input_Length
+3fdf41a51555 src/adacrypt-random-ctr_drbg.adb:226 SDL (statement deleted): Fork.Current (Generator.Fork_Gen);
+ef2cc8a0d98a src/adacrypt-random-ctr_drbg.adb:233 SDL (statement deleted): Memory.Scrub_Stack;
+aa807038dd3f src/adacrypt-random-ctr_drbg.adb:250 ROR (> -> >=): or else Additional'Length > Max_Input_Length
+80bfeabb75cc src/adacrypt-random-ctr_drbg.adb:270 SDL (statement deleted): Memory.Scrub_Stack;
+bdac61e7a7a5 src/adacrypt-random-ctr_drbg.adb:323 SDL (statement deleted): Memory.Scrub_Stack;
+607829531d88 src/adacrypt-random-ctr_drbg.adb:343 ROR (< -> <=): Last := (if X'Last - Pos < Max_Request_Length then X'Last
+2cf2a93e6036 src/adacrypt-random-ctr_drbg.adb:355 SDL (statement deleted): Memory.Scrub_Stack;
+382dec75680a src/adacrypt-random-entropy.adb:27 SDL (statement deleted): Memory.Wipe (X);
+6f8d4bcfce8d src/adacrypt-random-entropy.adb:83 SDL (statement deleted): Get_Random (Byte_Array (X));
+b9b522b7ca69 src/adacrypt-random-entropy.adb:90 SDL (statement deleted): Get_Random (Byte_Array (X));
+6f6be18bd1a2 src/adacrypt-random-entropy.adb:97 SDL (statement deleted): Get_Random (Byte_Array (X));
+6dc1328c7e11 src/adacrypt-random-fast_key_erasure-generic_rng.adb:57 SDL (statement deleted): Memory.Scrub_Stack;
+7d5ed964e79c src/adacrypt-random-fast_key_erasure-generic_rng.adb:72 SDL (statement deleted): Wipe (Gen);
+e25aee71da96 src/adacrypt-random-fast_key_erasure-generic_rng.adb:94 SDL (statement deleted): Memory.Scrub_Stack;
+3c9ed5229922 src/adacrypt-random-fast_key_erasure-generic_rng.adb:127 SDL (statement deleted): Gen.Buffer (Gen.Position) := 0;
+365a7dbdf999 src/adacrypt-random-fast_key_erasure-generic_rng.adb:132 SDL (statement deleted): Memory.Scrub_Stack;
+2447474f4dfe src/adacrypt-random-health.adb:40 AOR (- -> +): Run := Next - ((Next - Repetition_Cutoff) and (0 - Over));
+9839b4ed0587 src/adacrypt-random-health.adb:44 ROR (>= -> >): if Samples'Length >= Window then
+e1054c82d7ff src/adacrypt-random-seeding.adb:26 SDL (statement deleted): Fast_Key_Erasure.RNG_256.Wipe (Gen);
+b3bd988ac66f src/adacrypt-random-seeding.adb:33 SDL (statement deleted): AES.Wipe (Seed);
+0065b9469f88 src/adacrypt-random-seeding.adb:50 SDL (statement deleted): Fast_Key_Erasure.RNG_768.Wipe (Gen);
+67a87b7185d4 src/adacrypt-random-seeding.adb:57 SDL (statement deleted): AES.Wipe (Seed);
+c4d6b4011051 src/adacrypt-random-seeding.adb:75 AOR (- -> +): Entropy         => Seed (0 .. CTR_DRBG.Min_Entropy_Length - 1),
+e3eccb32b880 src/adacrypt-random-seeding.adb:79 SDL (statement deleted): CTR_DRBG.Wipe (Generator);
+218632a5e028 src/adacrypt-random-seeding.adb:86 SDL (statement deleted): Memory.Wipe (Seed);
+1a4e9c481c00 src/adacrypt-random-seeding.adb:149 SDL (statement deleted): AES_GCM.Wipe (Ctx);
+dbab5ac55ffd src/adacrypt-random-seeding.adb:156 SDL (statement deleted): AES.Wipe (Seed);
+aea9b547cf73 src/adacrypt-random-seeding.adb:174 SDL (statement deleted): AES_GCM.Wipe (Ctx);
+7d023dbf4039 src/adacrypt-random-seeding.adb:181 SDL (statement deleted): AES.Wipe (Seed);
+8698978cfc56 src/adacrypt-random-seeding.adb:199 SDL (statement deleted): AES_GCM.Wipe (Ctx);
+a7959aa4bb5a src/adacrypt-random-seeding.adb:206 SDL (statement deleted): AES.Wipe (Seed);
+1bc5a426d03e src/adacrypt-self_test.adb:275 LOR (xor -> or): Changed (15) := Changed (15) xor 16#80#;
+6afedb7777b7 src/adacrypt-self_test.adb:276 SDL (statement deleted): AES_GCM_SIV.Decrypt (Ctx, SIV_Nonce, No_Bytes, SIV_128_Ciphertext, Changed, M, Forged);
+506c76be284c src/adacrypt-self_test.adb:305 SDL (statement deleted): AES_CMAC.SIV.Decrypt_Deterministic (Ctx, ASIV_AD, ASIV_Ciphertext, Changed, M, Forged);
+5676caa1b2df src/adacrypt-self_test.adb:313 SDL (statement deleted): AES_CMAC.SIV.Wipe (Ctx);
+8bb669756538 src/adacrypt-self_test.adb:341 SDL (statement deleted): AES.KW.Unwrap (Ctx, Changed, K, Forged);
+1b8235b9836e src/adacrypt-self_test.adb:354 SDL (statement deleted): AES.KW.Wipe (Ctx);
+ff30b1823484 src/adacrypt-self_test.adb:370 LOR (xor -> or): Changed (15) := Changed (15) xor 16#80#;
+cae61cbb5051 src/adacrypt-self_test.adb:372 LOR (and -> or): and not AES_CMAC.Verify (Ctx, CMAC_Message, Changed);
+8255b02f629e src/adacrypt-self_test.adb:389 SDL (statement deleted): AES_CMAC.Wipe (Ctx);
+7d8127d13e5d src/adacrypt-self_test.adb:390 SDL (statement deleted): AES.Wipe (K);
+d89364ab8154 src/adacrypt-self_test.adb:430 LOR (and -> or): Ok := Got and Output = FKE_Expected;
+26859f8a2718 src/adacrypt-self_test.adb:448 NEG (negated condition): if Result = Passed then
+5ba1111f4771 src/adacrypt-self_test.adb:448 ROR (= -> /=): if Result = Passed then
+fe5d8245dd8d src/adacrypt-self_test.adb:449 SDL (statement deleted): GCM_Passes (Ok);
+4e4d6362cae0 src/adacrypt-self_test.adb:454 NEG (negated condition): if Result = Passed then
+6229b31758b2 src/adacrypt-self_test.adb:454 ROR (= -> /=): if Result = Passed then
+f07e9e3935a8 src/adacrypt-self_test.adb:455 SDL (statement deleted): GCM_SIV_Passes (Ok);
+a74738ce1aa9 src/adacrypt-self_test.adb:460 NEG (negated condition): if Result = Passed then
+f4fd242ee900 src/adacrypt-self_test.adb:460 ROR (= -> /=): if Result = Passed then
+40d32691fd20 src/adacrypt-self_test.adb:461 SDL (statement deleted): AES_SIV_Passes (Ok);
+8d8808aadf05 src/adacrypt-self_test.adb:466 NEG (negated condition): if Result = Passed then
+bb0f8175e00a src/adacrypt-self_test.adb:466 ROR (= -> /=): if Result = Passed then
+ffd4d9ddd7a5 src/adacrypt-self_test.adb:467 SDL (statement deleted): KW_Passes (Ok);
+0b0146ab4a0a src/adacrypt-self_test.adb:472 NEG (negated condition): if Result = Passed then
+c1a1bbcfcfba src/adacrypt-self_test.adb:472 ROR (= -> /=): if Result = Passed then
+1cea7871b624 src/adacrypt-self_test.adb:473 SDL (statement deleted): CMAC_Passes (Ok);
+1d9f6df4d5c3 src/adacrypt-self_test.adb:478 NEG (negated condition): if Result = Passed then
+c1cb78c6e266 src/adacrypt-self_test.adb:478 ROR (= -> /=): if Result = Passed then
+acaddae34821 src/adacrypt-self_test.adb:479 SDL (statement deleted): KDF_Passes (Ok);
+8093745f8493 src/adacrypt-self_test.adb:484 NEG (negated condition): if Result = Passed then
+d3be8ce6a5a6 src/adacrypt-self_test.adb:484 ROR (= -> /=): if Result = Passed then
+361db3a549eb src/adacrypt-self_test.adb:485 SDL (statement deleted): DRBG_Passes (Ok);
+466e53941cd8 src/adacrypt-self_test.adb:490 NEG (negated condition): if Result = Passed then
+626007f00d7e src/adacrypt-self_test.adb:490 ROR (= -> /=): if Result = Passed then
+cab1772e9548 src/adacrypt-self_test.adb:491 SDL (statement deleted): Generator_Passes (Ok);
+028ad30b4a88 src/adacrypt-self_test.adb:510 LOR (and then -> or else): Result := (if Ok and then Random.Health.Passes (Samples) then Passed else Entropy_Failed);
+6e1fef104767 src/adacrypt-self_test.adb:515 SDL (statement deleted): Memory.Wipe (Samples);
+9f49299e0b63 src/adacrypt-self_test.adb:526 SDL (statement deleted): Known_Answers (Result);
+0db1921120b5 src/adacrypt-self_test.adb:530 NEG (negated condition): if Result = Passed then
+2776f8f2d5c1 src/adacrypt-self_test.adb:530 ROR (= -> /=): if Result = Passed then
+e56f0bf43f53 src/adacrypt-self_test.adb:531 SDL (statement deleted): Entropy_Source (Result);
+f5ac64a475b2 src/adacrypt-tag_compare.adb:22 SDL (statement deleted): Fault.Inject (First);
+c7e707d35a1c src/adacrypt-tag_compare.adb:25 LOR (and -> or): Both := First (0) and Second;
+1bea505fa0e3 src/aes/aesni/adacrypt-aes-inverse.adb:82 NEG (negated condition): if Fault.Enabled then
+62b8a261a407 src/aes/aesni/adacrypt-aes-inverse.adb:83 SDL (statement deleted): Fault.Inject (Output);
+35d0449bf0f4 src/aes/aesni/adacrypt-aes.adb:108 SDL (statement deleted): Schedule.Round_Keys (R) (I) := Schedule.Round_Keys (R) (I) and M;
+8574136129c2 src/aes/aesni/adacrypt-aes.adb:120 NEG (negated condition): if Fault.Enabled then
+487f5d1e888b src/aes/aesni/adacrypt-aes.adb:130 SDL (statement deleted): Fault.Inject (Copy (0 .. Key'Length - 1));
+64790113c5f2 src/aes/aesni/adacrypt-aes.adb:135 SDL (statement deleted): Keep_If (Schedule, Constant_Time.Equal_Mask (A, B));
+8bc558e18f7f src/aes/aesni/adacrypt-aes.adb:146 SDL (statement deleted): Wipe (Other);
+7f67aa0baec8 src/aes/aesni/adacrypt-aes.adb:147 SDL (statement deleted): Memory.Wipe (Copy);
+784144a7074f src/aes/aesni/adacrypt-aes.adb:148 SDL (statement deleted): Memory.Wipe (A);
+a6c27ac50844 src/aes/aesni/adacrypt-aes.adb:149 SDL (statement deleted): Memory.Wipe (B);
+07344376a587 src/aes/aesni/adacrypt-aes.adb:163 SDL (statement deleted): Memory.Scrub_Stack;
+ce6f0ddbb646 src/aes/aesni/adacrypt-aes.adb:169 SDL (statement deleted): Memory.Scrub_Stack;
+2b0714f142d7 src/aes/aesni/adacrypt-aes.adb:263 NEG (negated condition): if Fault.Enabled then
+61406f1825c2 src/aes/aesni/adacrypt-aes.adb:264 SDL (statement deleted): Fault.Inject (Output);
+c76d9ce1f7bf src/aes/aesni/adacrypt-aes.adb:270 SDL (statement deleted): Memory.Wipe (Check);
+b549e178b968 src/aes/aesni/adacrypt-aes.adb:289 NEG (negated condition): if Fault.Enabled then
+8a20b83f35bf src/aes/aesni/adacrypt-aes.adb:290 SDL (statement deleted): Fault.Inject (Output);
+30e443ed7260 src/aes/aesni/adacrypt-aes.adb:314 NEG (negated condition): if not Fault.Enabled then
+b4cac5522d41 src/aes/aesni/adacrypt-aes.adb:327 SDL (statement deleted): Fault.Inject (Data (First .. Last));
+fdf03530866a src/aes/aesni/adacrypt-aes.adb:339 SDL (statement deleted): Memory.Wipe (Copy);
+2f2fc32cd46e src/aes/bitsliced/adacrypt-aes-inverse.adb:65 NEG (negated condition): if Fault.Enabled then
+e7d416253982 src/aes/bitsliced/adacrypt-aes-inverse.adb:66 SDL (statement deleted): Fault.Inject (Output);
+7e4753e2a59c src/aes/bitsliced/adacrypt-aes.adb:82 SDL (statement deleted): Schedule.Round_Keys (R) (I) := Schedule.Round_Keys (R) (I) and M;
+064547829fa6 src/aes/bitsliced/adacrypt-aes.adb:94 NEG (negated condition): if Fault.Enabled then
+2994e7975777 src/aes/bitsliced/adacrypt-aes.adb:104 SDL (statement deleted): Fault.Inject (Copy (0 .. Key'Length - 1));
+50e8c5cbaf8e src/aes/bitsliced/adacrypt-aes.adb:109 SDL (statement deleted): Keep_If (Schedule, Constant_Time.Equal_Mask (A, B));
+00d44da45ee9 src/aes/bitsliced/adacrypt-aes.adb:120 SDL (statement deleted): Wipe (Other);
+2ad53b022ad4 src/aes/bitsliced/adacrypt-aes.adb:121 SDL (statement deleted): Memory.Wipe (Copy);
+253fb01b34e1 src/aes/bitsliced/adacrypt-aes.adb:122 SDL (statement deleted): Memory.Wipe (A);
+145f0c535e03 src/aes/bitsliced/adacrypt-aes.adb:123 SDL (statement deleted): Memory.Wipe (B);
+abc5f7997c68 src/aes/bitsliced/adacrypt-aes.adb:137 SDL (statement deleted): Memory.Scrub_Stack;
+4e4a7660ec98 src/aes/bitsliced/adacrypt-aes.adb:143 SDL (statement deleted): Memory.Scrub_Stack;
+94cd2f2f315f src/aes/bitsliced/adacrypt-aes.adb:231 NEG (negated condition): if Fault.Enabled then
+73fa45e1de19 src/aes/bitsliced/adacrypt-aes.adb:232 SDL (statement deleted): Fault.Inject (Output);
+82b7a4042d68 src/aes/bitsliced/adacrypt-aes.adb:238 SDL (statement deleted): Memory.Wipe (Check);
+d9dfc4eb2a39 src/aes/bitsliced/adacrypt-aes.adb:257 NEG (negated condition): if Fault.Enabled then
+a1600d08d425 src/aes/bitsliced/adacrypt-aes.adb:258 SDL (statement deleted): Fault.Inject (Output);
+b3d334621fff src/aes/bitsliced/adacrypt-aes.adb:282 NEG (negated condition): if not Fault.Enabled then
+b5be46060716 src/aes/bitsliced/adacrypt-aes.adb:295 SDL (statement deleted): Fault.Inject (Data (First .. Last));
+e0882e92c263 src/aes/bitsliced/adacrypt-aes.adb:307 SDL (statement deleted): Memory.Wipe (Copy);
+b61bd5a5c9cc src/arch/32/adacrypt-gf128.adb:82 SHR (Rotate_Left -> Rotate_Right): return Rotate_Left (Y, 16);
+1436f046e519 src/arch/64/adacrypt-gf128.adb:76 SHR (Rotate_Left -> Rotate_Right): return Rotate_Left (Y, 32);
+d7a185937657 src/full/adacrypt-aes_cmac-files.adb:106 SDL (statement deleted): Memory.Scrub_Stack;
+9aadadd12582 src/full/adacrypt-aes_cmac-files.adb:148 SDL (statement deleted): Memory.Scrub_Stack;
+4ca3a35b05eb src/full/adacrypt-aes_gcm-files.adb:74 MSK (16#FF# -> 16#7F#): Info (I) := Byte'Mod (Shift_Right (Index, 56 - 8 * I) and 16#FF#);
+b83bec909357 src/full/adacrypt-aes_gcm-files.adb:74 SHR (Shift_Right -> Shift_Left): Info (I) := Byte'Mod (Shift_Right (Index, 56 - 8 * I) and 16#FF#);
+4c4118d0d3a2 src/full/adacrypt-aes_gcm-files.adb:130 SDL (statement deleted): Close (Output);
+80b12a63cd7b src/full/adacrypt-aes_gcm-files.adb:132 SDL (statement deleted): Memory.Wipe (Plain);
+7ae9b2ae34a7 src/full/adacrypt-aes_gcm-files.adb:151 ROR (> -> >=): while Segment_Remaining > Window loop
+dcecd091ecf6 src/full/adacrypt-aes_gcm-files.adb:177 SDL (statement deleted): Memory.Wipe (Plain);
+247add79ae1c src/full/adacrypt-aes_gcm-files.adb:184 SDL (statement deleted): Close (Output);
+fd773597953d src/full/adacrypt-aes_gcm-files.adb:231 SDL (statement deleted): Close (Output);
+b5aad650054d src/full/adacrypt-aes_gcm-files.adb:264 AOR (- -> +): or else AD_Length > Remaining - Overhead (0)
+0814e13e9ff9 src/full/adacrypt-aes_gcm-files.adb:373 SDL (statement deleted): Memory.Scrub_Stack;
+a41b23e31e02 src/full/adacrypt-file_io.adb:70 SDL (statement deleted): GNAT.OS_Lib.Close (GNAT.OS_Lib.File_Descriptor (FD));
+741b815e8fba src/random/linux/adacrypt-fork.adb:106 NEG (negated condition): if not Set_Up then
+4daf13bbba5c src/random/linux/adacrypt-fork.adb:129 NEG (negated condition): if Now /= Pid then
+6a66d7239233 src/random/linux/adacrypt-random-entropy-platform.adb:40 ROR (= -> /=): elsif Result < 0 and then GNAT.OS_Lib.Errno = EINTR then

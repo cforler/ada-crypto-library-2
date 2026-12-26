@@ -19,8 +19,8 @@ every release (docs/releases.md) lists these components.
 
 | Tool | Obtained from | Fixed where |
 |---|---|---|
-| Alire | GitHub release, by `alire-project/setup-alire` | `ALR_VERSION` in `.github/workflows/ci.yml` |
-| GNAT, gprbuild | Alire's community index | `TOOLCHAIN`, `OLDEST_TOOLCHAIN` in `ci.yml` |
+| Alire | GitHub release, by `alire-project/setup-alire` | `ALR_VERSION` in `.github/workflows/ci.yml` (repeated in `mutation.yml`; CI checks they agree) |
+| GNAT, gprbuild | Alire's community index | `TOOLCHAIN`, `OLDEST_TOOLCHAIN` in `ci.yml` (`TOOLCHAIN` repeated in `mutation.yml`; CI checks they agree) |
 | GNATprove | Alire's community index | `tests/alire.toml` |
 | GNATcoverage | Alire's community index | `GNATCOV` in `ci.yml` |
 | GNAT for ARM (light runtime) | Alire's community index | `embedded_check/alire.toml` |
