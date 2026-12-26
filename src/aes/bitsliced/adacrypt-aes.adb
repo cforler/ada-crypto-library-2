@@ -323,6 +323,28 @@ is
    begin
       Schedule.Rounds     := 10;
       Schedule.Round_Keys := [others => [others => 0]];
+
+      --  With ADACRYPT_FAULT = detect: a skipped store would leave round
+      --  keys behind in a schedule that looks wiped. It is found, the
+      --  schedule cleared again, and the operation stopped (external
+      --  source audit, F5).
+      if Fault.Enabled then
+         declare
+            Skipped : Byte_Array (1 .. 1) := [others => 0];
+         begin
+            Fault.Inject (Skipped);   --  simulates a skipped store
+            if Skipped (1) /= 0 then
+               Schedule.Round_Keys (0) := [others => 1];
+            end if;
+            declare
+               Ok : constant Boolean :=
+                 (for all R of Schedule.Round_Keys => (for all W of R => W = 0));
+            begin
+               Schedule.Round_Keys := [others => [others => 0]];   --  once more
+               Fault.Check (Ok);
+            end;
+         end;
+      end if;
       pragma Inspection_Point (Schedule);
    end Wipe;
 

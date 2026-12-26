@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt.AES_CTR;
+with Adacrypt.Fault;
 with Adacrypt.Memory.Scrub_Stack;
 
 package body Adacrypt.Random.CTR_DRBG
@@ -408,11 +409,36 @@ is
 
    procedure Wipe (Generator : out State) is
    begin
+      Generator.Initialized := False;
       AES.Wipe (Generator.Cipher);
       Generator.V            := [others => 0];
       Generator.Counter      := 0;
-      Generator.Initialized := False;
       Generator.Fork_Gen     := 0;
+
+      --  With ADACRYPT_FAULT = detect: a skipped store of the flag would
+      --  leave a generator that still counts as seeded, with a zero key:
+      --  predictable output. It is found, the state cleared again, and the
+      --  operation stopped (external source audit, F5). The key schedule
+      --  checks its own clearing (AES.Wipe).
+      if Fault.Enabled then
+         declare
+            Skipped : Byte_Array (1 .. 1) := [others => 0];
+         begin
+            Fault.Inject (Skipped);   --  simulates a skipped store of the flag
+            Generator.Initialized := Skipped (1) /= 0;
+            declare
+               Ok : constant Boolean :=
+                 not Generator.Initialized
+                 and then (for all X of Generator.V => X = 0)
+                 and then Generator.Counter = 0;
+            begin
+               Generator.Initialized := False;   --  once more
+               Generator.V           := [others => 0];
+               Generator.Counter     := 0;
+               Fault.Check (Ok);
+            end;
+         end;
+      end if;
       pragma Inspection_Point (Generator);
    end Wipe;
 
