@@ -83,14 +83,14 @@ release build (bytes; GCC 16):
 
 | Operation | Defaults (`STACK_SCRUB=on`, `STRUB=all`, `FAULT=detect`) | `ADACRYPT_STACK_SCRUB=off` |
 |---|---|---|
-| `Self_Test.Run` | 11 080 | 3 888 |
-| `Random.CTR_DRBG.Get_Random` | 10 024 | 2 832 |
+| `Self_Test.Run` | 11 008 | 3 816 |
+| `Random.CTR_DRBG.Get_Random` | 9 952 | 2 760 |
 | `AES_GCM_SIV.Decrypt` | 9 520 | 2 328 |
 | `AES_GCM_SIV.Encrypt` | 9 336 | 2 144 |
-| `AES_GCM.Encrypt` | 8 832 | 1 696 |
-| `AES_CMAC.KDF.Derive` | 8 648 | 1 032 |
+| `AES_GCM.Encrypt` | 8 784 | 1 920 |
+| `AES_CMAC.KDF.Derive` | 8 664 | 1 056 |
 | `AES_GCM.Initialize` | 8 584 | 1 392 |
-| `AES_GCM.Decrypt` | 8 552 | 1 336 |
+| `AES_GCM.Decrypt` | 8 552 | 1 536 |
 | `AES_CMAC.Generate` | 8 568 | 800 |
 
 The 8 KiB of `Scrub_Stack` dominate. They are counted where the

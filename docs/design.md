@@ -17,8 +17,8 @@ what the application or the platform supplies.
                          │  AES_CMAC.KDF, Random.*, Nonce_Counters.*,
                          │  Self_Test, Memory
                          ▼
-                        core (proved with SPARK): AES_Core, GF128, Nonces,
-                         │  Constant_Time, Fault, Memory.Scrub_Stack
+                        core (proved with SPARK): AES_Core, AES_CTR, GF128,
+                         │  Nonces, Constant_Time, Fault, Memory.Scrub_Stack
                          ▼
  platform ◀──calls──── Random.Entropy (getrandom), Fork (fork detection),
                         File_IO (files, profile full only),

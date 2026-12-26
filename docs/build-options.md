@@ -218,7 +218,7 @@ Code size of the library (text, release build, `embedded_check`):
 Throughput was not measured on hardware here; expect the same
 proportions. Stack: computed statically by `make stack-check`, see
 [High integrity: Stack use](high-integrity.md#stack-use) (worst case
-11 080 bytes with the defaults, 3 888 bytes with
+11 008 bytes with the defaults, 3 816 bytes with
 `ADACRYPT_STACK_SCRUB=off`).
 
 ### Objects

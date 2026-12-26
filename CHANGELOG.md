@@ -17,6 +17,14 @@ the release workflow puts it into the release notes (docs/releases.md).
   to 35 requirements, and what remains the application's part
   (docs/oscal.md).
 
+### Changed
+
+- Counter mode is implemented once, in the private package `AES_CTR`,
+  for AES-GCM, AES-GCM-SIV, AES-SIV, CTR_DRBG and fast key erasure
+  (before: five copies with their own counter formats). No change of
+  interface or output; the static worst-case stack bound on Cortex-M
+  drops from 11 080 to 11 008 bytes.
+
 ## [2.0.0-alpha.2] - 2026-12-25
 
 Second pre-release: no change of the interface; what changed is around

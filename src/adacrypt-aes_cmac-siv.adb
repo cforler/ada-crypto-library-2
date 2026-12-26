@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Interfaces;
+with Adacrypt.AES_CTR;
 with Adacrypt.Constant_Time;
 with Adacrypt.Fault;
 with Adacrypt.Memory;
@@ -62,49 +63,16 @@ is
       Offset   : Natural := 0;
       Mask     : Byte := 16#FF#)
    is
-      Q       : Block := V;
-      Counter : Unsigned_32;
-      Stream  : Byte_Array (0 .. Chunk - 1) := [others => 0];
-      Done    : Natural := 0;
-      Count   : Natural;
+      Q : Block := V;
    begin
-      Output := [others => 0];
       Q (8)  := Q (8) and 16#7F#;
       Q (12) := Q (12) and 16#7F#;
-      Counter := Shift_Left (Unsigned_32 (Q (12)), 24) or Shift_Left (Unsigned_32 (Q (13)), 16)
-        or Shift_Left (Unsigned_32 (Q (14)), 8) or Unsigned_32 (Q (15));
-      Counter := Counter + Unsigned_32'Mod (Offset);
-
-      while Done < Input'Length loop
-         pragma Loop_Invariant (Done < Input'Length);
-         pragma Loop_Invariant
-           (if Mask = 0 then (for all J in Output'Range => Output (J) = 0));
-         pragma Loop_Variant (Increases => Done);
-         Count := Natural'Min (Chunk, Input'Length - Done);
-         for B in 0 .. Chunk / 16 - 1 loop
-            Stream (16 * B .. 16 * B + 11) := Q (0 .. 11);
-            Stream (16 * B + 12 .. 16 * B + 15) :=
-              [Byte'Mod (Shift_Right (Counter, 24) and 16#FF#),
-               Byte'Mod (Shift_Right (Counter, 16) and 16#FF#),
-               Byte'Mod (Shift_Right (Counter, 8) and 16#FF#),
-               Byte'Mod (Counter and 16#FF#)];
-            Counter := Counter + 1;   --  modulo 2**32, see above
-         end loop;
-         AES.Encrypt_Blocks (Schedule, Stream);
-         for I in 0 .. Count - 1 loop
-            pragma Loop_Invariant
-              (if Mask = 0 then (for all J in Output'Range => Output (J) = 0));
-            Output (Output'First + Done + I) :=
-              (Input (Input'First + Done + I) xor Stream (I)) and Mask;
-         end loop;
-         Done := Done + Count;
-      end loop;
+      AES_CTR.Xor_Keystream
+        (Schedule, Q, AES_CTR.Big_Endian_32, Unsigned_64 (Offset), Input, Output, Mask);
 
       pragma Warnings (GNATprove, Off, "unused assignment", Reason => "zeroization");
-      Stream := [others => 0];
       Q := [others => 0];
       pragma Warnings (GNATprove, On, "unused assignment");
-      pragma Inspection_Point (Stream);
       pragma Inspection_Point (Q);
    end Counter_Mode;
 
