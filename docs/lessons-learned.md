@@ -162,3 +162,46 @@ fails on one that is not.
 
 **How we know it works.** Before the fix the same check listed the
 fifteen scripts; afterwards none, and the mutation shards start.
+
+## L-7: A table that said "exactly" and was not (2026-12-26)
+
+**What happened.** A review of the documentation against the code (#86)
+found the exceptions table of docs/high-integrity.md, which says the core
+raises exceptions "in exactly these places", missing most of them:
+AES-CMAC, the CMAC KDF, AES-SIV, AES-GCM-SIV, CTR_DRBG's input checks,
+the fork check of AES-GCM (reachable) and the `Program_Error` of fault
+detection. Integrators design their safe state around that table. The
+same review found the coverage exemptions table missing four units, the
+README's list of test vectors missing AES-CMAC and the KDF, public units
+without a row in the status table, and a comment pointing to a document
+that never existed. The external source audit found another case: a
+statement in docs/build-options.md about the code that the code does not
+keep.
+
+**Why the process allowed it.** Each pull request that added a `raise`,
+an exemption or a vector file was reviewed against the checklist, but
+nothing tied a fact in a document to its source in the code: the second
+place was updated when someone remembered it. Only the package diagram,
+the OpenSSF answers and the OSCAL definition had generators or checks.
+
+**What changed** (#86): `tools/check_docs.py` generates the table of
+test vectors and checks the exceptions and exemptions tables (against
+every `raise` and `Exempt_On`), the status table (against the specs), the
+scenario variables (gpr, alire.toml, docs), the stack table (in `make
+stack-check`), paths and links; CI runs it with a test that shows each
+check refusing what it should find. docs/consistency.md lists what is
+covered and what is not. CONTRIBUTING: a statement in prose about the
+code gets a check or names the one that makes it true.
+
+**How we know it works.** `tools/test_check_docs.sh` makes each kind of
+difference in a copy of the repository and expects a refusal; the stack
+check was shown to refuse a changed value in either document.
+
+## L-8: A compiled Python file in a commit (2026-12-26)
+
+**What happened.** #85 committed `tools/__pycache__/mutation.cpython-313.pyc`:
+`git add -A` picked up the cache that Python writes next to an imported
+script.
+
+**What changed** (#86): `.gitignore` excludes `__pycache__/` and `*.pyc`;
+the file is removed.

@@ -38,6 +38,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt`                                 | Byte types                                 | in SPARK                                          |
 | `Adacrypt.Constant_Time`                   | Constant-time comparison                   | no runtime errors, functional contract proved     |
 | `Adacrypt.Memory`                          | Zeroization                                | no runtime errors, postcondition proved           |
+| `Adacrypt.Memory.Scrub_Stack`              | Clears the stack below the caller after an operation | spec in SPARK; body not in SPARK (writes memory no object owns) |
 | `Adacrypt.AES`                             | AES-128/192/256, encryption only           | no runtime errors proved                          |
 | `Adacrypt.AES_GCM`                         | AES-GCM encryption and decryption contexts | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES_GCM.Files`                   | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
@@ -51,12 +52,18 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_CMAC`                        | AES-CMAC tags, in one piece or in pieces   | no runtime errors proved                          |
 | `Adacrypt.AES_CMAC.Files`                  | AES-CMAC tags of files (`.acmac`)          | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.AES_CMAC.KDF`                    | Key derivation, NIST SP 800-108r1          | no runtime errors proved                          |
+| `Adacrypt.Random`                          | `Random_Error`, common declarations of the random sources | in SPARK                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.Seeding`                  | Generators and AES-GCM contexts seeded from it | no runtime errors proved                      |
 | `Adacrypt.Random.Default`                  | The default generator (`RNG_256`)          | see `RNG_256`                                     |
 | `Adacrypt.Random.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.Random.Health`                   | Health tests of the entropy source (SP 800-90B) | no runtime errors proved                    |
+| `Adacrypt.Random.Fast_Key_Erasure`         | Fast-key-erasure generators (declarations)  | in SPARK                                         |
+| `Adacrypt.Random.Fast_Key_Erasure.Generic_RNG` | The generator, for a number of blocks of your own | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.Fork`                            | Detects that the process was copied by fork | spec in SPARK; Linux body not in SPARK          |
+| `Adacrypt.Self_Test`                       | Known-answer tests at start-up (FIPS 140-3 style) | no runtime errors proved                  |
 | `Adacrypt.AES_Core` (private)              | Internal: bitsliced AES rounds             | no runtime errors proved                          |
 | `Adacrypt.AES_CTR` (private)               | Internal: counter mode for the modes       | no runtime errors proved                          |
 | `Adacrypt.AES.Inverse` (private)           | Internal: AES decryption, for AES-KW only  | no runtime errors proved (bitsliced body)         |
@@ -64,13 +71,34 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.Random_Nonces` (private)         | Internal: random nonces of AES_GCM         | no runtime errors proved                          |
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
-FIPS 197 for all 256 inputs (and the inverse S-box), 197 AES-GCM, 202
-AES-GCM-SIV, 442 AES-SIV, 165 AES-KW and 254 AES-KWP vectors from Project
-Wycheproof (with those of RFC 8452, RFC 5297, RFC 3394 and RFC 5649), 288
-AES-KW and AES-KWP vectors from NIST ACVP, AES-GCM-SIV and AES-SIV against an independent implementation,
-encrypted files against a reference built from the format description,
-90 CTR_DRBG vectors from NIST ACVP, and reference vectors for the
-fast-key-erasure generator. Functional correctness is not yet proved.
+FIPS 197 for all 256 inputs (and the inverse S-box), encrypted files
+against a reference built from the format description, and these test
+vectors (the examples of RFC 8452, RFC 5297, RFC 3394 and RFC 5649 are
+among the Wycheproof vectors; the table is generated from
+`tests/vectors/` by `tools/check_docs.py render`):
+
+<!-- vectors -->
+| Algorithm | Vectors | Source | File |
+|---|---:|---|---|
+| AES-CMAC | 306 | Project Wycheproof | [`aes_cmac_wycheproof.txt`](tests/vectors/aes_cmac_wycheproof.txt) |
+| AES-GCM-SIV | 132 | the Python package cryptography (an independent implementation) | [`aes_gcm_siv_ref.txt`](tests/vectors/aes_gcm_siv_ref.txt) |
+| AES-GCM-SIV | 202 | Project Wycheproof | [`aes_gcm_siv_wycheproof.txt`](tests/vectors/aes_gcm_siv_wycheproof.txt) |
+| AES-GCM | 197 | Project Wycheproof | [`aes_gcm_wycheproof.txt`](tests/vectors/aes_gcm_wycheproof.txt) |
+| AES-KW | 144 | NIST ACVP | [`aes_kw_acvp.txt`](tests/vectors/aes_kw_acvp.txt) |
+| AES-KW | 165 | Project Wycheproof | [`aes_kw_wycheproof.txt`](tests/vectors/aes_kw_wycheproof.txt) |
+| AES-KWP | 144 | NIST ACVP | [`aes_kwp_acvp.txt`](tests/vectors/aes_kwp_acvp.txt) |
+| AES-KWP | 254 | Project Wycheproof | [`aes_kwp_wycheproof.txt`](tests/vectors/aes_kwp_wycheproof.txt) |
+| AES-SIV | 273 | the Python package cryptography (an independent implementation) | [`aes_siv_ref.txt`](tests/vectors/aes_siv_ref.txt) |
+| AES-SIV | 442 | Project Wycheproof | [`aes_siv_wycheproof.txt`](tests/vectors/aes_siv_wycheproof.txt) |
+| CTR_DRBG | 90 | NIST ACVP | [`ctr_drbg_acvp.txt`](tests/vectors/ctr_drbg_acvp.txt) |
+| Fast-key-erasure RNG | 4 | a reference implementation in Python | [`fast_key_erasure.txt`](tests/vectors/fast_key_erasure.txt) |
+| AES-CMAC KDF (SP 800-108r1) | 26 | NIST ACVP | [`kdf_cmac_acvp.txt`](tests/vectors/kdf_cmac_acvp.txt) |
+| AES-CMAC KDF (SP 800-108r1), with K(0) | 135 | a reference implementation in Python, on the primitives of the package cryptography | [`kdf_cmac_k0.txt`](tests/vectors/kdf_cmac_k0.txt) |
+| AES-CMAC KDF (SP 800-108r1) | 135 | the Python package cryptography (an independent implementation) | [`kdf_cmac_label.txt`](tests/vectors/kdf_cmac_label.txt) |
+| **all** | 2649 | | |
+<!-- /vectors -->
+
+Functional correctness is not yet proved.
 
 ### Examples
 

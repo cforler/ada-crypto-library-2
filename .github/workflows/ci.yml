@@ -56,10 +56,10 @@ jobs:
             exit 1
           fi
 
-      # A script with a "#!" line is run directly (tools/x.py, from the
+      # A script with a "#!" line is run directly (tools/<name>.py, from the
       # Makefile and the workflows), which needs the executable bit in
       # git; locally it is easily missed when a script is always run as
-      # "python3 tools/x.py" (docs/lessons-learned.md L-6).
+      # "python3 tools/<name>.py" (docs/lessons-learned.md L-6).
       - name: Scripts with a shebang are executable
         run: |
           bad=$(git ls-files -s | awk '$1 == "100644" {print $4}' \
@@ -121,6 +121,15 @@ jobs:
       # as they are, and its PDF was rendered from it; the check is shown
       # to refuse a stale diagram. It runs on documentation-only pull
       # requests too, since it needs no compiler.
+      # Facts the documentation repeats from the code: exceptions,
+      # coverage exemptions, units, scenario variables, test vectors,
+      # paths and links (docs/consistency.md); the test shows that each
+      # check refuses what it is meant to find.
+      - name: Documentation consistent with the code
+        run: |
+          python3 tools/check_docs.py check
+          tools/test_check_docs.sh
+
       - name: Package diagram up to date
         run: |
           sudo apt-get install -y -qq poppler-utils >/dev/null
