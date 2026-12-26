@@ -36,6 +36,8 @@ make ct-check): killed-fault and killed-ct.
   mutation.py run  [--files GLOB ...] [--shard I/N] [--limit N] [--out FILE]
   mutation.py report RESULTS.jsonl ...     (summary as Markdown)
   mutation.py check RESULTS.jsonl ...      (every survivor reviewed?)
+  mutation.py lint                         (reviewed survivors still mutants, with reasons?)
+  mutation.py affected PATH ...            (the bodies whose mutants a change touches)
 
 Run from the root of the repository; run needs the Alire toolchain
 (alr) and, for the constant-time check, Valgrind.
@@ -477,6 +479,36 @@ def report(paths):
                   f"`{m['original']}` → `{m['mutated']}` — {note}")
 
 
+def lint():
+    """Every reviewed survivor has a reason (reviewed() refuses one
+    without) and is still a mutant of the current sources: a changed
+    line makes a new mutant, which must be reviewed again."""
+    ids = {m["id"] for m in all_mutants(None)}
+    stale = [mid for mid in reviewed() if mid not in ids]
+    for mid in stale:
+        print(f"mutation: {SURVIVORS}: {mid} is no longer a mutant (its line changed); "
+              "remove it, and review the new mutant if it survives", file=sys.stderr)
+    if stale:
+        sys.exit(1)
+    print(f"mutation: {SURVIVORS} is consistent with the sources")
+
+
+def affected(paths):
+    """The mutated bodies a change of these files can affect: a changed
+    body itself, and the bodies (in every variant directory) of a changed
+    spec. One per line, for "run --files"."""
+    bodies = source_files(None)
+    out = []
+    for p in paths:
+        if p.endswith(".adb"):
+            out += [b for b in bodies if b == p]
+        elif p.endswith(".ads") and p.startswith("src/"):
+            name = os.path.basename(p)[:-4] + ".adb"
+            out += [b for b in bodies if os.path.basename(b) == name]
+    for b in sorted(set(out)):
+        print(b)
+
+
 def check(paths):
     rev = reviewed()
     open_ = [m for m in load(paths) if m["result"] == "survived" and m["id"] not in rev]
@@ -502,6 +534,9 @@ def main():
     pr.add_argument("--rerun", nargs="*", help="only the survivors of these results")
     pr.add_argument("--no-second", dest="second", action="store_false",
                     help="no fault campaign and constant-time check for survivors")
+    sub.add_parser("lint")
+    pa = sub.add_parser("affected")
+    pa.add_argument("paths", nargs="*")
     for name in ("report", "check"):
         q = sub.add_parser(name)
         q.add_argument("results", nargs="+")
@@ -513,6 +548,10 @@ def main():
         print(f"{len(ms)} mutants", file=sys.stderr)
     elif a.cmd == "run":
         run(a)
+    elif a.cmd == "lint":
+        lint()
+    elif a.cmd == "affected":
+        affected(a.paths)
     elif a.cmd == "report":
         report(a.results)
     else:

@@ -23,6 +23,8 @@ tools/mutation.py run --shard 3/8 --out results.jsonl      # one of 8 parts
 tools/mutation.py run --rerun results.jsonl --out again.jsonl  # only the survivors again
 tools/mutation.py report results.jsonl                # summary (Markdown)
 tools/mutation.py check results.jsonl                 # fails on an unreviewed survivor
+tools/mutation.py lint                                # reviewed survivors still valid?
+tools/mutation.py affected src/adacrypt-aes.ads       # bodies whose mutants a change touches
 ```
 
 `make mutation` writes `mutation-results.jsonl` (one JSON object per
@@ -31,13 +33,27 @@ the check. The tool works in a copy of the repository under `/tmp`
 (tracked files plus uncommitted changes), so the working tree is never
 touched and other work can go on meanwhile.
 
-In CI the workflow `.github/workflows/mutation.yml` runs every mutant
-once a week (Saturday night) in 8 parallel shards, and on every pull
-request that changes the tool or the list of reviewed survivors. Its last
-job writes the report to the run's summary and fails if a survivor is not
-reviewed. It is not part of the required job: a full run takes hours,
-longer than a pull request should wait. A failing weekly run is triaged
-like a failing check: test or reviewed line, in a pull request.
+In CI the workflow `.github/workflows/mutation.yml` decides what to run:
+
+| Event | Mutants | Time |
+|-------|---------|------|
+| weekly (Saturday night), on demand, or a pull request that changes `tools/mutation.py` or the workflow | all | hours |
+| a pull request that changes bodies or specs in `src/` | those of the affected bodies (`mutation.py affected`: a changed body, and the bodies of a changed spec in every variant) | minutes |
+| a pull request that changes only `tools/mutation_survivors.txt` | none | seconds |
+
+Every run first checks the list of reviewed survivors
+(`mutation.py lint`): each entry has a reason and is still a mutant of
+the current sources. A change of a line with a reviewed survivor makes
+the entry stale, and the pull request that changed the line must remove
+it (and review the new mutant if it survives). The mutants run in 8
+parallel shards; the last job writes the report to the run's summary and
+fails if a survivor is not reviewed.
+
+The workflow is not part of the required job: a full run takes hours,
+longer than a pull request should wait, and the run of a pull request
+that changes `src/` is fast feedback, not a gate. A failing run is
+triaged like a failing check: a test or a reviewed line, in a pull
+request.
 
 ## What is mutated
 

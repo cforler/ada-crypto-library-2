@@ -1,17 +1,24 @@
-name: Mutation testing (weekly)
+name: Mutation testing
 
-# tools/mutation.py (docs/mutation.md): every mutant of src/ against the
-# test suite, in parallel shards, once a week and on demand. The last job
-# writes the report to the run's summary and fails if a survivor is not
-# reviewed in tools/mutation_survivors.txt.
+# tools/mutation.py (docs/mutation.md): mutants of src/ against the test
+# suite, in parallel shards. What runs:
+#   weekly, on demand, or a PR that changes the tool or this workflow:
+#     every mutant (hours);
+#   a PR that changes bodies or specs in src/: only the mutants of the
+#     affected bodies (minutes);
+#   a PR that changes only tools/mutation_survivors.txt: no mutants, only
+#     the check that every reviewed survivor is still a mutant and has a
+#     reason (mutation.py lint).
+# The last job writes the report to the run's summary and fails if a
+# survivor is not reviewed. Not part of the required job (see the docs).
 
 on:
   schedule:
     - cron: "41 2 * * 6"   # Saturdays, 02:41 UTC
   workflow_dispatch:
-  # A change of the tool or of the reviewed survivors is checked at once.
   pull_request:
     paths:
+      - src/**
       - tools/mutation.py
       - tools/mutation_survivors.txt
       - .github/workflows/mutation.yml
@@ -24,8 +31,46 @@ env:
   TOOLCHAIN: "gnat_native=16.1.0 gprbuild=26.0.1"
 
 jobs:
+  plan:
+    name: Which mutants
+    runs-on: ubuntu-24.04
+    outputs:
+      files: ${{ steps.plan.outputs.files }}
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Reviewed survivors consistent with the sources
+        run: tools/mutation.py lint
+      - name: Decide
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "run=all" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          changed=$(git diff --name-only "$BASE" HEAD)
+          echo "Changed files:"; echo "$changed"
+          if echo "$changed" | grep -qxE 'tools/mutation\.py|\.github/workflows/mutation\.yml'; then
+            echo "run=all" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # shellcheck disable=SC2086 # one path per word
+          files=$(tools/mutation.py affected $changed | tr '\n' ' ')
+          if [ -n "$files" ]; then
+            echo "run=files" >> "$GITHUB_OUTPUT"
+            echo "files=$files" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=none" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Mutants of: ${files:-(none)}"
+
   shard:
     name: Mutants, shard ${{ matrix.shard }}/8
+    needs: plan
+    if: needs.plan.outputs.run != 'none'
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     strategy:
@@ -47,7 +92,15 @@ jobs:
       - name: Install Valgrind
         run: sudo apt-get update && sudo apt-get install -y valgrind
       - name: Run the mutants of this shard
-        run: tools/mutation.py run --shard ${{ matrix.shard }}/8 --out results-${{ matrix.shard }}.jsonl
+        env:
+          FILES: ${{ needs.plan.outputs.files }}
+        run: |
+          if [ -n "$FILES" ]; then
+            # shellcheck disable=SC2086 # one path per word
+            tools/mutation.py run --files $FILES --shard ${{ matrix.shard }}/8 --out results-${{ matrix.shard }}.jsonl
+          else
+            tools/mutation.py run --shard ${{ matrix.shard }}/8 --out results-${{ matrix.shard }}.jsonl
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutation-${{ matrix.shard }}
@@ -55,7 +108,8 @@ jobs:
 
   report:
     name: Mutation report
-    needs: shard
+    needs: [plan, shard]
+    if: needs.plan.outputs.run != 'none'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
