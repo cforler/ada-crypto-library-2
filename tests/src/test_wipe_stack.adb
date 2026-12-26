@@ -342,11 +342,16 @@ procedure Test_Wipe_Stack is
       with No_Inline;
       pragma Machine_Attribute (Decrypt, "noipa");
 
+      --  Which file Decrypt opens: the forged one, or the original (then
+      --  decryption succeeds and the plaintext must not be left behind).
+      Original : Boolean := False
+      with Volatile;
+
       procedure Decrypt (Result : out File_Status) is
          Ctx : AES_GCM.Decrypt_Context;
       begin
          AES_GCM.Initialize (Ctx, K256);
-         File_Decrypt (Ctx, Forged_F, Opened_F, Result);
+         File_Decrypt (Ctx, (if Original then Sealed_F else Forged_F), Opened_F, Result);
          AES_GCM.Wipe (Ctx);
       end Decrypt;
 
@@ -417,6 +422,14 @@ procedure Test_Wipe_Stack is
       N := Pieces_Found (Tag);
       Check ("Stack: File_Decrypt of a forged file leaves no expected tag",
              Result = Authentication_Failed and then N = 0);
+
+      --  A successful decryption: the plaintext (Data, 37 bytes: two whole
+      --  pieces) went to the output file and must not stay on the stack.
+      Original := True;
+      Clear_Stack;
+      Deep (Canary_Switch);
+      N := Pieces_Found (Data);
+      Check ("Stack: File_Decrypt leaves no plaintext", Result = Success and then N = 0);
    end Check_File_Decrypt;
 
 begin

@@ -62,6 +62,14 @@ procedure Test_Stack_Scrub is
    Run : Natural := 0
    with Volatile;
 
+   --  The key of each run: A, B, then (noisy checks only) B, A, A, B. Not
+   --  simply alternating: whatever alternates with the runs (on ARM64 the
+   --  addresses the C library hands out for file buffers) would then be
+   --  the same in all runs of one key and differ between the keys, and
+   --  look like a secret.
+   Uses_B : constant array (Natural range 0 .. 5) of Boolean :=
+     [False, True, True, False, False, True];
+
    procedure Select_Key
    with No_Inline;
    pragma Machine_Attribute (Select_Key, "noipa");
@@ -69,7 +77,7 @@ procedure Test_Stack_Scrub is
 
    procedure Select_Key is
    begin
-      Key.all := (if Run mod 2 = 1 then Key_B.all else Key_A.all);
+      Key.all := (if Uses_B (Run) then Key_B.all else Key_A.all);
    end Select_Key;
 
    --  Bytes below the caller's frame that are cleared and compared.
@@ -143,7 +151,9 @@ procedure Test_Stack_Scrub is
    --  lies at the same place with the same value in every run. A noisy
    --  byte that happens to be equal in all runs of each key, but differs
    --  between the keys, would be reported: with random characters and
-   --  three runs per key that is about one in 15 million per byte.
+   --  three runs per key that is about one in 15 million per byte. The
+   --  runs do not alternate between the keys (Uses_B), so data that
+   --  alternates with the runs is noise too.
    Noisy_Runs : constant := 3;
 
    --  Marks the bytes where Current differs from First (heap to heap).
@@ -198,14 +208,14 @@ procedure Test_Stack_Scrub is
          elsif Run = 1 then
             Copy_B.all := Current.all;
          else
-            Mark_Unstable (if Run mod 2 = 0 then Copy_A else Copy_B);
+            Mark_Unstable (if Uses_B (Run) then Copy_B else Copy_A);
          end if;
       end Run_Once;
 
       Differences : Natural := 0;
       Noise       : Natural := 0;
    begin
-      --  Even runs use Key_A, odd runs Key_B (Select_Key).
+      --  The keys of the runs: Uses_B.
       Unstable.all := [others => False];
       Run := 0;
       loop
