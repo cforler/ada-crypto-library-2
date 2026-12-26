@@ -291,6 +291,7 @@ every mutant again and rebuilds the backlog from that run.
 **How we know it works.** The kill was traced to the mutant before it
 (the same failure, in the same shard); the full run of #90 is the
 check that results no longer depend on the order.
+
 ## L-12: The package diagram forgotten again (2026-12-26)
 
 **What happened.** #91 added `with Adacrypt.Fault` to `CTR_DRBG` and the
