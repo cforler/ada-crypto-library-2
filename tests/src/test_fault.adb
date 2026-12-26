@@ -65,9 +65,14 @@ procedure Test_Fault is
    generic
       with procedure Setup;
       with procedure Operate (Safe : out Boolean);
-   procedure Campaign (Name : String; Max_Contained : Natural := 0);
+   --  Points: the number of injection points the operation must have, if
+   --  not 0. For the Wipe operations, where one point (the flag) sits
+   --  next to others (those of AES.Wipe) that would keep the campaign
+   --  passing without it (mutation testing).
+   procedure Campaign (Name : String; Max_Contained : Natural := 0; Points_Expected : Natural := 0);
 
-   procedure Campaign (Name : String; Max_Contained : Natural := 0) is
+   procedure Campaign (Name : String; Max_Contained : Natural := 0; Points_Expected : Natural := 0)
+   is
       Points    : Natural;
       Detected  : Natural := 0;
       Contained : Natural := 0;
@@ -80,6 +85,10 @@ procedure Test_Fault is
       Operate (Safe);
       Points := Fault_Simulation.Points;
       Ref.all := Out_Data.all;
+      if Points_Expected /= 0 and then Any_Points then
+         Check ("Fault: " & Name & ": " & Points_Expected'Image & " injection points",
+                Points = Points_Expected);
+      end if;
       if Points = 0 then
          --  Without fault simulation there are no injection points at all
          --  (the first campaign tells). With it, every operation has some:
@@ -685,8 +694,8 @@ begin
    C_DRBG ("CTR_DRBG");
    C_Counter ("Nonce counter");
    C_Wipe ("Memory.Wipe");
-   C_AES_Wipe ("AES.Wipe of a key schedule");
-   C_DRBG_Wipe ("CTR_DRBG.Wipe");
-   C_FKE_Wipe ("Fast-key-erasure RNG Wipe");
-   C_Counter_Wipe ("Nonce_Counters.Wipe");
+   C_AES_Wipe ("AES.Wipe of a key schedule", Points_Expected => 3);
+   C_DRBG_Wipe ("CTR_DRBG.Wipe", Points_Expected => 2);
+   C_FKE_Wipe ("Fast-key-erasure RNG Wipe", Points_Expected => 2);
+   C_Counter_Wipe ("Nonce_Counters.Wipe", Points_Expected => 1);
 end Test_Fault;
