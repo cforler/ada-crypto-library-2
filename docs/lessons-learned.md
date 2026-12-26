@@ -266,3 +266,28 @@ relations. CONTRIBUTING: a new precondition gets a line.
 release build; `tools/test_check_docs.sh` shows each part of the check
 refusing a missing line, a changed precondition, a missing raise and a
 missing test.
+
+## L-11: Tests that ran the previous mutant (2026-12-26)
+
+**What happened.** In the mutation runs of #89 two mutants changed their
+result from one run to the next. One, the deletion of `AES.Wipe (K2)` in
+`AES_CMAC.SIV.Initialize`, was "killed" by a failed postcondition of
+another procedure, the very failure of the mutant before it; removed
+from the backlog on the strength of that kill, it survived the next run
+and made the report fail. The other was a mutant of the second line of a
+`pragma Loop_Invariant`, which the tool should not have made at all.
+
+**Why the process allowed it.** The tool compiled each mutated file
+anew, but left the decision to link to gprbuild, which compares
+timestamps: an object and the executable written in the same moment
+let the old executable pass for up to date, and the test suite ran the
+previous mutant. The tool skipped pragmas by their first line only.
+
+**What changed** (#90): before each build the tool deletes the test (and
+ct-check) executable, so a new one is always linked; every line of a
+pragma that runs over several lines is skipped. The pull request runs
+every mutant again and rebuilds the backlog from that run.
+
+**How we know it works.** The kill was traced to the mutant before it
+(the same failure, in the same shard); the full run of #90 is the
+check that results no longer depend on the order.
