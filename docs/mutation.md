@@ -96,11 +96,15 @@ tests cannot see:
 | `killed-ct` | `make ct-check` (Valgrind) | branches or indices on secret data |
 | `survived` | – | to review |
 
-The id of a mutant is a hash of its file, the text of its line, the
-operator and the occurrence on the line; it does not depend on the line
-number, so a reviewed survivor stays reviewed when other code moves. A
-change of the line itself makes a new mutant, which is then reviewed
-again.
+The id of a mutant is a hash of its file, its context (the text of its
+line, the subprogram it is in, and the nearest code lines before and
+after it), the operator and the change; the same context twice is told
+apart by its occurrence. It does not depend on the line number, so a
+reviewed survivor stays reviewed when code elsewhere is added or
+removed. A change of the line or of its neighbours makes a new mutant,
+which is then reviewed again. (The first version used the line text and
+its occurrence in the whole file: adding one more `Memory.Scrub_Stack;`
+renumbered every later one, #87.)
 
 Every run of the test suite starts without `tests/tmp`, where the tests
 keep their files: a mutant that skips a `Close` or `Remove` would

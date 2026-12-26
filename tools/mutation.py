@@ -198,9 +198,32 @@ def mutants_of(path, text):
             yield (i, "SDL", "statement deleted", f"{indent}null;  --  mutant: {s}")
 
 
-def mutant_id(path, line_text, op, desc, occurrence):
-    h = hashlib.sha256(f"{path}|{line_text.strip()}|{op}|{desc}|{occurrence}".encode())
+def mutant_id(path, context, op, desc, occurrence):
+    h = hashlib.sha256(f"{path}|{context}|{op}|{desc}|{occurrence}".encode())
     return h.hexdigest()[:12]
+
+
+def significant(line):
+    s = line.split("--")[0].strip()
+    return s
+
+
+def context_of(lines, i):
+    """What identifies line i apart from its number: its text, the
+    subprogram it is in, and the nearest code lines before and after it.
+    Lines elsewhere can be added or removed without changing it; the same
+    text twice in one subprogram between the same neighbours is told
+    apart by its occurrence."""
+    indent = len(lines[i]) - len(lines[i].lstrip())
+    sub = ""
+    for j in range(i - 1, -1, -1):
+        m = re.match(r"^(\s*)(?:overriding\s+)?(?:procedure|function)\s+(\w+)", lines[j])
+        if m and len(m.group(1)) < indent:
+            sub = m.group(2)
+            break
+    prev = next((significant(lines[j]) for j in range(i - 1, -1, -1) if significant(lines[j])), "")
+    nxt = next((significant(lines[j]) for j in range(i + 1, len(lines)) if significant(lines[j])), "")
+    return f"{sub}|{prev}|{lines[i].strip()}|{nxt}"
 
 
 def source_files(patterns):
@@ -218,10 +241,11 @@ def all_mutants(patterns):
         lines = text.split("\n")
         seen = {}
         for i, op, desc, mutated in mutants_of(path, text):
-            key = (lines[i].strip(), op, desc)
+            ctx = context_of(lines, i)
+            key = (ctx, op, desc)
             seen[key] = seen.get(key, 0) + 1
             out.append({
-                "id": mutant_id(path, lines[i], op, desc, seen[key]),
+                "id": mutant_id(path, ctx, op, desc, seen[key]),
                 "file": path, "line": i + 1, "op": op, "desc": desc,
                 "original": lines[i].strip(), "mutated": mutated.strip()})
     return out

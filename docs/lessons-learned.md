@@ -225,7 +225,10 @@ if it is missing and assume it holds nothing from an earlier run.
 `tools/mutation.py` starts without `tests/tmp`. A pull request that
 changes the tool runs every mutant and may rebuild the backlog from that
 run (the ratchet does not apply to it, docs/mutation.md); this one does,
-so the backlog reflects real survivors.
+so the backlog reflects real survivors. The same pull request makes the
+id of a mutant independent of identical lines elsewhere in the file
+(before, one more `Memory.Scrub_Stack;` renumbered every later one, and
+their reviews were lost).
 
 **How we know it works.** The same local run with the fix reports the
 seven mutants as survivors again, as the CI run did.
