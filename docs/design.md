@@ -25,6 +25,10 @@ what the application or the platform supplies.
                         storage callbacks of Nonce_Counters.Persistent
 ```
 
+Every package, with its public types, operations and dependencies, is in
+the package diagram ([architecture.md](architecture.md)), generated from
+the sources and checked in CI.
+
 Two profiles (docs/high-integrity.md): `full` for ordinary applications
 (adds file encryption), `high_integrity` for certified projects and light
 runtimes (no file I/O, every protective option on). Four architecture

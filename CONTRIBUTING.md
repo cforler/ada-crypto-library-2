@@ -80,6 +80,10 @@ the result under the project's licence.
   link documents and headings as evidence; a change that moves or renames
   them, or changes a practice they describe, updates the answers and runs
   `tools/openssf_answers.py render` (CI checks it, docs/openssf.md).
+- A change that adds or removes a unit, or changes its public types,
+  public subprograms or `with` clauses, runs `make diagram` and commits
+  `docs/architecture/` (CI checks it, docs/architecture.md); a new unit
+  is placed in a group in `tools/package_diagram.py`.
 - A change that alters a practice the OSCAL component definition
   describes (docs/oscal.md) updates it in the same pull request.
 - A change that users notice (new or changed interface, fixed bug,
