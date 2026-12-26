@@ -4,6 +4,7 @@
 --
 --  A child of Adacrypt, so that it may use the private package AES_Core.
 
+with Ada.Assertions;
 with Adacrypt.AES;
 with Adacrypt.AES_Core;
 with Test_Support;      use Test_Support;
@@ -102,8 +103,30 @@ procedure Adacrypt.Test_AES is
       Check ("AES: Wipe erases the round keys", Before /= After);
    end Test_Wipe;
 
+   --  Encrypt_Blocks refuses a length that is not a multiple of 16, also
+   --  without assertions: it used to leave the bytes after the last whole
+   --  block unencrypted (external source audit: defensive checks behind
+   --  preconditions).
+   procedure Test_Partial_Block;
+
+   procedure Test_Partial_Block is
+      Schedule : AES.Key_Schedule;
+      Data     : Byte_Array (0 .. 16) := [others => 16#AB#];
+      Raised   : Boolean := False;
+   begin
+      AES.Initialize (Schedule, AES.Key_128'([others => 1]));
+      begin
+         AES.Encrypt_Blocks (Schedule, Data);
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("AES: Encrypt_Blocks of 17 bytes is refused", Raised);
+      AES.Wipe (Schedule);
+   end Test_Partial_Block;
+
 begin
    Test_S_Box;
    Test_FIPS_197;
    Test_Wipe;
+   Test_Partial_Block;
 end Adacrypt.Test_AES;

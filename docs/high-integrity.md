@@ -86,12 +86,12 @@ release build (bytes; GCC 16):
 | `Self_Test.Run` | 11 008 | 3 816 |
 | `Random.CTR_DRBG.Get_Random` | 9 952 | 2 760 |
 | `AES_GCM_SIV.Decrypt` | 9 520 | 2 328 |
-| `AES_GCM_SIV.Encrypt` | 9 336 | 2 144 |
-| `AES_GCM.Encrypt` | 8 784 | 1 920 |
-| `AES_CMAC.KDF.Derive` | 8 664 | 1 056 |
+| `AES_GCM_SIV.Encrypt` | 9 368 | 2 176 |
+| `AES_GCM.Encrypt` | 8 800 | 1 936 |
+| `AES_CMAC.KDF.Derive` | 8 656 | 1 048 |
 | `AES.KW.Unwrap_Padded` | 8 608 | 952 |
 | `AES_GCM.Initialize` | 8 584 | 1 392 |
-| `AES_GCM.Decrypt` | 8 552 | 1 536 |
+| `AES_GCM.Decrypt` | 8 560 | 1 544 |
 | `AES_CMAC.Generate` | 8 568 | 800 |
 
 The 8 KiB of `Scrub_Stack` dominate. They are counted where the
@@ -114,15 +114,17 @@ The core never handles exceptions. It raises them in exactly these places
 <!-- exceptions -->
 | Where | Exception | Reachable? |
 |---|---|---|
-| `AES_GCM.Encrypt` and `AES_GCM.Generic_Context.Encrypt` without `Can_Encrypt` | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_GCM.Encrypt` and `AES_GCM.Generic_Context.Encrypt` without `Can_Encrypt`, or with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_GCM.Encrypt` and `AES_GCM.Generic_Context.Encrypt` on a context copied by fork | `Program_Error` | yes: a context set up before `fork` and used in the child (only with `ADACRYPT_RANDOM=linux`); set up a new one in the child |
 | `Random_Nonces.Next` (private) on a source copied by fork | `Program_Error` | no: `AES_GCM` refuses such a context before it asks for a nonce |
-| `AES_GCM.Decrypt` and `AES_GCM.Explicit_Nonce` on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
-| `AES_GCM_SIV` and `AES_CMAC.SIV` (encryption and decryption) on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_GCM.Decrypt` and `AES_GCM.Explicit_Nonce` on an uninitialized context, or with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_GCM_SIV` and `AES_CMAC.SIV` (encryption and decryption) on an uninitialized context, or with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_CMAC`: `Generate` and `Start` on an uninitialized context, `Update` and the `Finish` operations without a started message | `Program_Error` | no, for callers that satisfy the precondition |
-| `AES_CMAC.KDF` (every derivation) on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_CMAC.KDF` (every derivation) on an uninitialized context, or with an output length outside the precondition | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES.Encrypt_Blocks` on data that is not a whole number of blocks | `Program_Error` | no, for callers that satisfy the precondition |
+| `Nonce_Counters.Next` and `Nonce_Counters.Persistent.Next` without `Can_Next` (not set up, or used up), or into a nonce of a wrong length | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.KW` on an uninitialized context, or with lengths outside the preconditions (key data, output buffers) | `Program_Error` | no, for callers that satisfy the precondition (a wrapped key of a wrong length fails with `Success` False) |
-| `Random.CTR_DRBG.Initialize` and `Reseed` with input lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
+| `Random.CTR_DRBG.Initialize`, `Reseed` and `Generate` with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
 | `Fault.Check` and `Fault.Check_Equal` (private), called by every operation that checks for faults | `Program_Error` | yes, with `ADACRYPT_FAULT=detect` (the default of `high_integrity`): a fault was detected; outputs are cleared first ([`ADACRYPT_FAULT`](build-options.md#adacrypt_fault)) |
 | `Get_Random (X)` of every random source (`Random.Entropy`, `Random.CTR_DRBG`, `Random.Fast_Key_Erasure.Generic_RNG`), and `Initialize` without `Success` of `Random.Seeding` | `Random_Error` | yes: no entropy, source failed its health tests, or generator not seeded |
 | `Nonce_Counters.Persistent.Next` | `Nonce_Storage_Error` | yes: the application's `Write_State` failed |

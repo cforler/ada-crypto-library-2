@@ -35,6 +35,13 @@ Checks:
               workflow or a comment exists
   links       every relative Markdown link points to a file, and its
               anchor to a heading, that exist
+  preconditions
+              tools/preconditions.txt names every public subprogram with a
+              precondition, with the fingerprint of its precondition, and
+              how a release build refuses a call that breaks it; "checked"
+              entries need a raise of Program_Error with the subprogram's
+              name in the unit's body, and every entry but "harmless" a
+              test whose name contains the quoted evidence
 """
 import glob
 import os
@@ -372,6 +379,100 @@ def check_links():
                 error("%s: link to %s, no such heading" % (f, target))
 
 
+# -------------------------------------------------------- preconditions
+
+PRECONDITIONS = "tools/preconditions.txt"
+KINDS = ("checked", "result", "callee", "language", "harmless")
+ASPECTS = ("Post", "Global", "Depends", "Exceptional_Cases", "Always_Terminates",
+           "Contract_Cases", "Annotate", "Inline", "Side_Effects", "Refined_Post")
+
+
+def declarations(text):
+    """(name, declaration) of every subprogram declared in a spec: up to the
+    semicolon outside parentheses that ends it."""
+    for m in re.finditer(r"^\s*(?:overriding\s+)?(?:procedure|function)\s+(\w+)\b", text, re.M):
+        i, depth = m.end(), 0
+        while i < len(text):
+            c = text[i]
+            if c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+            elif c == ";" and depth == 0:
+                break
+            i += 1
+        yield m.group(1), text[m.start():i]
+
+
+def public_preconditions():
+    """Unit.Subprogram (without "Adacrypt.") -> sorted list of the normalized
+    preconditions of its overloads."""
+    units = spec_units()
+    out = {}
+    for spec in glob.glob("src/**/*.ads", recursive=True):
+        text = strip_comments(read(spec))
+        m = re.search(r"^\s*(?:private\s+)?(?:generic\b.*?)?package\s+(Adacrypt[\w.]*)\s+(?:with|is)",
+                      text, re.M | re.S)
+        if not m or units.get(m.group(1), True):
+            continue
+        visible = re.split(r"^\s{0,3}private\s*$", text, maxsplit=1, flags=re.M)[0]
+        for name, decl in declarations(visible):
+            pre = re.search(r"\bPre\s*=>\s*(.*?)(?:,\s*(?:%s)\b|$)" % "|".join(ASPECTS), decl, re.S)
+            if pre:
+                key = m.group(1)[len("Adacrypt."):] + "." + name
+                out.setdefault(key, set()).add(" ".join(pre.group(1).split()))
+    return {k: sorted(v) for k, v in out.items()}
+
+
+def fingerprint(pres):
+    import hashlib
+    return hashlib.sha256("\n".join(pres).encode()).hexdigest()[:8]
+
+
+def check_preconditions():
+    pres = public_preconditions()
+    entries = {}
+    for i, line in enumerate(read(PRECONDITIONS).splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        m = re.match(r"^([\w.]+)\s+([0-9a-f]{8})\s+(\w+):\s*(\S.*)$", line)
+        if not m or m.group(3) not in KINDS:
+            error("%s:%d: not \"Unit.Subprogram fingerprint kind: evidence\" with a kind of %s"
+                  % (PRECONDITIONS, i, ", ".join(KINDS)))
+            continue
+        entries[m.group(1)] = m.groups()[1:]
+    tests = " ".join(re.findall(r'"([^"]*)"', " ".join(read(t) for t in glob.glob("tests/src/*.adb"))))
+    raises = {}
+    for b in glob.glob("src/**/*.adb", recursive=True):
+        text = read(b)
+        unit = unit_of(text)
+        raises.setdefault(unit, set()).update(
+            re.findall(r'raise\s+Program_Error\s+with\s*"([\w.]+):', text))
+    for key, pre in sorted(pres.items()):
+        if key not in entries:
+            error("%s: %s has a precondition but no line; add: %s %s KIND: EVIDENCE   (%s)"
+                  % (PRECONDITIONS, key, key, fingerprint(pre), " / ".join(pre)))
+            continue
+        fp, kind, evidence = entries[key]
+        if fp != fingerprint(pre):
+            error("%s: the precondition of %s changed (now %s): review the body, then update the "
+                  "line   (%s)" % (PRECONDITIONS, key, fingerprint(pre), " / ".join(pre)))
+        unit, _, name = key.rpartition(".")
+        if kind == "checked" and not any(key.endswith(msg) and msg.endswith("." + name)
+                                         for msg in raises.get(unit, ())):
+            error("%s: %s is \"checked\", but its body raises no Program_Error with its name"
+                  % (PRECONDITIONS, key))
+        if kind != "harmless":
+            frag = re.match(r'^"([^"]+)"', evidence)
+            if not frag:
+                error("%s: %s: the evidence of \"%s\" starts with a test name in quotes"
+                      % (PRECONDITIONS, key, kind))
+            elif frag.group(1) not in tests:
+                error("%s: %s: no test name contains \"%s\"" % (PRECONDITIONS, key, frag.group(1)))
+    for key in sorted(entries.keys() - pres.keys()):
+        error("%s: %s has no precondition (or is not public): remove the line" % (PRECONDITIONS, key))
+
+
 # ---------------------------------------------------------------- stack
 
 def stack_bounds(path):
@@ -408,7 +509,7 @@ def check_stack(scrub_file, noscrub_file):
 # ---------------------------------------------------------------- main
 
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
-          check_variables, check_paths, check_links]
+          check_variables, check_paths, check_links, check_preconditions]
 
 
 def main(argv):

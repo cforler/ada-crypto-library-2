@@ -60,4 +60,16 @@ expect_refusal "a path that does not exist" \
 expect_refusal "a link to a missing heading" \
   "echo '[x](build-options.md#no-such-heading)' >> docs/design.md" \
   "no such heading"
+expect_refusal "a precondition without a line" \
+  "sed -i '/^Constant_Time.Equal_Mask /d' tools/preconditions.txt" \
+  "Constant_Time.Equal_Mask has a precondition but no line"
+expect_refusal "a changed precondition" \
+  "sed -i 's/Pre               => Data.Length mod 16 = 0,/Pre               => Data\x27Length mod 32 = 0,/' src/adacrypt-aes.ads" \
+  "the precondition of AES.Encrypt_Blocks changed"
+expect_refusal "a checked precondition without a raise" \
+  "sed -i 's/\"Nonce_Counters.Next: counter cannot/\"Counter.Next: counter cannot/' src/adacrypt-nonce_counters.adb" \
+  "Nonce_Counters.Next is \"checked\", but its body raises no Program_Error"
+expect_refusal "evidence without a test" \
+  "sed -i 's/\"AES: Encrypt_Blocks of 17 bytes is refused\"/\"AES: no such test\"/' tools/preconditions.txt" \
+  "no test name contains"
 echo "test_check_docs: every difference refused"

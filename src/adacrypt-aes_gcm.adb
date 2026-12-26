@@ -177,6 +177,10 @@ is
       --  nonce reuse when assertions are disabled.
       if not Can_Encrypt (Ctx) then
          raise Program_Error with "AES_GCM.Encrypt: context cannot encrypt";
+      elsif Message'Length > Max_Message_Length
+        or else Ciphertext'Length /= Message'Length + Overhead
+      then
+         raise Program_Error with "AES_GCM.Encrypt: lengths do not match";
       end if;
 
       Refuse_If_Copied (Ctx);
@@ -238,6 +242,10 @@ is
    begin
       if not Ctx.Initialized then
          raise Program_Error with "AES_GCM.Decrypt: context not initialized";
+      elsif Ciphertext'Length < Overhead
+        or else Message'Length /= Ciphertext'Length - Overhead
+      then
+         raise Program_Error with "AES_GCM.Decrypt: lengths do not match";
       end if;
 
       Engine.Open_Packed (Ctx.Schedule, Associated_Data, Ciphertext, Message, Success);

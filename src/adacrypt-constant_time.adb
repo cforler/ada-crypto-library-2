@@ -12,6 +12,13 @@ is
       --  visited, whatever the contents, so the loop has no early exit.
       Diff : Byte := 0;
    begin
+      --  The precondition again, for builds without assertions: a Right
+      --  longer than Left would be compared only as far as Left goes. The
+      --  lengths are public; the branch reveals nothing secret.
+      if Left'Length /= Right'Length then
+         return False;
+      end if;
+
       for I in Left'Range loop
          Diff := Diff or (Left (I) xor Right ((I - Left'First) + Right'First));
 
@@ -32,6 +39,13 @@ is
       use type Interfaces.Unsigned_16;
       Diff : Byte := 0;
    begin
+      --  The precondition again, for builds without assertions: a Right
+      --  longer than Left would be compared only as far as Left goes. The
+      --  lengths are public; the branch reveals nothing secret.
+      if Left'Length /= Right'Length then
+         return 0;
+      end if;
+
       for I in Left'Range loop
          Diff := Diff or (Left (I) xor Right ((I - Left'First) + Right'First));
 

@@ -20,6 +20,7 @@ what is covered, and what is not and why.
 | worst-case stack per operation | docs/high-integrity.md (table), docs/build-options.md | the call graph (`tools/stack_bound.py`) | checked in `make stack-check`: `tools/check_docs.py stack` |
 | paths named in documents, workflows and comments | everywhere | the repository | must exist (build results excepted, by `.gitignore`): `tools/check_docs.py` |
 | relative links and their anchors | every `.md` file | the repository | must exist: `tools/check_docs.py` |
+| how a broken precondition is refused without assertions | docs/build-options.md (promise), `tools/preconditions.txt` (per subprogram) | the specs, the bodies, the tests | every public subprogram with a precondition has a line with the fingerprint of its precondition; "checked" needs a raise in the body; every kind but "harmless" a test that breaks the precondition (it runs in the release build too): `tools/check_docs.py` |
 | units and dependencies | docs/architecture/packages.pdf | `src/` | generated and checked: `tools/package_diagram.py` (`make diagram`) |
 | answers of the OpenSSF badge | docs/openssf.md | `.bestpractices.json` | generated and checked: `tools/openssf_answers.py` |
 | version of the OSCAL component definition, its links | docs/oscal/acl2-component-definition.json | alire.toml, the repository | checked: `tools/check_oscal.py` |
@@ -41,13 +42,14 @@ After a change: run `tools/check_docs.py render` if test vectors changed,
   machine and a compiler, and are labelled with both. They are measured
   again when the code they describe changes noticeably (`make bench`,
   `tools/measure_options.sh`).
-- **Statements in prose** ("every precondition is repeated in the body",
-  "the core never handles exceptions"): a script cannot read them. Where
+- **Statements in prose** ("the core never handles exceptions"): a
+  script cannot read them. Where
   such a statement is a property of the code, it gets a check of its own
   in the code's tests or in CI, and the prose names that check; a
   statement nothing checks is a candidate for removal. The exceptions
   table above is an example: the prose says "exactly these places", and
-  the check makes it true.
+  the check makes it true; so is the promise of defensive checks behind
+  every precondition, which `tools/preconditions.txt` makes checkable.
 - **Counts that change with every test** (number of tests, of proved
   checks): the documents do not quote them, except in the history
   (CHANGELOG, lessons learned, pull requests), where they describe a

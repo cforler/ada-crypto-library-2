@@ -80,6 +80,13 @@ procedure Test_Fault is
       Points := Fault_Simulation.Points;
       Ref.all := Out_Data.all;
       if Points = 0 then
+         --  Without fault simulation there are no injection points at all
+         --  (the first campaign tells). With it, every operation has some:
+         --  none means its fault checks did not run (mutation testing: a
+         --  negated "if Fault.Enabled" took the path without them).
+         if Any_Points then
+            Check ("Fault: " & Name & ": has injection points", False);
+         end if;
          return;
       end if;
       Any_Points := True;

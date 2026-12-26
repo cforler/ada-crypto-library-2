@@ -44,6 +44,8 @@ is
    begin
       if not Ctx.Initialized then
          raise Program_Error with "Explicit_Nonce.Encrypt: context not initialized";
+      elsif Ciphertext'Length /= Message'Length then
+         raise Program_Error with "Explicit_Nonce.Encrypt: lengths do not match";
       end if;
 
       Engine.Seal (Ctx.Schedule, Chosen_Nonce, Associated_Data, Message, Ciphertext, Auth_Tag);
@@ -66,6 +68,8 @@ is
    begin
       if not Ctx.Initialized then
          raise Program_Error with "Explicit_Nonce.Decrypt: context not initialized";
+      elsif Message'Length /= Ciphertext'Length then
+         raise Program_Error with "Explicit_Nonce.Decrypt: lengths do not match";
       end if;
 
       Engine.Open

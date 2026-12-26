@@ -285,6 +285,14 @@ is
       Now    : Fork.Generation;
    begin
       Output := [others => 0];
+
+      --  The precondition again, for builds without assertions: SP 800-90A
+      --  limits a request to 2**19 bits and additional input to its maximum
+      --  length; Get_Random splits longer requests, Generate refuses them.
+      if Output'Length > Max_Request_Length or else Additional'Length > Max_Input_Length then
+         raise Program_Error with "CTR_DRBG.Generate: request or additional input too long";
+      end if;
+
       Fork.Current (Now);
 
       if not Generator.Initialized then

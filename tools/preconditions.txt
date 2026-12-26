@@ -1,0 +1,65 @@
+# How the body of every public subprogram with a precondition behaves when
+# the precondition is broken in a build without assertions (release).
+# docs/build-options.md promises that such a call is refused, not run on
+# with wrong data; tools/check_docs.py checks that this file names every
+# public subprogram with a precondition, and that the precondition is
+# still the one reviewed here (its fingerprint).
+#
+# Format: Unit.Subprogram fingerprint kind: evidence
+#   checked  the body repeats the precondition and raises Program_Error
+#            (its message starts with the subprogram's name); evidence: a
+#            fragment of the name of a test that breaks the precondition
+#            and runs in the release build too (make test)
+#   result   the body repeats it and returns a refusal (False, a mask of
+#            0); evidence: test name fragment, as above
+#   callee   a subprogram it calls refuses: which one
+#   language Ada's run-time checks, which stay on in release builds,
+#            refuse it (Constraint_Error): which check
+#   harmless breaking it gives no wrong or insecure result: why
+#
+# A changed precondition shows a new fingerprint (tools/check_docs.py
+# prints it): review the body again, then update the line.
+
+AES.Encrypt_Blocks f16a5beb checked: "AES: Encrypt_Blocks of 17 bytes is refused"
+AES.KW.Padded_Wrapped_Length 82782cdf harmless: a function of the length alone: for a length above Max_Length it returns a length that Wrap_Padded then refuses (checked); near Natural'Last the arithmetic raises Constraint_Error
+AES.KW.Unwrap 622228fd checked: "Unwrap into a buffer of a wrong length"; also "Unwrap of 4 bytes" and "Unwrap without a key"
+AES.KW.Unwrap_Padded 622228fd checked: "Unwrap_Padded of 4 bytes"; also "Unwrap_Padded without a key"
+AES.KW.Wrap b9f7e094 checked: "Wrap of 17 bytes"; also "Wrap into a buffer of a wrong length", "Wrap without a key"
+AES.KW.Wrap_Padded f9d523b1 checked: "Wrap_Padded of no bytes"; also "Wrap_Padded into a buffer of a wrong length"
+AES_CMAC.Files.File_Generate 0d36c21f checked: "File_Generate with a wiped context is refused"
+AES_CMAC.Files.File_Verify 0d36c21f checked: "File_Verify with a wiped context is refused"
+AES_CMAC.Finish 420b0754 checked: "Finish before Start"; also "Finish without a key"
+AES_CMAC.Finish_Verify 420b0754 checked: "Finish_Verify before Start"; also "Finish_Verify without a key"
+AES_CMAC.Finish_Verify_Truncated 3098535e checked: "Finish_Verify_Truncated before Start"; a tag of a wrong length gives False ("Finish_Verify_Truncated with an empty tag")
+AES_CMAC.Generate 0d36c21f checked: "Generate without a key"
+AES_CMAC.KDF.Derive 6c12730e checked: "KDF: Derive of no output is refused"; also "KDF: Derive without a key"
+AES_CMAC.KDF.Derive_With_K0 6c12730e checked: "KDF: Derive_With_K0 of no output is refused"; also "KDF: Derive_With_K0 without a key"
+AES_CMAC.SIV.Decrypt 860355ed checked: "AES-SIV Decrypt of a valid message into a long buffer"; also "AES-SIV: Decrypt without a key"
+AES_CMAC.SIV.Decrypt_Deterministic 860355ed checked: "AES-SIV Decrypt_Deterministic of a valid message"; also "AES-SIV: Decrypt_Deterministic without a key"
+AES_CMAC.SIV.Encrypt d03a84ff checked: "AES-SIV Encrypt into a long buffer"; also "AES-SIV: Encrypt without a key"
+AES_CMAC.SIV.Encrypt_Deterministic d03a84ff checked: "AES-SIV Encrypt_Deterministic into a long buffer"
+AES_CMAC.Start 0d36c21f checked: "Start without a key"
+AES_CMAC.Update 420b0754 checked: "Update before Start"; also "Update without a key"
+AES_CMAC.Verify 0d36c21f result: "Verify without a key"; Verify_Mask gives 0 for an uninitialized context, so Verify returns False
+AES_CMAC.Verify_Truncated 0efd33a7 result: "Verify_Truncated with a tag of a wrong length"; also "Verify_Truncated without a key" (False, as Verify)
+AES_GCM.Decrypt e76d6392 checked: "AES-GCM Decrypt of a valid message into a long buffer"; also "AES-GCM Decrypt of less than the overhead", "Decrypt before Initialize"
+AES_GCM.Encrypt 031f2b34 checked: "AES-GCM Encrypt into a long buffer"; also "AES-GCM Encrypt into a short buffer", "Encrypt after Wipe"
+AES_GCM.Explicit_Nonce.Decrypt 860355ed checked: "Explicit_Nonce Decrypt of a valid message into a long buffer"; also "Explicit_Nonce.Decrypt before Initialize"
+AES_GCM.Explicit_Nonce.Encrypt d03a84ff checked: "Explicit_Nonce Encrypt into a long buffer"; also "Explicit_Nonce.Encrypt before Initialize"
+AES_GCM.Files.File_Decrypt 0d36c21f checked: "File_Decrypt with a wiped context is refused"
+AES_GCM.Files.File_Encrypt 18dc980f checked: "File_Encrypt with a wiped context is refused"
+AES_GCM.Generic_Context.Encrypt 96eab488 checked: "Encrypt refused when the source is exhausted"; the lengths are checked as in AES_GCM.Encrypt
+AES_GCM.Initialize 1d54d8d3 language: "AES-GCM Initialize with more counter bytes than the nonce"; Nonce_Counters.Initialize computes the first counting byte as a Positive: range check
+AES_GCM_SIV.Decrypt 860355ed checked: "AES-GCM-SIV Decrypt of a valid message into a long buffer"; also "GCM-SIV: Decrypt without a key"
+AES_GCM_SIV.Encrypt d03a84ff checked: "AES-GCM-SIV Encrypt into a long buffer"; also "GCM-SIV: Encrypt without a key"
+Constant_Time.Apply_Mask 13d04811 harmless: the mask comes from Equal_Mask (0 or 16#FF#) everywhere in the library; another value clears only some bits of Data, which is what such a caller asked for, and reveals nothing
+Constant_Time.Equal 23d75b4a result: "Equal: arrays of different lengths are not equal"
+Constant_Time.Equal_Mask 23d75b4a result: "Equal_Mask: arrays of different lengths are not equal"
+Nonce_Counters.Initialize 48b3db5a language: "Nonce_Counters Initialize with more counter bytes than the nonce"; also "Nonce_Counters Initialize from a value of a wrong length" (length check of the assignment)
+Nonce_Counters.Next 1b6fc09f checked: "Counter: Next without Initialize is refused"; also "Counter: Next after the last nonce is refused", "Counter: Next into a nonce of the wrong length"
+Nonce_Counters.Persistent.Next 1b6fc09f checked: "Persistent: Next before Start is refused, nothing stored"; also "Persistent: Next into a nonce of the wrong length is refused"
+Nonce_Counters.Persistent.Start 48b3db5a callee: "Nonce_Counters Initialize with more counter bytes than the nonce"; Start passes Initial and Counter_Bytes to Nonce_Counters.Initialize (language, above)
+Random.CTR_DRBG.Generate a698e85a checked: "Generate of more than 2**19 bits is refused"; also "Generate with too long additional input is refused"
+Random.CTR_DRBG.Initialize 70fc6972 checked: "Initialize without entropy is rejected"; and the other "CTR_DRBG: Initialize ..." tests
+Random.CTR_DRBG.Reseed 726a0cc8 checked: "Reseed without entropy is rejected"; also "Reseed with too long additional input is rejected"
+Random.Seeding.Initialize 2bcb4abd callee: "Seeding with too long a personalization is refused"; CTR_DRBG.Initialize checks the personalization (checked)

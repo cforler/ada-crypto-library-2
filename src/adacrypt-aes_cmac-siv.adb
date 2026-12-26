@@ -319,6 +319,8 @@ is
       --  Defensive check for builds without preconditions.
       if not Is_Initialized (Ctx) then
          raise Program_Error with "AES_CMAC.SIV.Encrypt: context not initialized";
+      elsif Ciphertext'Length /= Message'Length then
+         raise Program_Error with "AES_CMAC.SIV.Encrypt: lengths do not match";
       end if;
       S2V_Start (Ctx, D);
       S2V_Add (Ctx, D, Associated_Data);
@@ -344,6 +346,8 @@ is
    begin
       if not Is_Initialized (Ctx) then
          raise Program_Error with "AES_CMAC.SIV.Encrypt_Deterministic: context not initialized";
+      elsif Ciphertext'Length /= Message'Length then
+         raise Program_Error with "AES_CMAC.SIV.Encrypt_Deterministic: lengths do not match";
       end if;
       S2V_Start (Ctx, D);
       S2V_Add (Ctx, D, Associated_Data);
@@ -374,6 +378,8 @@ is
    begin
       if not Is_Initialized (Ctx) then
          raise Program_Error with "AES_CMAC.SIV.Decrypt: context not initialized";
+      elsif Message'Length /= Ciphertext'Length then
+         raise Program_Error with "AES_CMAC.SIV.Decrypt: lengths do not match";
       end if;
       S2V_Start (Ctx, D);
       S2V_Add (Ctx, D, Associated_Data);
@@ -400,6 +406,8 @@ is
    begin
       if not Is_Initialized (Ctx) then
          raise Program_Error with "AES_CMAC.SIV.Decrypt_Deterministic: context not initialized";
+      elsif Message'Length /= Ciphertext'Length then
+         raise Program_Error with "AES_CMAC.SIV.Decrypt_Deterministic: lengths do not match";
       end if;
       S2V_Start (Ctx, D);
       S2V_Add (Ctx, D, Associated_Data);

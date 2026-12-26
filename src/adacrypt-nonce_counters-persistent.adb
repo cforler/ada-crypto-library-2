@@ -259,6 +259,14 @@ is
    procedure Next (N : in out Persistent_Counter; Nonce : out Byte_Array) is
       Ok : Boolean;
    begin
+      --  The precondition again, for builds without assertions (see
+      --  Nonce_Counters.Next); here also before Start.
+      if not Can_Next (N) or else Nonce'Length /= N.Length then
+         Nonce := [others => 0];
+         raise Program_Error
+           with "Nonce_Counters.Persistent.Next: counter cannot deliver a nonce";
+      end if;
+
       if N.Left = 0 then
          Reserve (N, Ok);
          if not Ok then

@@ -117,6 +117,14 @@ is
       Old  : Byte_Array (1 .. Max_Length) := [others => 0];  --  1 .. N.Length used
       Done : Boolean := False;
    begin
+      --  The precondition again, for builds without assertions: an
+      --  uninitialized counter would hand out the zero nonce, an exhausted
+      --  one would wrap around to a nonce it has given before.
+      if not Can_Next (N) or else Nonce'Length /= N.Length then
+         Nonce := [others => 0];
+         raise Program_Error with "Nonce_Counters.Next: counter cannot deliver a nonce";
+      end if;
+
       Old (1 .. N.Length) := N.Value;
       Nonce := N.Value;
 

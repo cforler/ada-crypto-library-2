@@ -26,7 +26,11 @@ the profile keeps the others.
 Not an option, always on: constant-time code, zeroization (`Wipe`),
 the entropy health tests, fork detection (Linux), tag comparisons
 hardened against single faults, and the defensive checks behind every
-precondition. `Self_Test.Run` is always available;
+precondition: a call that breaks a precondition is refused also when
+preconditions are not checked (`release`), by a check in the body, a
+refusing result or Ada's run-time checks; `tools/preconditions.txt` says
+which for every public subprogram, and CI checks the list against the
+specs and the tests. `Self_Test.Run` is always available;
 the application calls it at start.
 
 ## Setting an option
@@ -143,7 +147,7 @@ Details and limits: [High integrity](high-integrity.md#fault-injection).
 warnings. `dev` is for work on the library: warnings are errors,
 contracts and assertions are checked at runtime, `-O1`. Programs that
 use the library build with `release`; the defensive checks behind the
-preconditions are in both.
+preconditions are in both (`tools/preconditions.txt`).
 
 ### `ADACRYPT_ARCH` and `ADACRYPT_RANDOM`
 

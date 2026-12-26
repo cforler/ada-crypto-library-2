@@ -249,5 +249,26 @@ begin
          when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
       end;
       Check ("KDF: Derive_With_K0 without a key", Raised);
+
+      --  The output length is checked in the body too (external source
+      --  audit, F8): its bit count is encoded in 32 bits. A zero length is
+      --  outside the range as well, and cheap to test; the upper bound
+      --  (2**29 - 1 bytes) would need a buffer of 512 MiB.
+      AES_CMAC.Initialize (Ctx, AES.Key_128'([others => 7]));
+      Raised := False;
+      begin
+         KDF.Derive (Ctx, No_Bytes, No_Bytes, Out_D (1 .. 0));
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("KDF: Derive of no output is refused", Raised);
+      Raised := False;
+      begin
+         KDF.Derive_With_K0 (Ctx, No_Bytes, No_Bytes, Out_D (1 .. 0));
+      exception
+         when Program_Error | Ada.Assertions.Assertion_Error => Raised := True;
+      end;
+      Check ("KDF: Derive_With_K0 of no output is refused", Raised);
+      AES_CMAC.Wipe (Ctx);
    end;
 end Test_KDF_CMAC;
