@@ -27,8 +27,8 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG (done) |
-| later       | AES-KW, PBKDF2, scrypt, Argon2id                                                 |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG (done); AES-KW and AES-KWP (done, unreleased) |
+| later       | PBKDF2, scrypt, Argon2id                                                         |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
 ## Status
@@ -44,6 +44,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_GCM.Explicit_Nonce`          | AES-GCM with a nonce set by the protocol   | no runtime errors proved                          |
 | `Adacrypt.AES_GCM_SIV`                     | AES-GCM-SIV (RFC 8452), nonce-misuse resistant | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES_SIV`                         | AES-SIV (RFC 5297), nonce-misuse resistant, deterministic key wrapping; renames `AES_CMAC.SIV` | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES.KW`                          | AES-KW and AES-KWP key wrap (SP 800-38F, RFC 3394, RFC 5649) | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Nonce_Counters`                  | Counter nonces of any length               | no runtime errors proved                          |
 | `Adacrypt.Nonce_Counters.Persistent`       | Counter nonces kept in non-volatile memory | no runtime errors proved                          |
 | `Adacrypt.AES_GCM.Generic_Context`         | AES-GCM with a nonce source of your own    | no runtime errors proved                          |
@@ -56,13 +57,16 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_768` | Fast-key-erasure RNG, 48 blocks per refill | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES_Core` (private)              | Internal: bitsliced AES rounds             | no runtime errors proved                          |
+| `Adacrypt.AES_CTR` (private)               | Internal: counter mode for the modes       | no runtime errors proved                          |
+| `Adacrypt.AES.Inverse` (private)           | Internal: AES decryption, for AES-KW only  | no runtime errors proved (bitsliced body)         |
 | `Adacrypt.GF128` (private)                 | Internal: GHASH multiplication             | no runtime errors proved                          |
 | `Adacrypt.Nonces` (private)                | Internal: random nonces of the contexts    | no runtime errors proved                          |
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
-FIPS 197 for all 256 inputs, 197 AES-GCM, 202 AES-GCM-SIV and 442
-AES-SIV vectors from Project Wycheproof (with those of RFC 8452 and
-RFC 5297), AES-GCM-SIV and AES-SIV against an independent implementation,
+FIPS 197 for all 256 inputs (and the inverse S-box), 197 AES-GCM, 202
+AES-GCM-SIV, 442 AES-SIV, 165 AES-KW and 254 AES-KWP vectors from Project
+Wycheproof (with those of RFC 8452, RFC 5297, RFC 3394 and RFC 5649), 288
+AES-KW and AES-KWP vectors from NIST ACVP, AES-GCM-SIV and AES-SIV against an independent implementation,
 encrypted files against a reference built from the format description,
 90 CTR_DRBG vectors from NIST ACVP, and reference vectors for the
 fast-key-erasure generator. Functional correctness is not yet proved.
@@ -222,6 +226,36 @@ the bitsliced AES does least well: long messages run at about half the
 speed of AES-GCM-SIV in the variant `portable` (9 against 20 MB/s on one
 x86-64 core), and at nearly the same speed with `aesni` (about 145 MB/s);
 short messages at about the same speed.
+
+### Wrapping keys: AES-KW and AES-KWP
+
+`AES.KW` wraps keys under a key-encryption key (KEK) as NIST SP 800-38F
+specifies: AES-KW (RFC 3394) for key data of a multiple of 8 bytes, at
+least 16, and AES-KWP (RFC 5649) for any length. These are the formats
+of PKCS #11 (`CKM_AES_KEY_WRAP`, `CKM_AES_KEY_WRAP_KWP`), KMIP, CMS, JOSE
+(`A128KW`), hardware security modules and the key import of cloud key
+services; BSI TR-02102-1 recommends them for keys longer than a block.
+
+```ada
+Ctx : AES.KW.Context;
+
+AES.KW.Initialize (Ctx, KEK);                      --  AES.Key_128, Key_192 or Key_256
+AES.KW.Wrap (Ctx, Key_Data, Wrapped);              --  Wrapped'Length = Key_Data'Length + 8
+AES.KW.Unwrap (Ctx, Wrapped, Key_Data, Ok);
+AES.KW.Wrap_Padded (Ctx, Key_Data, Wrapped);       --  Padded_Wrapped_Length (Key_Data'Length)
+AES.KW.Unwrap_Padded (Ctx, Wrapped, Key_Data, Length, Ok);
+AES.KW.Wipe (Ctx);
+```
+
+A wrapped key comes from outside, so a wrong length is no precondition:
+it is rejected like a forgery. On any failure the output is all zeros
+and `Length` 0; which check failed is not revealed. Like deterministic
+AES-SIV, key wrap is deterministic: right for keys, not for messages.
+To exchange keys within your own application only, AES-SIV
+(`Encrypt_Deterministic`) and AES-GCM-SIV serve as well; choose KW or
+KWP where the other side expects them. Unwrapping needs the inverse AES
+cipher, which the library keeps private (`AES.Inverse`) so that no mode
+decrypting single blocks can be built from it.
 
 ### Encrypting files
 

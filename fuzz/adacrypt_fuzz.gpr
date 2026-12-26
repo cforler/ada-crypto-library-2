@@ -16,7 +16,7 @@ project Adacrypt_Fuzz is
    for Exec_Dir use "bin";
    for Main use
      ("fuzz_aead.adb", "fuzz_cmac.adb", "fuzz_gcm_file.adb", "fuzz_persistent.adb",
-      "fuzz_canary.adb");
+      "fuzz_kw.adb", "fuzz_canary.adb");
    for Create_Missing_Dirs use "True";
 
    package Compiler is

@@ -8,11 +8,13 @@ with Ada.Environment_Variables;
 with Ada.Text_IO;
 
 with Adacrypt.Test_AES;
+with Adacrypt.AES.Test_Inverse;
 with Adacrypt.Test_AES_CTR;
 with Adacrypt.Test_Nonces;
 with Test_AES_CMAC;
 with Test_AES_GCM_SIV;
 with Test_AES_SIV;
+with Test_AES_KW;
 with Test_KDF_CMAC;
 with Test_AES_GCM;
 with Test_Base;
@@ -34,11 +36,13 @@ procedure Test_Main is
 begin
    Test_Base;
    Adacrypt.Test_AES;
+   Adacrypt.AES.Test_Inverse;
    Adacrypt.Test_AES_CTR;
    Test_AES_GCM;
    Test_AES_CMAC;
    Test_AES_GCM_SIV;
    Test_AES_SIV;
+   Test_AES_KW;
    Test_KDF_CMAC;
    Test_CTR_DRBG;
    Test_Fast_Key_Erasure;

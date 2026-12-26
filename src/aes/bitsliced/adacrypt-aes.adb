@@ -241,6 +241,32 @@ is
       end if;
    end Encrypt_Block;
 
+   --------------------------
+   -- Encrypt_Block_Masked --
+   --------------------------
+
+   procedure Encrypt_Block_Masked
+     (Schedule   : Key_Schedule;
+      Input      : Block;
+      Output     : out Block;
+      Fault_Mask : in out Byte)
+   is
+      Check : Block;
+   begin
+      Encrypt_Block_Once (Schedule, Input, Output);
+      if Fault.Enabled then
+         Fault.Inject (Output);
+         Encrypt_Block_Once (Schedule, Input, Check);
+         Fault_Mask := Fault_Mask and Constant_Time.Equal_Mask (Output, Check);
+         --  Cleared here, not by Memory.Wipe, whose own fault check would
+         --  stop before the caller has cleared its output.
+         pragma Warnings (GNATprove, Off, "unused assignment", Reason => "zeroization");
+         Check := [others => 0];
+         pragma Warnings (GNATprove, On, "unused assignment");
+         pragma Inspection_Point (Check);
+      end if;
+   end Encrypt_Block_Masked;
+
    --------------------
    -- Encrypt_Blocks --
    --------------------

@@ -32,6 +32,11 @@ is
 
    procedure Sub_Bytes (Q : in out Planes);
 
+   --  The inverse S-box on all bytes: InvS (y) = A' (S (A' (y))), where
+   --  A' is the inverse of the affine map of the S-box, so the circuit
+   --  of Sub_Bytes is reused (as in T. Pornin's BearSSL, aes_ct).
+   procedure Inv_Sub_Bytes (Q : in out Planes);
+
    --  The expanded key of FIPS 197, Section 5.2, as 32-bit words: byte J
    --  of a word is bits 8 * J .. 8 * J + 7. Words 0 .. 4 * (Nr + 1) - 1
    --  are used, Nr = 10, 12 or 14 rounds.
@@ -43,6 +48,10 @@ is
    --  The AES S-box applied to a single byte, computed with the same
    --  circuit as Sub_Bytes (used in tests).
    function S_Box (X : Byte) return Byte;
+
+   --  The inverse S-box applied to a single byte, with the circuit of
+   --  Inv_Sub_Bytes (used in tests).
+   function Inv_S_Box (X : Byte) return Byte;
 
    --  SubWord of the key schedule (FIPS 197, Section 5.2): the S-box
    --  applied to the four bytes of a word at once, in a single pass of

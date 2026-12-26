@@ -13,7 +13,7 @@ what the application or the platform supplies.
 
 ```
  application ──calls──▶ public packages (README, "Status")
-                         │  AES_GCM, AES_GCM_SIV, AES_SIV, AES_CMAC,
+                         │  AES_GCM, AES_GCM_SIV, AES_SIV, AES.KW, AES_CMAC,
                          │  AES_CMAC.KDF, Random.*, Nonce_Counters.*,
                          │  Self_Test, Memory
                          ▼
@@ -88,6 +88,7 @@ vectors, fuzzed and checked for constant time.
 | Entry point | Data from outside | Critical path | Protection |
 |---|---|---|---|
 | `Decrypt` of AES-GCM, AES-GCM-SIV, AES-SIV, `Explicit_Nonce` | ciphertext, tag, nonce, associated data | GHASH/POLYVAL/S2V, tag comparison, release of plaintext | tag checked in constant time before any output; zeros on failure (proved); lengths checked by contracts; fuzzed (`fuzz_aead`) |
+| `Unwrap`, `Unwrap_Padded` of AES-KW/KWP | wrapped key of any length | inverse cipher, integrity check value, length and padding of KWP | every check combined without a branch, zeros and `Length` 0 on failure (proved); impossible lengths rejected like forgeries; fuzzed (`fuzz_kw`) |
 | `AES_CMAC.Verify`, `Finish_Verify`, truncated variants | message, tag | CMAC, tag comparison | constant-time comparison; truncation only by named lengths; fuzzed (`fuzz_cmac`) |
 | `AES_GCM.Files.File_Decrypt`, `AES_CMAC.Files.File_Verify` | file contents, file names | header parsing, segment loop, temporary files | every header field authenticated; output only after full verification; private temporary files; fuzzed (`fuzz_gcm_file`) |
 | `Nonce_Counters.Persistent.Start` | the two stored slots (from flash, EEPROM, files) | state decoding, choice of the newest slot | checksums, sequence numbers, `Damaged_State` and `No_State` instead of a restart at the initial value; fuzzed with torn writes (`fuzz_persistent`) |

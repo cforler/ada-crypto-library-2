@@ -24,6 +24,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.AES.KW;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_SIV;
 with Adacrypt.Constant_Time;
@@ -145,6 +146,37 @@ procedure CT_Arm_Main is
       Mark (32);
       Sink := Boolean'Pos (Ok);
    end Check_Explicit;
+
+   --------------------
+   -- AES-KW and KWP --
+   --------------------
+
+   procedure Check_KW (V : Variant) is
+      K   : AES.Key_128;
+      D   : Byte_Array (0 .. 31);
+      W   : Byte_Array (0 .. 39);
+      O   : Byte_Array (0 .. 31);
+      Ctx : AES.KW.Context;
+      Len : Natural;
+      Ok  : Boolean;
+      Bad : Boolean;
+   begin
+      Fill (Byte_Array (K), V, 30);
+      Fill (D, V, 31);
+      Mark (91);
+      AES.KW.Initialize (Ctx, K);
+      AES.KW.Wrap (Ctx, D, W);
+      AES.KW.Unwrap (Ctx, W, O, Ok);
+      W (9) := W (9) xor 1;
+      AES.KW.Unwrap (Ctx, W, O, Bad);
+      AES.KW.Wrap_Padded (Ctx, D (0 .. 20), W (0 .. 31));
+      AES.KW.Unwrap_Padded (Ctx, W (0 .. 31), O (0 .. 23), Len, Ok);
+      AES.KW.Wrap_Padded (Ctx, D (0 .. 4), W (0 .. 15));
+      AES.KW.Unwrap_Padded (Ctx, W (0 .. 15), O (0 .. 7), Len, Bad);
+      AES.KW.Wipe (Ctx);
+      Mark (92);
+      Sink := Boolean'Pos (Ok) + Boolean'Pos (Bad) + Unsigned_32 (Len);
+   end Check_KW;
 
    -----------------
    -- AES-GCM-SIV --
@@ -317,6 +349,7 @@ begin
       Check_Explicit (V);
       Check_GCM_SIV (V);
       Check_AES_SIV (V);
+      Check_KW (V);
       Check_CMAC (V);
       Check_Random (V);
       Check_Compare (V);

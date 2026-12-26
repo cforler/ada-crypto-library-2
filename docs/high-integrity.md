@@ -89,6 +89,7 @@ release build (bytes; GCC 16):
 | `AES_GCM_SIV.Encrypt` | 9 336 | 2 144 |
 | `AES_GCM.Encrypt` | 8 784 | 1 920 |
 | `AES_CMAC.KDF.Derive` | 8 664 | 1 056 |
+| `AES.KW.Unwrap_Padded` | 8 608 | 952 |
 | `AES_GCM.Initialize` | 8 584 | 1 392 |
 | `AES_GCM.Decrypt` | 8 552 | 1 536 |
 | `AES_CMAC.Generate` | 8 568 | 800 |
@@ -112,6 +113,7 @@ The core never handles exceptions. It raises them in exactly these places:
 |----------------------------------------------------------|-----------------|-----------------------------------------------|
 | `Encrypt` of `AES_GCM` and `Generic_Context` without `Can_Encrypt` | `Program_Error` | no, for callers that satisfy the precondition |
 | `Decrypt` and `Explicit_Nonce` on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES.KW` on an uninitialized context, or with lengths outside the preconditions (key data, output buffers) | `Program_Error` | no, for callers that satisfy the precondition (a wrapped key of a wrong length fails with `Success` False) |
 | `Get_Random (X)` of every random source                  | `Random_Error`  | yes: no entropy, source failed its health tests, or generator not seeded |
 | `Nonce_Counters.Persistent.Next`                         | `Nonce_Storage_Error` | yes: the application's `Write_State` failed |
 

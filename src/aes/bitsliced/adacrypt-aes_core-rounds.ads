@@ -30,4 +30,8 @@ is
    procedure Mix_Columns (Q : in out Planes);
    procedure Add_Round_Key (Q : in out Planes; Round_Key : Planes);
 
+   --  The inverse round functions (FIPS 197, Section 5.3).
+   procedure Inv_Shift_Rows (Q : in out Planes);
+   procedure Inv_Mix_Columns (Q : in out Planes);
+
 end Adacrypt.AES_Core.Rounds;

@@ -184,6 +184,49 @@ is
             T (6)          xor R1 (7) xor R2 (7) xor R3 (7)];
    end Mix_Columns;
 
+   --------------------
+   -- Inv_Shift_Rows --
+   --------------------
+
+   procedure Inv_Shift_Rows (Q : in out Planes) is
+   begin
+      --  Row R moves R columns to the right: a left rotation of that
+      --  row's bits by 4 * R positions within each 16-bit lane.
+      for K in Planes'Range loop
+         Q (K) := (Q (K) and Rep (16#1111#))
+           or (Shift_Left (Q (K) and Rep (16#0222#), 4))
+           or (Shift_Right (Q (K) and Rep (16#2000#), 12))
+           or (Shift_Right (Q (K) and Rep (16#4400#), 8))
+           or (Shift_Left (Q (K) and Rep (16#0044#), 8))
+           or (Shift_Right (Q (K) and Rep (16#8880#), 4))
+           or (Shift_Left (Q (K) and Rep (16#0008#), 12));
+      end loop;
+   end Inv_Shift_Rows;
+
+   ---------------------
+   -- Inv_Mix_Columns --
+   ---------------------
+
+   procedure Inv_Mix_Columns (Q : in out Planes) is
+      T : Planes;
+   begin
+      --  InvMixColumns = MixColumns after A (R) := A (R) xor 4 * (A (R)
+      --  xor A (R + 2)) in every column (Daemen and Rijmen, "The Design
+      --  of Rijndael", 4.1.3).
+      for K in Planes'Range loop
+         T (K) := Q (K) xor Rotate_Column (Rotate_Column (Q (K)));
+      end loop;
+
+      --  Multiplication by x, twice: a fixed rewiring of the planes.
+      T := [T (7), T (0) xor T (7), T (1), T (2) xor T (7), T (3) xor T (7), T (4), T (5), T (6)];
+      T := [T (7), T (0) xor T (7), T (1), T (2) xor T (7), T (3) xor T (7), T (4), T (5), T (6)];
+
+      for K in Planes'Range loop
+         Q (K) := Q (K) xor T (K);
+      end loop;
+      Mix_Columns (Q);
+   end Inv_Mix_Columns;
+
    -------------------
    -- Add_Round_Key --
    -------------------

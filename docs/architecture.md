@@ -39,8 +39,8 @@ everywhere (`Memory`, `Memory.Scrub_Stack`, `Fault`, `Constant_Time`,
 `Tag_Compare`) and to the root package `Adacrypt`; the row "uses:"
 names them.
 
-The groups (Foundation, Block cipher and field arithmetic, MAC and KDF,
-AEAD, Nonces, Random, Profile full only, Power-on self test) are set in
+The groups (Foundation, Block cipher and field arithmetic, Key wrap,
+MAC and KDF, AEAD, Nonces, Random, Profile full only, Power-on self test) are set in
 `GROUPS` at the top of `tools/package_diagram.py`.
 
 ## Keeping it up to date
@@ -76,9 +76,11 @@ these errors.
   key, each with a `Wipe`. Platform variants are chosen by source
   directory at build time rather than by generic parameters, so every
   variant is proved and tested as the code that runs.
-- **Engines are private.** `AES_GCM.Engine`, `AES_Core`, `AES_CTR`, `GF128`,
-  `Tag_Compare`, `Fault`, `Arch` and `Nonces` are private: users see
-  only contexts with contracts, never the building blocks.
+- **Engines are private.** `AES_GCM.Engine`, `AES_Core`, `AES_CTR`,
+  `AES.Inverse`, `GF128`, `Tag_Compare`, `Fault`, `Arch` and `Nonces` are
+  private: users see only contexts with contracts, never the building
+  blocks. The inverse cipher is a private child of `AES`, so that only
+  `AES.KW` (a child of `AES` for that reason) can use it.
 - **Platform access in few places.** Only `Fork`, `Random.Entropy.Platform`
   and (profile full) `File_IO` call the operating system; each has a
   variant without it.
@@ -88,11 +90,13 @@ these errors.
 Found in a review of the diagram (December 2026), to be decided before or
 with the primitives they concern:
 
-- **AES decryption.** `AES` encrypts only, which is all that counter
-  mode, GCM, GCM-SIV, CMAC and SIV need. AES-KW and AES-KWP (SP 800-38F)
-  need the inverse cipher to unwrap. Proposed: a separate decryption key
-  schedule type, so that the modes never carry inverse round keys (ACL 1
-  separated `Oneway_Blockcipher` from `Blockcipher` for the same reason).
+- **AES decryption** (resolved with AES-KW/KWP). `AES` encrypts only,
+  which is all that counter mode, GCM, GCM-SIV, CMAC and SIV need;
+  AES-KW and AES-KWP unwrap with the inverse cipher. It is the private
+  child `AES.Inverse` and works on the forward key schedule (the AES-NI
+  body applies AESIMC to the round keys as it goes), so no second
+  schedule is kept; ACL 1 separated `Oneway_Blockcipher` from
+  `Blockcipher` with the same aim.
 - **Counter mode in five places** (resolved in #82). `AES_CMAC.SIV`,
   `AES_GCM_SIV`, `AES_GCM.Engine`, `Random.CTR_DRBG` and
   `Random.Fast_Key_Erasure.Generic_RNG` each built counter blocks and
