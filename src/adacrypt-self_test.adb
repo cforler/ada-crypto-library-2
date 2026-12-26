@@ -7,7 +7,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
-with Adacrypt.AES_SIV;
+with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.Memory;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
@@ -168,7 +168,7 @@ is
       16#61#, 16#E0#, 16#B9#, 16#74#, 16#27#, 16#E3#, 16#DF#, 16#28#];
 
    --  RFC 5297, A.1: deterministic AES-SIV (AES-128).
-   ASIV_Key : constant AES_SIV.Key_256 :=
+   ASIV_Key : constant AES_CMAC.SIV.Key_256 :=
      [16#FF#, 16#FE#, 16#FD#, 16#FC#, 16#FB#, 16#FA#, 16#F9#, 16#F8#,
       16#F7#, 16#F6#, 16#F5#, 16#F4#, 16#F3#, 16#F2#, 16#F1#, 16#F0#,
       16#F0#, 16#F1#, 16#F2#, 16#F3#, 16#F4#, 16#F5#, 16#F6#, 16#F7#,
@@ -180,7 +180,7 @@ is
    ASIV_Message : constant Byte_Array (0 .. 13) :=
      [16#11#, 16#22#, 16#33#, 16#44#, 16#55#, 16#66#, 16#77#, 16#88#,
       16#99#, 16#AA#, 16#BB#, 16#CC#, 16#DD#, 16#EE#];
-   ASIV_Tag : constant AES_SIV.Tag :=
+   ASIV_Tag : constant AES_CMAC.SIV.Tag :=
      [16#85#, 16#63#, 16#2D#, 16#07#, 16#C6#, 16#E8#, 16#F3#, 16#7F#,
       16#95#, 16#0A#, 16#CD#, 16#32#, 16#0A#, 16#2E#, 16#CC#, 16#93#];
    ASIV_Ciphertext : constant Byte_Array (0 .. 13) :=
@@ -289,28 +289,28 @@ is
    --  Encryption reproduces tag and ciphertext; decryption accepts them
    --  and rejects a changed tag.
    procedure AES_SIV_Passes (Ok : out Boolean) is
-      Ctx     : AES_SIV.Context;
+      Ctx     : AES_CMAC.SIV.Context;
       C       : Byte_Array (0 .. 13);
-      T       : AES_SIV.Tag;
+      T       : AES_CMAC.SIV.Tag;
       M       : Byte_Array (0 .. 13);
-      Changed : AES_SIV.Tag := ASIV_Tag;
+      Changed : AES_CMAC.SIV.Tag := ASIV_Tag;
       Opened  : Boolean;
       Forged  : Boolean;
    begin
-      AES_SIV.Initialize (Ctx, ASIV_Key);
-      AES_SIV.Encrypt_Deterministic (Ctx, ASIV_AD, ASIV_Message, C, T);
+      AES_CMAC.SIV.Initialize (Ctx, ASIV_Key);
+      AES_CMAC.SIV.Encrypt_Deterministic (Ctx, ASIV_AD, ASIV_Message, C, T);
       Changed (15) := Changed (15) xor 16#80#;
       pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
                        Reason => "only the success of the forged decryption is checked");
-      AES_SIV.Decrypt_Deterministic (Ctx, ASIV_AD, ASIV_Ciphertext, Changed, M, Forged);
+      AES_CMAC.SIV.Decrypt_Deterministic (Ctx, ASIV_AD, ASIV_Ciphertext, Changed, M, Forged);
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
-      AES_SIV.Decrypt_Deterministic (Ctx, ASIV_AD, ASIV_Ciphertext, ASIV_Tag, M, Opened);
+      AES_CMAC.SIV.Decrypt_Deterministic (Ctx, ASIV_AD, ASIV_Ciphertext, ASIV_Tag, M, Opened);
       Ok := C = ASIV_Ciphertext and T = ASIV_Tag and not Forged and Opened
         and M = ASIV_Message;
       pragma Warnings (GNATprove, Off, "statement has no effect", Reason => "zeroization");
       pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
                        Reason => "zeroization");
-      AES_SIV.Wipe (Ctx);
+      AES_CMAC.SIV.Wipe (Ctx);
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
       pragma Warnings (GNATprove, On, "statement has no effect");
    end AES_SIV_Passes;

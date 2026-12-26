@@ -33,7 +33,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
-      Nonces.Wipe (Ctx.Random);
+      Random_Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
       Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
@@ -58,7 +58,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
-      Nonces.Wipe (Ctx.Random);
+      Random_Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
       Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
@@ -83,7 +83,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonce_Counters.Initialize (Ctx.Counter, Initial, Counter_Bytes);
-      Nonces.Wipe (Ctx.Random);
+      Random_Nonces.Wipe (Ctx.Random);
       Ctx.Kind := Counter;
       Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
@@ -97,7 +97,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonce_Counters.Wipe (Ctx.Counter);
-      Nonces.Initialize (Ctx.Random, Random_Seed);
+      Random_Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
       Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
@@ -111,7 +111,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonce_Counters.Wipe (Ctx.Counter);
-      Nonces.Initialize (Ctx.Random, Random_Seed);
+      Random_Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
       Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
@@ -125,7 +125,7 @@ is
    begin
       AES.Initialize (Ctx.Schedule, Key);
       Nonce_Counters.Wipe (Ctx.Counter);
-      Nonces.Initialize (Ctx.Random, Random_Seed);
+      Random_Nonces.Initialize (Ctx.Random, Random_Seed);
       Ctx.Kind := Random;
       Fork.Current (Ctx.Fork_Gen);
       Memory.Scrub_Stack;
@@ -151,7 +151,7 @@ is
    begin
       case Ctx.Kind is
          when Counter   => Nonce_Counters.Next (Ctx.Counter, N);
-         when Random    => Nonces.Next (Ctx.Random, N);
+         when Random    => Random_Nonces.Next (Ctx.Random, N);
          when No_Source =>
             pragma Annotate
               (Xcov, Exempt_On,
@@ -194,7 +194,7 @@ is
    begin
       AES.Wipe (Ctx.Schedule);
       Nonce_Counters.Wipe (Ctx.Counter);
-      Nonces.Wipe (Ctx.Random);
+      Random_Nonces.Wipe (Ctx.Random);
       Ctx.Kind := No_Source;
       Ctx.Fork_Gen := 0;
    end Wipe;

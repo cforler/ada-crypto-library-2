@@ -3,14 +3,14 @@
 --
 --  AES-SIV (RFC 5297): authenticated encryption that needs no nonce, or
 --  stays secure if a nonce repeats, built only from AES-CMAC and AES in
---  counter mode. Applications use it as Adacrypt.AES_SIV (a renaming of
---  this package).
+--  counter mode. A child of AES_CMAC because it uses its internal steps
+--  (like AES.KW, a mode built on its primitive).
 --
---    Ctx : AES_SIV.Context;
---    AES_SIV.Initialize (Ctx, Key);                 --  32, 48 or 64 bytes
---    AES_SIV.Encrypt (Ctx, Nonce, AD, Message, Ciphertext, Auth_Tag);
---    AES_SIV.Decrypt (Ctx, Nonce, AD, Ciphertext, Auth_Tag, Message, Success);
---    AES_SIV.Wipe (Ctx);
+--    Ctx : AES_CMAC.SIV.Context;
+--    AES_CMAC.SIV.Initialize (Ctx, Key);                 --  32, 48 or 64 bytes
+--    AES_CMAC.SIV.Encrypt (Ctx, Nonce, AD, Message, Ciphertext, Auth_Tag);
+--    AES_CMAC.SIV.Decrypt (Ctx, Nonce, AD, Ciphertext, Auth_Tag, Message, Success);
+--    AES_CMAC.SIV.Wipe (Ctx);
 --
 --  The tag (the synthetic IV of RFC 5297) is a CMAC-based PRF (S2V) of the
 --  associated data, the nonce and the message, and then serves as the

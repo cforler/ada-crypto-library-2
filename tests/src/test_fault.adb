@@ -23,7 +23,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM_SIV;
-with Adacrypt.AES_SIV;
+with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.Memory;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
@@ -281,9 +281,9 @@ procedure Test_Fault is
 
    --  AES-SIV --------------------------------------------------------------
 
-   ASIV     : AES_SIV.Context;
-   ASIV_Tag : AES_SIV.Tag;
-   ASIV_Key : constant AES_SIV.Key_256 := [for I in 0 .. 31 => Byte (I * 5 + 1)];
+   ASIV     : AES_CMAC.SIV.Context;
+   ASIV_Tag : AES_CMAC.SIV.Tag;
+   ASIV_Key : constant AES_CMAC.SIV.Key_256 := [for I in 0 .. 31 => Byte (I * 5 + 1)];
    ASIV_Cipher : Byte_Array (Data'Range);
    ASIV_Nonce  : constant Byte_Array (0 .. 15) := [others => 9];
 
@@ -291,13 +291,13 @@ procedure Test_Fault is
    procedure Set_ASIV is
    begin
       Use_Output (Data'Length + 16);
-      AES_SIV.Initialize (ASIV, ASIV_Key);
+      AES_CMAC.SIV.Initialize (ASIV, ASIV_Key);
    end Set_ASIV;
 
    procedure Op_ASIV_Encrypt (Safe : out Boolean);
    procedure Op_ASIV_Encrypt (Safe : out Boolean) is
    begin
-      AES_SIV.Encrypt
+      AES_CMAC.SIV.Encrypt
         (ASIV, ASIV_Nonce, AD, Data, Out_Data (0 .. Data'Length - 1),
          Out_Data (Data'Length .. Data'Length + 15));
       Safe := True;
@@ -307,15 +307,15 @@ procedure Test_Fault is
    procedure Set_ASIV_Decrypt is
    begin
       Use_Output (Data'Length);
-      AES_SIV.Initialize (ASIV, ASIV_Key);
-      AES_SIV.Encrypt (ASIV, ASIV_Nonce, AD, Data, ASIV_Cipher, ASIV_Tag);
+      AES_CMAC.SIV.Initialize (ASIV, ASIV_Key);
+      AES_CMAC.SIV.Encrypt (ASIV, ASIV_Nonce, AD, Data, ASIV_Cipher, ASIV_Tag);
    end Set_ASIV_Decrypt;
 
    procedure Op_ASIV_Decrypt (Safe : out Boolean);
    procedure Op_ASIV_Decrypt (Safe : out Boolean) is
       Ok : Boolean;
    begin
-      AES_SIV.Decrypt (ASIV, ASIV_Nonce, AD, ASIV_Cipher, ASIV_Tag, Out_Data.all, Ok);
+      AES_CMAC.SIV.Decrypt (ASIV, ASIV_Nonce, AD, ASIV_Cipher, ASIV_Tag, Out_Data.all, Ok);
       Safe := Ok or else (for all X of Out_Data.all => X = 0);
    end Op_ASIV_Decrypt;
 
@@ -330,7 +330,7 @@ procedure Test_Fault is
    procedure Op_ASIV_Forged (Safe : out Boolean) is
       Ok : Boolean;
    begin
-      AES_SIV.Decrypt (ASIV, ASIV_Nonce, AD, ASIV_Cipher, ASIV_Tag, Out_Data.all, Ok);
+      AES_CMAC.SIV.Decrypt (ASIV, ASIV_Nonce, AD, ASIV_Cipher, ASIV_Tag, Out_Data.all, Ok);
       Safe := not Ok and then (for all X of Out_Data.all => X = 0);
    end Op_ASIV_Forged;
 

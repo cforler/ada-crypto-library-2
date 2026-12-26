@@ -13,12 +13,12 @@ what the application or the platform supplies.
 
 ```
  application ──calls──▶ public packages (README, "Status")
-                         │  AES_GCM, AES_GCM_SIV, AES_SIV, AES.KW, AES_CMAC,
+                         │  AES_GCM, AES_GCM_SIV, AES_CMAC.SIV, AES.KW, AES_CMAC,
                          │  AES_CMAC.KDF, Random.*, Nonce_Counters.*,
                          │  Self_Test, Memory
                          ▼
                         core (proved with SPARK): AES_Core, AES_CTR, GF128,
-                         │  Nonces, Constant_Time, Fault, Memory.Scrub_Stack
+                         │  Random_Nonces, Constant_Time, Fault, Memory.Scrub_Stack
                          ▼
  platform ◀──calls──── Random.Entropy (getrandom), Fork (fork detection),
                         File_IO (files, profile full only),

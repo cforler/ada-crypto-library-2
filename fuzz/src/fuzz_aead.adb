@@ -30,7 +30,7 @@ with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
-with Adacrypt.AES_SIV;
+with Adacrypt.AES_CMAC.SIV;
 with Fuzz_Support;                    use Fuzz_Support;
 
 procedure Fuzz_AEAD is
@@ -38,7 +38,7 @@ procedure Fuzz_AEAD is
    package GCM renames Adacrypt.AES_GCM;
    package GCM_E renames Adacrypt.AES_GCM.Explicit_Nonce;
    package GSIV renames Adacrypt.AES_GCM_SIV;
-   package SIV renames Adacrypt.AES_SIV;
+   package SIV renames Adacrypt.AES_CMAC.SIV;
 
    use type Byte;
 

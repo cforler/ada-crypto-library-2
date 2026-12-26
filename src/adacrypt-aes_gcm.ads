@@ -9,7 +9,7 @@
 --  caller never handles nonces. An Encrypt_Context holds the key and a
 --  nonce source, and every Encrypt takes the next nonce from it:
 --
---    Random.Entropy.Initialize (Ctx, Key);         -- random nonces
+--    Random.Seeding.Initialize (Ctx, Key);         -- random nonces
 --    Encrypt (Ctx, AD_1, M_1, C_1);
 --    Encrypt (Ctx, AD_2, M_2, C_2);
 --    Wipe (Ctx);
@@ -24,7 +24,7 @@
 --  so C'Length = M'Length + Overhead.
 --
 --  Nonce sources:
---    Random.Entropy.Initialize (Ctx, Key)
+--    Random.Seeding.Initialize (Ctx, Key)
 --                          random nonces (8.2.2), the generator seeded
 --                          from the platform's entropy source. The
 --                          default: nothing the caller must keep unique,
@@ -65,7 +65,7 @@ with Interfaces;
 with Adacrypt.AES;
 with Adacrypt.Fork;
 with Adacrypt.Nonce_Counters;
-private with Adacrypt.Nonces;
+private with Adacrypt.Random_Nonces;
 
 package Adacrypt.AES_GCM
   with SPARK_Mode, Preelaborate
@@ -265,7 +265,7 @@ private
       Schedule : AES.Key_Schedule;
       Kind     : Source_Kind := No_Source;
       Counter  : Nonce_Counters.Nonce_Counter (Nonce_Length);
-      Random   : Nonces.Random_Source;
+      Random   : Random_Nonces.Random_Source;
       Fork_Gen : Fork.Generation := 0;  --  of the process at Initialize
    end record;
 
@@ -273,13 +273,13 @@ private
      (case Ctx.Kind is
         when No_Source => False,
         when Counter   => Nonce_Counters.Can_Next (Ctx.Counter),
-        when Random    => Nonces.Can_Next (Ctx.Random));
+        when Random    => Random_Nonces.Can_Next (Ctx.Random));
 
    function Messages_Left (Ctx : Encrypt_Context) return Interfaces.Unsigned_64 is
      (case Ctx.Kind is
         when No_Source => 0,
         when Counter   => Nonce_Counters.Remaining (Ctx.Counter),
-        when Random    => Nonces.Remaining (Ctx.Random));
+        when Random    => Random_Nonces.Remaining (Ctx.Random));
 
    --  Raises Program_Error if Ctx was copied by fork. For Encrypt and for
    --  the child packages (AES_GCM.Files), before they take a nonce.

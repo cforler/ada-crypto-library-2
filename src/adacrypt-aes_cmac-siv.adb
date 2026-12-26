@@ -318,7 +318,7 @@ is
    begin
       --  Defensive check for builds without preconditions.
       if not Is_Initialized (Ctx) then
-         raise Program_Error with "AES_SIV.Encrypt: context not initialized";
+         raise Program_Error with "AES_CMAC.SIV.Encrypt: context not initialized";
       end if;
       S2V_Start (Ctx, D);
       S2V_Add (Ctx, D, Associated_Data);
@@ -343,7 +343,7 @@ is
       D : Block;
    begin
       if not Is_Initialized (Ctx) then
-         raise Program_Error with "AES_SIV.Encrypt_Deterministic: context not initialized";
+         raise Program_Error with "AES_CMAC.SIV.Encrypt_Deterministic: context not initialized";
       end if;
       S2V_Start (Ctx, D);
       S2V_Add (Ctx, D, Associated_Data);
@@ -373,7 +373,7 @@ is
       D : Block;
    begin
       if not Is_Initialized (Ctx) then
-         raise Program_Error with "AES_SIV.Decrypt: context not initialized";
+         raise Program_Error with "AES_CMAC.SIV.Decrypt: context not initialized";
       end if;
       S2V_Start (Ctx, D);
       S2V_Add (Ctx, D, Associated_Data);
@@ -399,7 +399,7 @@ is
       D : Block;
    begin
       if not Is_Initialized (Ctx) then
-         raise Program_Error with "AES_SIV.Decrypt_Deterministic: context not initialized";
+         raise Program_Error with "AES_CMAC.SIV.Decrypt_Deterministic: context not initialized";
       end if;
       S2V_Start (Ctx, D);
       S2V_Add (Ctx, D, Associated_Data);

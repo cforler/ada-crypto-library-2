@@ -14,6 +14,7 @@ with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Files; use Adacrypt.AES_GCM.Files;
 with Adacrypt.Random.Entropy;
+with Adacrypt.Random.Seeding;
 
 procedure GCM_File is
 
@@ -58,7 +59,7 @@ begin
 
    --  Every 64 KiB segment gets the next nonce of the context; the
    --  context stays usable for messages and further files.
-   Random.Entropy.Initialize (Sender, Key);
+   Random.Seeding.Initialize (Sender, Key);
    File_Encrypt (Sender, No_Bytes, "report.txt", "report.txt.agcm", Result);
    Expect ("encrypted:" & Ada.Directories.Size ("report.txt.agcm")'Image & " bytes",
            Result = Success);

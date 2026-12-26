@@ -77,7 +77,7 @@ these errors.
   directory at build time rather than by generic parameters, so every
   variant is proved and tested as the code that runs.
 - **Engines are private.** `AES_GCM.Engine`, `AES_Core`, `AES_CTR`,
-  `AES.Inverse`, `GF128`, `Tag_Compare`, `Fault`, `Arch` and `Nonces` are
+  `AES.Inverse`, `GF128`, `Tag_Compare`, `Fault`, `Arch` and `Random_Nonces` are
   private: users see only contexts with contracts, never the building
   blocks. The inverse cipher is a private child of `AES`, so that only
   `AES.KW` (a child of `AES` for that reason) can use it.
@@ -102,9 +102,14 @@ with the primitives they concern:
   `Random.Fast_Key_Erasure.Generic_RNG` each built counter blocks and
   called `AES.Encrypt_Blocks`. The private package `AES_CTR` now does it
   once, for the three counter formats they use.
-- **`Random.Entropy` depends on its consumers.** Its specification names
-  `AES_GCM`, `Random.CTR_DRBG` and both fast-key-erasure generators to
-  offer an `Initialize` for each, so every new consumer enlarges it.
-- **Names.** The private `Nonces` (random nonces, used only by `AES_GCM`)
-  sits beside the public `Nonce_Counters`; `AES_SIV` is a second name for
-  `AES_CMAC.SIV`.
+- **`Random.Entropy` depended on its consumers** (resolved). Its
+  specification named `AES_GCM`, `Random.CTR_DRBG` and both
+  fast-key-erasure generators to offer an `Initialize` for each, so every
+  new consumer enlarged it. Now `Random.Entropy` is only the source
+  (`Get_Random`); seeding generators and AES-GCM contexts from it is the
+  layer `Random.Seeding` above both.
+- **Names** (resolved). The private `Nonces` (random nonces, used only by
+  `AES_GCM`) sat beside the public `Nonce_Counters`; it is now
+  `Random_Nonces`. `AES_SIV` was a second name for `AES_CMAC.SIV`; the
+  renaming is gone, and AES-SIV is `AES_CMAC.SIV`, as AES key wrap is
+  `AES.KW`: a mode that uses the internals of its primitive is its child.

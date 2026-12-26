@@ -359,7 +359,7 @@ system. SPARK must know about it, so it appears as `Fork.State` (an
 abstract state with `External => Async_Writers`) in the contracts:
 
 - `Initialize`, `Reseed`, `Get_Random`, `Generate` of every generator,
-  `Random.Entropy.Initialize`, and `Initialize` and `Encrypt` of
+  `Random.Seeding.Initialize`, and `Initialize` and `Encrypt` of
   `AES_GCM.Encrypt_Context` and `Generic_Context` have
   `Global => (Input => Fork.State)` (with `Random.Entropy.Source` where
   that was there before). SPARK code that calls them and states its own
