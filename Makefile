@@ -25,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check opt-check hardening-check examples diagram clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check opt-check hardening-check examples diagram mutation clean
 
 all: build test prove
 
@@ -191,6 +191,15 @@ fuzz:
 bench:
 	cd tests && $(ALR) exec -- gprbuild -q -s -P ../bench/adacrypt_bench.gpr $(X) \
 	  -XADACRYPT_BUILD_MODE=release && ../bench/bin/$(ARCH)/bench_main
+
+# Mutation testing (docs/mutation.md): every mutant of src/ against the
+# test suite; long (hours on two cores; CI runs it weekly in shards).
+# MUTATION_ARGS: e.g. --files "src/adacrypt-aes-kw.adb".
+MUTATION_ARGS ?=
+mutation:
+	tools/mutation.py run $(MUTATION_ARGS) --out mutation-results.jsonl
+	tools/mutation.py report mutation-results.jsonl
+	tools/mutation.py check mutation-results.jsonl
 
 # The package diagram docs/architecture/packages.pdf (docs/architecture.md),
 # from src/. Needs Graphviz; CI checks it is up to date.

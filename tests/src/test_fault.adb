@@ -11,7 +11,15 @@
 --               fails safely (a valid tag rejected, never a forged one
 --               accepted), again without faulty output.
 --  A faulty ciphertext, tag, key stream or random output, or an accepted
---  forgery, is a failure. In the other configurations the library has
+--  forgery, is a failure.
+--
+--  Contained faults are also counted against a reviewed maximum per
+--  campaign (Max_Contained): a fault the library should detect but only
+--  turns into a rejection would otherwise pass unnoticed (mutation
+--  testing found such gaps, docs/mutation.md). The maximum is the number
+--  of injection points in the final tag comparison (Tag_Compare): a flip
+--  there makes a valid tag compare unequal, which is a safe rejection
+--  by design; every other point must be detected. In the other configurations the library has
 --  no injection points and the campaign is skipped.
 
 with Ada.Text_IO;
@@ -56,9 +64,9 @@ procedure Test_Fault is
    generic
       with procedure Setup;
       with procedure Operate (Safe : out Boolean);
-   procedure Campaign (Name : String);
+   procedure Campaign (Name : String; Max_Contained : Natural := 0);
 
-   procedure Campaign (Name : String) is
+   procedure Campaign (Name : String; Max_Contained : Natural := 0) is
       Points    : Natural;
       Detected  : Natural := 0;
       Contained : Natural := 0;
@@ -114,6 +122,11 @@ procedure Test_Fault is
                             & Detected'Image & " detected," & Contained'Image & " contained,"
                             & Unsafe'Image & " not caught");
       Check ("Fault: " & Name, Unsafe = 0);
+      if Contained > Max_Contained then
+         Ada.Text_IO.Put_Line ("  " & Name & ":" & Contained'Image & " faults contained, at most"
+                               & Max_Contained'Image & " expected (the tag comparison)");
+      end if;
+      Check ("Fault: " & Name & ": detected, not only contained", Contained <= Max_Contained);
    end Campaign;
 
    procedure Nothing;
@@ -579,23 +592,23 @@ begin
    C_Block ("AES.Encrypt_Block");
    C_Blocks ("AES.Encrypt_Blocks, 96 bytes");
    C_GCM_Encrypt ("AES-GCM encryption");
-   C_GCM_Decrypt ("AES-GCM decryption");
-   C_GCM_Forged ("AES-GCM decryption of a forgery");
+   C_GCM_Decrypt ("AES-GCM decryption", Max_Contained => 1);
+   C_GCM_Forged ("AES-GCM decryption of a forgery", Max_Contained => 1);
    C_SIV_Encrypt ("AES-GCM-SIV encryption");
-   C_SIV_Decrypt ("AES-GCM-SIV decryption");
-   C_SIV_Forged ("AES-GCM-SIV decryption of a forgery");
+   C_SIV_Decrypt ("AES-GCM-SIV decryption", Max_Contained => 2);
+   C_SIV_Forged ("AES-GCM-SIV decryption of a forgery", Max_Contained => 2);
    C_ASIV_Encrypt ("AES-SIV encryption");
-   C_ASIV_Decrypt ("AES-SIV decryption");
-   C_ASIV_Forged ("AES-SIV decryption of a forgery");
+   C_ASIV_Decrypt ("AES-SIV decryption", Max_Contained => 2);
+   C_ASIV_Forged ("AES-SIV decryption of a forgery", Max_Contained => 2);
    C_KW_Wrap ("AES-KW wrapping");
-   C_KW_Unwrap ("AES-KW unwrapping");
-   C_KW_Forged ("AES-KW unwrapping of a forgery");
+   C_KW_Unwrap ("AES-KW unwrapping", Max_Contained => 1);
+   C_KW_Forged ("AES-KW unwrapping of a forgery", Max_Contained => 1);
    C_KWP_Wrap ("AES-KWP wrapping");
-   C_KWP_Unwrap ("AES-KWP unwrapping");
+   C_KWP_Unwrap ("AES-KWP unwrapping", Max_Contained => 1);
    C_KWP_Short_Wrap ("AES-KWP wrapping, one block");
-   C_KWP_Short ("AES-KWP unwrapping, one block");
+   C_KWP_Short ("AES-KWP unwrapping, one block", Max_Contained => 1);
    C_CMAC ("AES-CMAC tag");
-   C_CMAC_Forged ("AES-CMAC verification of a forgery");
+   C_CMAC_Forged ("AES-CMAC verification of a forgery", Max_Contained => 1);
    C_KDF ("AES-CMAC KDF");
    C_DRBG ("CTR_DRBG");
    C_Counter ("Nonce counter");

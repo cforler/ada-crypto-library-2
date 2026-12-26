@@ -12,3 +12,4 @@ examples/run/
 dist/
 fuzz/build/
 fuzz/findings/
+mutation-results.jsonl

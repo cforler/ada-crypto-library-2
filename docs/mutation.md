@@ -1,0 +1,126 @@
+# Mutation testing
+
+How good are the tests? Coverage says which code the tests execute, not
+whether they would notice if that code were wrong. Mutation testing asks
+the second question directly: it makes a small fault in the library (a
+*mutant*), runs the tests, and checks that they fail. A mutant the tests
+do not notice *survived*; it is either a gap in the tests or a change
+that makes no difference (an *equivalent* mutant). Every survivor is
+reviewed: a gap gets a test, an equivalent mutant gets a line with its
+reason in `tools/mutation_survivors.txt`.
+
+This is the systematic form of checklist item T3 ("new tests are shown
+to fail on a deliberately broken implementation"), applied to the whole
+library instead of one change at a time.
+
+## Running it
+
+```
+make mutation                                         # every mutant (hours)
+make mutation MUTATION_ARGS='--files "src/adacrypt-aes-kw.adb"'
+tools/mutation.py list --files "src/adacrypt-aes-kw.adb"   # the mutants, with ids
+tools/mutation.py run --shard 3/8 --out results.jsonl      # one of 8 parts
+tools/mutation.py run --rerun results.jsonl --out again.jsonl  # only the survivors again
+tools/mutation.py report results.jsonl                # summary (Markdown)
+tools/mutation.py check results.jsonl                 # fails on an unreviewed survivor
+```
+
+`make mutation` writes `mutation-results.jsonl` (one JSON object per
+mutant, appended; not under version control), prints the report and runs
+the check. The tool works in a copy of the repository under `/tmp`
+(tracked files plus uncommitted changes), so the working tree is never
+touched and other work can go on meanwhile.
+
+In CI the workflow `.github/workflows/mutation.yml` runs every mutant
+once a week (Saturday night) in 8 parallel shards, and on every pull
+request that changes the tool or the list of reviewed survivors. Its last
+job writes the report to the run's summary and fails if a survivor is not
+reviewed. It is not part of the required job: a full run takes hours,
+longer than a pull request should wait. A failing weekly run is triaged
+like a failing check: test or reviewed line, in a pull request.
+
+## What is mutated
+
+All bodies in `src/` that one of the build configurations compiles
+(the variant directories with their configuration: `aesni`, `64`, `32`,
+fault `detect`; the `inject` variant is the test's own and is not
+mutated). Mutants are made only on statement lines between `begin` and
+`end`; contracts, pragmas, declarations and comments are left alone
+(SPARK proves the contracts, and a changed declaration rarely compiles).
+
+| Operator | Change |
+|----------|--------|
+| ROR | a relational operator swapped with its opposite (`=` / `/=`, `<` / `>=`, `>` / `<=`) |
+| AOR | `+` and `-` swapped, `*` becomes `+` |
+| LOR | `and then` / `or else`, `and` / `or`, `xor` / `or` swapped |
+| SHR | `Shift_Left` / `Shift_Right`, `Rotate_Left` / `Rotate_Right` swapped |
+| MSK | the mask `16#FF#` becomes `16#7F#` |
+| NEG | `if C then` becomes `if not (C) then` (also `elsif`) |
+| SDL | a one-line call or assignment becomes `null` (a skipped zeroization, a missing `Scrub_Stack` or fault check) |
+
+The operators are chosen for this library: SDL finds zeroization and
+fault checks that no test notices, MSK and LOR the mask arithmetic of the
+constant-time code. At the time of writing there are 2 270 mutants.
+
+## Stages
+
+A mutant is first built in the default configuration (development
+build, assertions on) and the test suite runs; a failure, crash or
+timeout (ten times the time of the unmutated run) kills it. A mutant that
+does not compile is *stillborn* and not counted. A survivor of this
+stage gets three more chances, each of which catches what the default
+tests cannot see:
+
+| Result | Stage | Catches |
+|--------|-------|---------|
+| `killed` | test suite, development build | wrong results, failed contracts |
+| `killed-release` | test suite, release build (no assertions) | defensive checks that bodies repeat because preconditions are off |
+| `killed-fault` | test suite with `ADACRYPT_FAULT=inject` (the fault campaign) | code that only runs with fault detection |
+| `killed-ct` | `make ct-check` (Valgrind) | branches or indices on secret data |
+| `survived` | – | to review |
+
+The id of a mutant is a hash of its file, the text of its line, the
+operator and the occurrence on the line; it does not depend on the line
+number, so a reviewed survivor stays reviewed when other code moves. A
+change of the line itself makes a new mutant, which is then reviewed
+again.
+
+Builds are incremental: only the mutated file is recompiled (forced, as
+gprbuild's timestamps cannot be trusted when files change within a
+second), so a mutant takes a few seconds; survivors take longer, as they
+go through all stages.
+
+## Reviewing a survivor
+
+1. Look at the mutant (`tools/mutation.py report` lists file, line,
+   operator and the original line).
+2. Decide whether a correct test could notice it. If yes, write that test
+   (it must fail with the mutant, check this by hand or with
+   `--rerun`), and the survivor is gone.
+3. If not (the change makes no observable difference, or only for inputs
+   too large to test), add a line to `tools/mutation_survivors.txt`:
+   the id, a space, and why. A reason is required; the check refuses an
+   id without one.
+
+## Findings
+
+The first run, on AES-KW/KWP (`src/adacrypt-aes-kw.adb`, 140 mutants),
+found two gaps in the tests, which are now closed:
+
+- **The fault campaign accepted a silent rejection.** Deleting the stop
+  after a detected fault (`Stop_On_Fault`, or the `Fault.Check_Equal` in
+  it) survived: the output was still cleared and the unwrap reported
+  failure, which the campaign counted as *contained*, a safe outcome.
+  But a detected fault must stop the operation. The campaign
+  (`tests/src/test_fault.adb`) now bounds the number of contained faults
+  per operation to the injection points of the final tag comparison,
+  where a rejection is the designed reaction; every other point must be
+  detected.
+- **A missing `Scrub_Stack` went unnoticed.** `Test_Stack_Scrub` ran
+  all operations of AES-KW in one sequence, and the last one overwrote
+  what an earlier one had left. Each public operation now also runs last
+  in a check of its own.
+
+Two survivors are reviewed as practically untestable (they differ only
+for inputs of 16 MiB and 256 MiB). The full results come from the
+weekly CI run.

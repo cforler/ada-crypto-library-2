@@ -51,7 +51,9 @@ the result under the project's licence.
   (`tests/`): a fixed bug gets a test that fails without the fix, and
   code that takes input from outside gets a fuzz target or extends one
   (docs/fuzzing.md). New tests are shown to fail on a broken
-  implementation before they are trusted (checklist T3).
+  implementation before they are trusted (checklist T3). A survivor of
+  mutation testing gets a test that kills it, or a line with its reason
+  in `tools/mutation_survivors.txt` (docs/mutation.md).
 - The high-integrity core (`src/`) passes `make high-integrity` (see
   `high_integrity.adc` and `docs/high-integrity.md`).
 - `make coverage` passes: no statement, decision or MC/DC violation

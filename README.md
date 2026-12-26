@@ -494,9 +494,10 @@ make fault-check      # simulated fault injection at every injection point
 make fuzz             # coverage-guided fuzzing with AFL++ (docs/fuzzing.md)
 make examples         # build and run the programs in examples/
 make diagram          # package diagram docs/architecture/packages.pdf (needs Graphviz)
+make mutation         # mutation testing: does the test suite notice small faults? (hours; docs/mutation.md)
 ```
 
-Every target except `fuzz` and `diagram` takes `ARCH=portable|32|64|aesni` for another variant (default
+Every target except `fuzz`, `diagram` and `mutation` takes `ARCH=portable|32|64|aesni` for another variant (default
 `portable`), e.g. `make ARCH=64 bench`, `STRUB=all` for stack
 scrubbing by the compiler and `FAULT=detect` for fault detection (see
 below).

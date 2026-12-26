@@ -384,6 +384,47 @@ procedure Test_Stack_Scrub is
       AES.KW.Wipe (KW.all);
    end Operate_KW;
 
+   --  Each public operation also as the last one of a run: in a sequence,
+   --  a later operation overwrites what an earlier one left, so a missing
+   --  Scrub_Stack in the earlier one went unnoticed (found by mutation
+   --  testing, docs/mutation.md). Unwrapping is checked on forgeries,
+   --  which take the same input in both runs (see above).
+   procedure Operate_KW_Initialize;
+   procedure Operate_KW_Initialize is
+   begin
+      AES.KW.Initialize (KW.all, Key.all);
+   end Operate_KW_Initialize;
+
+   procedure Operate_KW_Wrap;
+   procedure Operate_KW_Wrap is
+   begin
+      AES.KW.Initialize (KW.all, Key.all);
+      AES.KW.Wrap (KW.all, Data (1 .. 32), Wrapped.all);
+   end Operate_KW_Wrap;
+
+   procedure Operate_KW_Unwrap;
+   procedure Operate_KW_Unwrap is
+   begin
+      AES.KW.Initialize (KW.all, Key.all);
+      AES.KW.Unwrap (KW.all, Data (1 .. 40), Opened.all, Valid);
+   end Operate_KW_Unwrap;
+
+   procedure Operate_KWP_Wrap;
+   procedure Operate_KWP_Wrap is
+   begin
+      AES.KW.Initialize (KW.all, Key.all);
+      AES.KW.Wrap_Padded (KW.all, Data (1 .. 29), Wrapped.all);
+   end Operate_KWP_Wrap;
+
+   procedure Operate_KWP_Unwrap;
+   procedure Operate_KWP_Unwrap is
+      Len : Natural;
+   begin
+      AES.KW.Initialize (KW.all, Key.all);
+      AES.KW.Unwrap_Padded (KW.all, Data (1 .. 40), Opened.all, Len, Valid);
+      Length := Len;
+   end Operate_KWP_Unwrap;
+
    procedure Operate_KDF;
    procedure Operate_KDF is
    begin
@@ -396,6 +437,11 @@ procedure Test_Stack_Scrub is
    procedure Check_GCM_SIV is new Check_Scrub (Operate_GCM_SIV);
    procedure Check_KDF is new Check_Scrub (Operate_KDF);
    procedure Check_KW is new Check_Scrub (Operate_KW);
+   procedure Check_KW_Initialize is new Check_Scrub (Operate_KW_Initialize);
+   procedure Check_KW_Wrap is new Check_Scrub (Operate_KW_Wrap);
+   procedure Check_KW_Unwrap is new Check_Scrub (Operate_KW_Unwrap);
+   procedure Check_KWP_Wrap is new Check_Scrub (Operate_KWP_Wrap);
+   procedure Check_KWP_Unwrap is new Check_Scrub (Operate_KWP_Unwrap);
    procedure Check_AES is new Check_Scrub (Operate_AES);
    procedure Check_CMAC is new Check_Scrub (Operate_CMAC);
    procedure Check_GCM is new Check_Scrub (Operate_GCM);
@@ -418,6 +464,11 @@ begin
    Check_GCM_SIV ("Scrub: AES-GCM-SIV encryption and decryption (tag check fails)");
    Check_KDF ("Scrub: AES-CMAC key derivation");
    Check_KW ("Scrub: AES-KW and AES-KWP wrapping and unwrapping (also of a forgery)");
+   Check_KW_Initialize ("Scrub: AES-KW key setup alone");
+   Check_KW_Wrap ("Scrub: AES-KW wrapping last");
+   Check_KW_Unwrap ("Scrub: AES-KW unwrapping (of a forgery) last");
+   Check_KWP_Wrap ("Scrub: AES-KWP wrapping last");
+   Check_KWP_Unwrap ("Scrub: AES-KWP unwrapping (of a forgery) last");
    Check_DRBG ("Scrub: CTR_DRBG");
    Check_RNG ("Scrub: fast-key-erasure generator");
 end Test_Stack_Scrub;

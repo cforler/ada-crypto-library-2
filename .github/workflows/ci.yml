@@ -56,6 +56,23 @@ jobs:
             exit 1
           fi
 
+      # Workflows besides this one (mutation.yml) repeat the versions of
+      # Alire and the toolchain; they must not drift from the ones here.
+      - name: Toolchain versions equal in every workflow
+        run: |
+          bad=0
+          for var in ALR_VERSION TOOLCHAIN; do
+            want=$(grep -E "^  $var:" .github/workflows/ci.yml)
+            for f in .github/workflows/*.yml; do
+              got=$(grep -E "^  $var:" "$f" || true)
+              if [ -n "$got" ] && [ "$got" != "$want" ]; then
+                echo "::error file=$f::$var differs from ci.yml: $got (ci.yml:$want)"
+                bad=1
+              fi
+            done
+          done
+          exit $bad
+
       # Every workflow states its token permissions at the top, so that no
       # job runs with GitHub's default permissions (OSPS-AC-04.01).
       - name: Every workflow declares its permissions
