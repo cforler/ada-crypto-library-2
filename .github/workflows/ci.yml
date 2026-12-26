@@ -84,6 +84,16 @@ jobs:
           tools/check_oscal.py --catalog /tmp/catalog.json
           tools/test_check_oscal.sh /tmp/catalog.json
 
+      # The package diagram (docs/architecture.md) shows the units of src/
+      # as they are, and its PDF was rendered from it; the check is shown
+      # to refuse a stale diagram. It runs on documentation-only pull
+      # requests too, since it needs no compiler.
+      - name: Package diagram up to date
+        run: |
+          sudo apt-get install -y -qq poppler-utils >/dev/null
+          tools/package_diagram.py check
+          tools/test_package_diagram.sh
+
       # The required job must wait for every other job; a job missing
       # from its "needs" could fail without blocking a merge. (Coverage
       # variants are collected by the job coverage.)

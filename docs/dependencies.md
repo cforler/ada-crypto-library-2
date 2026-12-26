@@ -28,6 +28,8 @@ every release (docs/releases.md) lists these components.
 | cyclonedx-python-lib (SBOM check) | PyPI, `pip` | exact version in `ci.yml` and `release.yml` |
 | AFL++ (fuzzing) | its Git repository | commit hash in `tools/fuzz.sh` |
 | GNAT 14 with GCC plugin headers, gprbuild (fuzzing); Valgrind, QEMU | Ubuntu packages | the runner image, fixed to `ubuntu-24.04`; the package versions are those of the image |
+| poppler-utils (`pdftotext`, package diagram check) | Ubuntu package | the runner image, fixed to `ubuntu-24.04` |
+| Graphviz (`make diagram`, maintainers only; not used in CI) | the developer's system | the `.dot` it renders is checked, not the Graphviz version (docs/architecture.md) |
 | Runner | GitHub-hosted | `runs-on: ubuntu-24.04` (and `ubuntu-24.04-arm`) |
 
 ## How dependencies are selected

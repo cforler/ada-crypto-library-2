@@ -456,9 +456,10 @@ make hardening-check  # control-flow integrity and stack canaries in the library
 make fault-check      # simulated fault injection at every injection point
 make fuzz             # coverage-guided fuzzing with AFL++ (docs/fuzzing.md)
 make examples         # build and run the programs in examples/
+make diagram          # package diagram docs/architecture/packages.pdf (needs Graphviz)
 ```
 
-Every target except `fuzz` takes `ARCH=portable|32|64|aesni` for another variant (default
+Every target except `fuzz` and `diagram` takes `ARCH=portable|32|64|aesni` for another variant (default
 `portable`), e.g. `make ARCH=64 bench`, `STRUB=all` for stack
 scrubbing by the compiler and `FAULT=detect` for fault detection (see
 below).
@@ -588,7 +589,9 @@ per release: [CHANGELOG.md](CHANGELOG.md).
 See [SECURITY.md](SECURITY.md) for what is and is not guaranteed, and how
 to report vulnerabilities (coordinated disclosure: acknowledgement within
 30 days, disclosure within 90 days). The design, its actors and the
-assessment of the main threats: [Design](docs/design.md); dependencies:
+assessment of the main threats: [Design](docs/design.md); every package
+and how they depend on each other: [Architecture](docs/architecture.md)
+(a diagram generated from the sources); dependencies:
 [Dependencies](docs/dependencies.md). How the primitives relate to the
 BSI's recommendations (TR-02102-1, 2026-01), with the deviations:
 [TR-02102-1](docs/tr-02102-1.md). For institutions with a Grundschutz++

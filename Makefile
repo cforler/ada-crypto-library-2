@@ -25,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check opt-check hardening-check examples clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check opt-check hardening-check examples diagram clean
 
 all: build test prove
 
@@ -191,6 +191,11 @@ fuzz:
 bench:
 	cd tests && $(ALR) exec -- gprbuild -q -s -P ../bench/adacrypt_bench.gpr $(X) \
 	  -XADACRYPT_BUILD_MODE=release && ../bench/bin/$(ARCH)/bench_main
+
+# The package diagram docs/architecture/packages.pdf (docs/architecture.md),
+# from src/. Needs Graphviz; CI checks it is up to date.
+diagram:
+	tools/package_diagram.py pdf
 
 clean:
 	$(RM) -r obj lib coverage tests/obj tests/bin embedded_check/obj bench/obj bench/bin tests/ct/obj tests/ct/bin examples/obj examples/bin examples/run fuzz/build
