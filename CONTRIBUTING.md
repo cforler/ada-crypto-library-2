@@ -86,6 +86,12 @@ the result under the project's licence.
   public subprograms or `with` clauses, runs `make diagram` and commits
   `docs/architecture/` (CI checks it, docs/architecture.md); a new unit
   is placed in a group in `tools/package_diagram.py`.
+- A fact the documentation repeats from the code (exceptions, coverage
+  exemptions, units, build options, test vectors, stack bounds) is kept
+  consistent by `tools/check_docs.py` (`render` writes the generated
+  parts, `check` runs in CI); docs/consistency.md lists what is covered.
+  A new statement in prose about a property of the code gets a check, or
+  names the one that makes it true.
 - A change that alters a practice the OSCAL component definition
   describes (docs/oscal.md) updates it in the same pull request.
 - A change that users notice (new or changed interface, fixed bug,

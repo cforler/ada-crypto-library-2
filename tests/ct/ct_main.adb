@@ -12,7 +12,7 @@
 --
 --  Not found this way: instructions whose time depends on their operands
 --  (multiplication on some CPUs). That is what the architecture variants
---  are for; see docs/constant-time.md.
+--  are for; see docs/choosing-a-variant.md.
 
 with Ada.Command_Line;
 with System;

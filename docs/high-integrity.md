@@ -107,18 +107,29 @@ script on its own build (any GCC target writes the same call graph).
 
 ## Exceptions
 
-The core never handles exceptions. It raises them in exactly these places:
+The core never handles exceptions. It raises them in exactly these places
+(CI checks the table against every `raise` in the core,
+`tools/check_docs.py`):
 
-| Where                                                    | Exception       | Reachable?                                    |
-|----------------------------------------------------------|-----------------|-----------------------------------------------|
-| `Encrypt` of `AES_GCM` and `Generic_Context` without `Can_Encrypt` | `Program_Error` | no, for callers that satisfy the precondition |
-| `Decrypt` and `Explicit_Nonce` on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
+<!-- exceptions -->
+| Where | Exception | Reachable? |
+|---|---|---|
+| `AES_GCM.Encrypt` and `AES_GCM.Generic_Context.Encrypt` without `Can_Encrypt` | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_GCM.Encrypt` and `AES_GCM.Generic_Context.Encrypt` on a context copied by fork | `Program_Error` | yes: a context set up before `fork` and used in the child (only with `ADACRYPT_RANDOM=linux`); set up a new one in the child |
+| `Random_Nonces.Next` (private) on a source copied by fork | `Program_Error` | no: `AES_GCM` refuses such a context before it asks for a nonce |
+| `AES_GCM.Decrypt` and `AES_GCM.Explicit_Nonce` on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_GCM_SIV` and `AES_CMAC.SIV` (encryption and decryption) on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_CMAC`: `Generate` and `Start` on an uninitialized context, `Update` and the `Finish` operations without a started message | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_CMAC.KDF` (every derivation) on an uninitialized context | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.KW` on an uninitialized context, or with lengths outside the preconditions (key data, output buffers) | `Program_Error` | no, for callers that satisfy the precondition (a wrapped key of a wrong length fails with `Success` False) |
-| `Get_Random (X)` of every random source                  | `Random_Error`  | yes: no entropy, source failed its health tests, or generator not seeded |
-| `Nonce_Counters.Persistent.Next`                         | `Nonce_Storage_Error` | yes: the application's `Write_State` failed |
+| `Random.CTR_DRBG.Initialize` and `Reseed` with input lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
+| `Fault.Check` and `Fault.Check_Equal` (private), called by every operation that checks for faults | `Program_Error` | yes, with `ADACRYPT_FAULT=detect` (the default of `high_integrity`): a fault was detected; outputs are cleared first ([`ADACRYPT_FAULT`](build-options.md#adacrypt_fault)) |
+| `Get_Random (X)` of every random source (`Random.Entropy`, `Random.CTR_DRBG`, `Random.Fast_Key_Erasure.Generic_RNG`), and `Initialize` without `Success` of `Random.Seeding` | `Random_Error` | yes: no entropy, source failed its health tests, or generator not seeded |
+| `Nonce_Counters.Persistent.Next` | `Nonce_Storage_Error` | yes: the application's `Write_State` failed |
+<!-- /exceptions -->
 
-The `Program_Error` checks are defensive: against nonce reuse and use of
-an uninitialized key when assertions are disabled. For SPARK callers, GNATprove
+The `Program_Error` checks marked "no" are defensive: against nonce
+reuse and use of an uninitialized key when assertions are disabled. For SPARK callers, GNATprove
 proves the preconditions and therefore that these statements are never
 executed; they cannot be covered by tests and are justified by that proof
 (DO-333 allows formal analysis in place of testing).
@@ -521,19 +532,27 @@ Exempted regions are marked in the source with
 each with its justification. Every exemption is code that tests cannot
 reach:
 
+<!-- exemptions -->
 | Unit | Code | Why tests cannot reach it |
 |---|---|---|
 | `Random.Entropy.Platform` (Linux) | failure or interruption of `getrandom` | only without a kernel entropy pool, under a seccomp filter or with a signal during the call |
 | `Random.Entropy` | `Random_Error` and the uninitialized generator when the platform source fails | follows from the line above |
 | `Random.Entropy` | output that fails the health tests | only if the platform source breaks down |
+| `Random.Seeding` | `Random_Error`, and the failure branches of `Initialize`, when the platform source fails | follows from the lines above |
+| `Fork` (Linux) | the failure of `mmap` or `madvise`, and the fallback to the process ID | only on kernels before Linux 4.14, or when `mmap` fails |
 | `Self_Test` | every result but `Passed` | only with faulty code or hardware; checked by changing each expected value in turn |
+| `Self_Test` | the failure of the entropy source's health tests | only if the platform source breaks down |
 | `AES_GCM` | the `No_Source` case of `Next_Nonce` | excluded by the precondition and by the check in `Encrypt` |
+| `Random_Nonces` | `Program_Error` on a source copied by fork | `AES_GCM` refuses such a context before it asks for a nonce (`Test_Fork`) |
 | `Nonce_Counters` | `First_Count > Length` in `Remaining` | never set by `Initialize` or `Decode`; kept because the type does not express it |
-| `AES_GCM.Files` | a short read | only if another process shortens the file while it is read |
+| `File_IO` | a short read | only if another process shortens the file while it is read |
+| `File_IO` | the C library out of memory | only when `fdopen` cannot allocate its stream |
 | `AES_GCM.Files` | associated data beyond the GCM limit | only in files of more than 64 GiB |
+<!-- /exemptions -->
 
 A new exemption needs the same: a justification in the pragma and a row
-in this table.
+in this table (CI checks that every unit with an exemption has a row,
+and every row a unit with an exemption, `tools/check_docs.py`).
 
 ## Not provided (yet)
 
@@ -543,7 +562,6 @@ in this table.
   packaged in Alire; building it needs Libadalang, Langkit and the LKQL
   libraries. Until a CI job builds it, the restrictions above, the GNAT
   style checks (`-gnatyg`) and SPARK cover part of a coding standard.
-- Worst-case stack analysis per subprogram (`-fstack-usage` is planned).
 - Qualification of the tools (GNATprove, GNATcoverage, the compiler):
   qualification kits are available commercially from AdaCore and are a
   matter for the projects that need them.

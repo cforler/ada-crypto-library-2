@@ -96,6 +96,7 @@ hard to misuse.
 | A4 | In-place and overlapping parameters (`Encrypt_Block (X, X)`) are either supported or excluded: SPARK reports aliasing. | proof |
 | A5 | Buffer handling of incremental APIs: empty pieces, pieces of every length, the last block (CMAC holds it back), calls in the wrong order. | auto: incremental tests 0 .. 70 bytes × piece sizes 1 .. 20; misuse tests |
 | A6 | Stack use is bounded and known: no recursion, no indirect calls, no frame of variable size, and the worst case of every public operation on Cortex-M is computed from the compiler's call graph, stays below a limit and is documented, so integrators can size task stacks (a stack overflow on a light runtime goes unnoticed). | auto: `make stack-check` |
+| A7 | Every exception the core can raise is documented, with whether a correct caller can reach it (integrators design the safe state around it), and the documentation is checked against every `raise` in the code; so are the coverage exemptions. | auto: `tools/check_docs.py` (docs/consistency.md) |
 
 ## F: Formats and files
 
@@ -207,3 +208,4 @@ item above if none fits.
 | Z3 | AES-KWP unwrapping left a compiler temporary of the (secret) length field in its frame, which `Scrub_Stack` does not clear; AES-KW wrapping left its last check value. Now the checks run in a procedure of their own (`KWP_Check`, never inlined), and the values are cleared. | `Test_Stack_Scrub` (dev build) | before merge (#83) |
 | T3 | The fault campaign counted a detected fault that only turned into a rejection (output cleared, unwrap failed, no stop) as contained: deleting the stop after a detected fault in AES-KW (`Stop_On_Fault`) passed every test. The campaign now bounds the contained faults of each operation to the injection points of its final tag comparison. | mutation testing (docs/mutation.md) | #85 |
 | T3 | `Test_Stack_Scrub` ran AES-KW's operations in one sequence; the last overwrote what an earlier one left, so deleting `Scrub_Stack` from `Wrap` or `Unwrap` passed every test. Each public operation now also runs last in a check of its own. | mutation testing (docs/mutation.md) | #85 |
+| A7 | The exceptions table of docs/high-integrity.md claimed to list "exactly" the places the core raises, but missed AES-CMAC, the CMAC KDF, AES-SIV, AES-GCM-SIV, the input checks of CTR_DRBG, the reachable fork check of AES-GCM, `Random.Seeding` and the `Program_Error` of fault detection; the exemptions table missed four units. Both are now checked against the code. | consistency review | #86 |

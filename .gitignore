@@ -13,3 +13,5 @@ dist/
 fuzz/build/
 fuzz/findings/
 mutation-results.jsonl
+__pycache__/
+*.pyc

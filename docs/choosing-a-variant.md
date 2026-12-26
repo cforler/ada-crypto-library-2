@@ -75,7 +75,10 @@ which also cover CPUs not named here. On the Cortex-M3 the long
 multiplication (32 x 32 -> 64) finishes early for small operands; `32`
 avoids it and uses only the short one, which is constant-time there.
 
-Speed on an Intel Xeon at 2.3 GHz (GNAT 13, `make ARCH=... bench`):
+Speed on an Intel Xeon at 2.3 GHz (GNAT 13, `make ARCH=... bench`; an
+early version of the library, before GNAT 14 became the minimum. Newer
+measurements with GNAT 16, for `portable` and `aesni` and every build
+option: [Build options: Measurements](build-options.md#measurements)):
 
 | Operation               | `portable` | `32`    | `64`    | `aesni`  |
 |-------------------------|------------|---------|---------|----------|

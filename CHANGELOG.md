@@ -45,6 +45,15 @@ the release workflow puts it into the release notes (docs/releases.md).
   interface or output; the static worst-case stack bound on Cortex-M
   drops from 11 080 to 11 008 bytes.
 
+### Fixed
+
+- Documentation: the table of exceptions the core raises
+  (docs/high-integrity.md) lacked most of them, among them the reachable
+  `Program_Error` of AES-GCM on a context copied by fork and of fault
+  detection; it is now complete and checked against the code in CI, as
+  are the coverage exemptions, the units of the README and the test
+  vectors (docs/consistency.md).
+
 ## [2.0.0-alpha.2] - 2026-12-25
 
 Second pre-release: no change of the interface; what changed is around
