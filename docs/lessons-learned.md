@@ -291,3 +291,21 @@ every mutant again and rebuilds the backlog from that run.
 **How we know it works.** The kill was traced to the mutant before it
 (the same failure, in the same shard); the full run of #90 is the
 check that results no longer depend on the order.
+## L-12: The package diagram forgotten again (2026-12-26)
+
+**What happened.** #91 added `with Adacrypt.Fault` to `CTR_DRBG` and the
+fast-key-erasure generator; the package diagram was not regenerated, and
+CI ("Package diagram up to date") failed. CONTRIBUTING asks for `make
+diagram` when dependencies change, but the rule was not followed.
+
+**Why the process allowed it.** The checks that need no build ran only
+in CI, minutes after the push, one job among many; nothing made running
+them locally a habit.
+
+**What changed** (#91): `make checks` runs, in seconds, the checks of the
+job "Changes" that need no build (package diagram, documentation against
+the code, mutation lists, OpenSSF answers); CONTRIBUTING asks for it
+before every push. The CI check stays the guarantee.
+
+**How we know it works.** `make checks` reports the stale diagram on the
+commit before the fix and passes after it.

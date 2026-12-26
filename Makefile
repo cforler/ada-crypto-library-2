@@ -25,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check opt-check hardening-check examples diagram mutation clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check opt-check hardening-check examples diagram mutation checks clean
 
 all: build test prove
 
@@ -196,6 +196,15 @@ fuzz:
 bench:
 	cd tests && $(ALR) exec -- gprbuild -q -s -P ../bench/adacrypt_bench.gpr $(X) \
 	  -XADACRYPT_BUILD_MODE=release && ../bench/bin/$(ARCH)/bench_main
+
+# The quick checks of the job "Changes" that need no build: package
+# diagram, documentation against the code, mutation lists, OpenSSF
+# answers. Seconds; run before every push (docs/lessons-learned.md L-12).
+checks:
+	python3 tools/package_diagram.py check
+	python3 tools/check_docs.py check
+	python3 tools/mutation.py lint
+	python3 tools/openssf_answers.py check
 
 # Mutation testing (docs/mutation.md): every mutant of src/ against the
 # test suite; long (hours on two cores; CI runs it weekly in shards).
