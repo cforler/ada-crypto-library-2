@@ -96,11 +96,20 @@ tests cannot see:
 | `killed-ct` | `make ct-check` (Valgrind) | branches or indices on secret data |
 | `survived` | – | to review |
 
-The id of a mutant is a hash of its file, the text of its line, the
-operator and the occurrence on the line; it does not depend on the line
-number, so a reviewed survivor stays reviewed when other code moves. A
-change of the line itself makes a new mutant, which is then reviewed
-again.
+The id of a mutant is a hash of its file, its context (the text of its
+line, the subprogram it is in, and the nearest code lines before and
+after it), the operator and the change; the same context twice is told
+apart by its occurrence. It does not depend on the line number, so a
+reviewed survivor stays reviewed when code elsewhere is added or
+removed. A change of the line or of its neighbours makes a new mutant,
+which is then reviewed again. (The first version used the line text and
+its occurrence in the whole file: adding one more `Memory.Scrub_Stack;`
+renumbered every later one, #87.)
+
+Every run of the test suite starts without `tests/tmp`, where the tests
+keep their files: a mutant that skips a `Close` or `Remove` would
+otherwise leave a file behind that makes the next mutant's run fail, a
+kill that mutant did not earn (seen in the first runs).
 
 Builds are incremental: only the mutated file is recompiled (forced, as
 gprbuild's timestamps cannot be trusted when files change within a
@@ -118,7 +127,11 @@ later pull requests. The backlog is a ratchet:
   is neither reviewed nor in the backlog does: new code must not add
   untested behaviour;
 - the backlog may only shrink: a pull request that adds an id to it fails
-  (`mutation.py ratchet` compares it with the base of the pull request);
+  (`mutation.py ratchet` compares it with the base of the pull request).
+  The one exception is a pull request that changes `tools/mutation.py`
+  itself: a fixed bug of the tool can turn wrong kills into survivors,
+  and such a pull request may rebuild the backlog from its own full run
+  (`mutation.py backlog`), with the reason in its description;
 - an entry whose mutant a test now kills, or which is reviewed in
   `tools/mutation_survivors.txt`, must leave the backlog (`check` and
   `lint` fail otherwise);

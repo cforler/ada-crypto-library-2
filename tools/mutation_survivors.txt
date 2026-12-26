@@ -2,10 +2,11 @@
 #
 # One line per mutant: its id (tools/mutation.py list shows them), a
 # space, and why the survivor is acceptable. The id depends on the file,
-# the text of the line, the operator and the occurrence, not on the line
-# number: it stays valid when other lines move. A survivor that is a gap
-# in the tests gets a test instead of a line here.
+# the line's text, subprogram and neighbouring code lines, and the
+# operator, not on the line number: it stays valid when code elsewhere
+# changes. A survivor that is a gap in the tests gets a test instead of a
+# line here.
 #
 # src/adacrypt-aes-kw.adb
-fcfec3e027a9 AES.KW.Unwrap: upper bound Max_Length + Overhead -> Max_Length - Overhead only differs for wrapped inputs above 2**28 - 8 bytes (256 MiB); a test would unwrap 2**25 semiblocks six times (minutes).
-9639771fd9cf AES.KW.Wrap_Padded: MLI byte 0, Shift_Right (MLI, 24) -> Shift_Left: equal (0) for every length below 2**24 bytes; testing the top byte needs a 16 MiB input (seconds per run in the bitsliced builds). The encoding of the other bytes is covered by the ACVP and Wycheproof vectors.
+4279f60e7bcd AES.KW.Unwrap: upper bound Max_Length + Overhead -> Max_Length - Overhead only differs for wrapped inputs above 2**28 - 8 bytes (256 MiB); a test would unwrap 2**25 semiblocks six times (minutes).
+2b714398fd11 AES.KW.Wrap_Padded: MLI byte 0, Shift_Right (MLI, 24) -> Shift_Left: equal (0) for every length below 2**24 bytes; testing the top byte needs a 16 MiB input (seconds per run in the bitsliced builds). The encoding of the other bytes is covered by the ACVP and Wycheproof vectors.
