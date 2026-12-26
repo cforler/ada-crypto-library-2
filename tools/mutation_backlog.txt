@@ -88,7 +88,6 @@ f2d6dd2d742a src/adacrypt-aes_gcm_siv.adb:376 SDL (statement deleted): Memory.Sc
 e7543b2d368b src/adacrypt-aes_gcm_siv.adb:416 SDL (statement deleted): Compute_Tag (Auth_Key, Enc, Received_Nonce, Associated_Data, Message, Expected);
 65ca65cec285 src/adacrypt-aes_gcm_siv.adb:417 LOR (and -> or): Mask := Mask and Tag_Compare.Mask (Expected, Auth_Tag);
 1d9421f9655a src/adacrypt-constant_time.adb:16 AOR (- -> +): Diff := Diff or (Left (I) xor Right ((I - Left'First) + Right'First));
-b51e768f6392 src/adacrypt-constant_time.adb:21 AOR (- -> +): Left (J) = Right ((J - Left'First) + Right'First)));
 b4619843676d src/adacrypt-nonce_counters-persistent.adb:81 SHR (Shift_Right -> Shift_Left): State (F + 7 + I) := Byte'Mod (Shift_Right (Seq, 56 - 8 * I) and 16#FF#);
 c7a96d836b40 src/adacrypt-nonce_counters-persistent.adb:81 MSK (16#FF# -> 16#7F#): State (F + 7 + I) := Byte'Mod (Shift_Right (Seq, 56 - 8 * I) and 16#FF#);
 b942ed3837a4 src/adacrypt-nonce_counters-persistent.adb:193 SDL (statement deleted): Wipe (N.Counter);

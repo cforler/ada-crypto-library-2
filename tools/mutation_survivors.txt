@@ -26,3 +26,4 @@ a9f84272cd36 AES_GCM.Files.File_Decrypt: Wipe (Expected) after success: equivale
 # Defensive checks behind preconditions (#89)
 11112430736c AES_GCM.Generic_Context.Encrypt: Message'Length > Max_Message_Length -> >=: differs only for a message of exactly Max_Message_Length (Natural'Last - 28) bytes, which a test cannot allocate.
 2f5c154343ba AES_GCM.Encrypt: Message'Length > Max_Message_Length -> >=: as the line above.
+b51e768f6392 Constant_Time.Equal: mutates the continuation line of a pragma Loop_Invariant (ghost code, checked only with assertions), not the behaviour; it differs only for arrays not starting at index 0, and its kill depends on which inputs reach the invariant, so it flips between runs. The tool should not mutate contracts (to be fixed: it skips only the first line of a multi-line pragma).
