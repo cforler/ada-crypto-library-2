@@ -208,7 +208,6 @@ c0c093e65465 src/aes/aesni/adacrypt-aes.adb:264 SDL (statement deleted): Fault.I
 9847deff96ba src/aes/aesni/adacrypt-aes.adb:270 SDL (statement deleted): Memory.Wipe (Check);
 4cde901ed344 src/aes/aesni/adacrypt-aes.adb:289 NEG (negated condition): if Fault.Enabled then
 f28929fdba90 src/aes/aesni/adacrypt-aes.adb:290 SDL (statement deleted): Fault.Inject (Output);
-dde32e14573f src/aes/aesni/adacrypt-aes.adb:314 NEG (negated condition): if not Fault.Enabled then
 69b24ba302f6 src/aes/aesni/adacrypt-aes.adb:327 SDL (statement deleted): Fault.Inject (Data (First .. Last));
 a8c7b28f1045 src/aes/aesni/adacrypt-aes.adb:339 SDL (statement deleted): Memory.Wipe (Copy);
 cfeb25ffb740 src/aes/bitsliced/adacrypt-aes-inverse.adb:65 NEG (negated condition): if Fault.Enabled then
@@ -228,7 +227,6 @@ b066ab8abe56 src/aes/bitsliced/adacrypt-aes.adb:232 SDL (statement deleted): Fau
 250b29d2d270 src/aes/bitsliced/adacrypt-aes.adb:238 SDL (statement deleted): Memory.Wipe (Check);
 7c1206f8b221 src/aes/bitsliced/adacrypt-aes.adb:257 NEG (negated condition): if Fault.Enabled then
 52ebe9ce7efc src/aes/bitsliced/adacrypt-aes.adb:258 SDL (statement deleted): Fault.Inject (Output);
-d1026d2aa0c2 src/aes/bitsliced/adacrypt-aes.adb:282 NEG (negated condition): if not Fault.Enabled then
 e6434afb5422 src/aes/bitsliced/adacrypt-aes.adb:295 SDL (statement deleted): Fault.Inject (Data (First .. Last));
 2059f2c6f1b5 src/aes/bitsliced/adacrypt-aes.adb:307 SDL (statement deleted): Memory.Wipe (Copy);
 95d67ad42da9 src/arch/32/adacrypt-gf128.adb:82 SHR (Rotate_Left -> Rotate_Right): return Rotate_Left (Y, 16);

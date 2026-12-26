@@ -232,6 +232,7 @@ their reviews were lost).
 
 **How we know it works.** The same local run with the fix reports the
 seven mutants as survivors again, as the CI run did.
+
 ## L-10: A promise in prose that the code did not keep (2026-12-26)
 
 **What happened.** docs/build-options.md said that the defensive checks
