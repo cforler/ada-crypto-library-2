@@ -11,13 +11,8 @@ ff0f3868edd7 src/adacrypt-aes-kw.adb:314 MSK (16#FF# -> 16#7F#): Byte'Mod (Shift
 4e678dd5165f src/adacrypt-aes_cmac-siv.adb:226 SDL (statement deleted): S2V_Final (Ctx, D, Message, Cipher => False, Received => Auth_Tag, V => Expected);
 8e95b40af570 src/adacrypt-aes_cmac-siv.adb:227 LOR (and -> or): Mask := Mask and Tag_Compare.Mask (Expected, Auth_Tag);
 48cc5d2c60c0 src/adacrypt-aes_cmac-siv.adb:244 SDL (statement deleted): Memory.Wipe (Expected);
-6f54c24e1a52 src/adacrypt-aes_cmac-siv.adb:264 SDL (statement deleted): AES.Wipe (K1);
-7ada6d8df002 src/adacrypt-aes_cmac-siv.adb:265 SDL (statement deleted): AES.Wipe (K2);
 65f62d297175 src/adacrypt-aes_cmac-siv.adb:268 SDL (statement deleted): Memory.Scrub_Stack;
-75c83d0d3a0d src/adacrypt-aes_cmac-siv.adb:281 SDL (statement deleted): AES.Wipe (K1);
 85eb6ab132b7 src/adacrypt-aes_cmac-siv.adb:285 SDL (statement deleted): Memory.Scrub_Stack;
-f048ed09b4a7 src/adacrypt-aes_cmac-siv.adb:298 SDL (statement deleted): AES.Wipe (K1);
-250153841c5d src/adacrypt-aes_cmac-siv.adb:299 SDL (statement deleted): AES.Wipe (K2);
 008ecb20553c src/adacrypt-aes_cmac-siv.adb:302 SDL (statement deleted): Memory.Scrub_Stack;
 3c5a6119d20c src/adacrypt-aes_cmac-siv.adb:330 SDL (statement deleted): Memory.Wipe (D);
 1fb1f0bd0c44 src/adacrypt-aes_cmac-siv.adb:333 SDL (statement deleted): Memory.Scrub_Stack;

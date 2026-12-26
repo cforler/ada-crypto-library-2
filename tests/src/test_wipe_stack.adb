@@ -41,6 +41,7 @@ with Adacrypt.AES;
 with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
+with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Files;
@@ -328,6 +329,82 @@ procedure Test_Wipe_Stack is
    --  repair the file: it must not be left behind (external source audit,
    --  finding F3). The file here has a changed tag, so Expected is the
    --  original tag, which the test knows and which appears nowhere else.
+   --  AES_CMAC.SIV.Initialize splits the key into two halves (K1 for
+   --  CMAC, K2 for counter mode) in its own frame, where its Scrub_Stack
+   --  does not reach: it must clear them itself. After Initialize, no
+   --  piece of the key may be on the stack (mutation testing found that
+   --  deleting either clearing went unnoticed).
+   generic
+      type Key_Type is private;
+      with procedure Initialize (Ctx : out AES_CMAC.SIV.Context; Key : Key_Type);
+   procedure Check_SIV_Key (Name : String; Key : Key_Type);
+
+   procedure Check_SIV_Key (Name : String; Key : Key_Type) is
+      type Key_Access is access Key_Type;
+      Secret : constant Key_Access := new Key_Type'(Key);
+      Size   : constant Natural := Key_Type'Size / 8;
+      Image  : Byte_Array (1 .. Size)
+      with Import, Address => Secret.all'Address;
+
+      Leave_Switch : Boolean := True
+      with Volatile;
+
+      --  The context on the heap: on the stack it would hold round keys
+      --  (with AES-NI the first one is the key half itself), and wiping it
+      --  before the scan would overwrite the frame Initialize left.
+      type Context_Access is access AES_CMAC.SIV.Context;
+      Ctx : constant Context_Access := new AES_CMAC.SIV.Context;
+
+      --  Initialize, or (the canary) a copy of the key left behind.
+      procedure Scope (Leave : Boolean)
+      with No_Inline;
+      pragma Machine_Attribute (Scope, "noipa");
+
+      procedure Scope (Leave : Boolean) is
+         Copy : Key_Type;
+      begin
+         if Leave then
+            Copy := Secret.all;
+            Escape (Copy'Address);
+         else
+            Initialize (Ctx.all, Secret.all);
+         end if;
+      end Scope;
+
+      procedure Deep (Leave : Boolean)
+      with No_Inline;
+      pragma Machine_Attribute (Deep, "noipa");
+
+      procedure Deep (Leave : Boolean) is
+         Pad : Byte_Array (1 .. 4_096)
+         with Volatile;
+      begin
+         Pad (Pad'First) := 0;
+         Scope (Leave);
+         Pad (Pad'Last) := Pad (Pad'First);
+      end Deep;
+
+      Canary, Left : Natural;
+   begin
+      Clear_Stack;
+      Deep (Leave_Switch);
+      Canary := Pieces_Found (Image);
+      Leave_Switch := False;
+      Clear_Stack;
+      Deep (Leave_Switch);
+      Left := Pieces_Found (Image);
+      AES_CMAC.SIV.Wipe (Ctx.all);
+      Check (Name & ": canary (the scan finds a key left behind)", Canary > 0);
+      Check (Name & ": no piece of the key left after Initialize", Left = 0);
+   end Check_SIV_Key;
+
+   procedure Check_SIV_256 is
+     new Check_SIV_Key (AES_CMAC.SIV.Key_256, AES_CMAC.SIV.Initialize);
+   procedure Check_SIV_384 is
+     new Check_SIV_Key (AES_CMAC.SIV.Key_384, AES_CMAC.SIV.Initialize);
+   procedure Check_SIV_512 is
+     new Check_SIV_Key (AES_CMAC.SIV.Key_512, AES_CMAC.SIV.Initialize);
+
    procedure Check_File_Decrypt;
 
    procedure Check_File_Decrypt is
@@ -444,4 +521,7 @@ begin
    Check_RNG ("Stack: fast-key-erasure generator");
    Check_DRBG ("Stack: CTR_DRBG");
    Check_File_Decrypt;
+   Check_SIV_256 ("Stack: AES-SIV key, 256 bits", [for I in 0 .. 31 => Byte (16#A0# + I)]);
+   Check_SIV_384 ("Stack: AES-SIV key, 384 bits", [for I in 0 .. 47 => Byte (16#80# + I)]);
+   Check_SIV_512 ("Stack: AES-SIV key, 512 bits", [for I in 0 .. 63 => Byte (16#40# + I)]);
 end Test_Wipe_Stack;
