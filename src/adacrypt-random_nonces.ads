@@ -14,7 +14,7 @@ with Adacrypt.AES;
 with Adacrypt.Fork;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 
-private package Adacrypt.Nonces
+private package Adacrypt.Random_Nonces
   with SPARK_Mode, Preelaborate
 is
 
@@ -63,4 +63,4 @@ private
    function Remaining (Src : Random_Source) return Interfaces.Unsigned_64 is
      (if Can_Next (Src) then Max_Random_Nonces - Src.Drawn else 0);
 
-end Adacrypt.Nonces;
+end Adacrypt.Random_Nonces;

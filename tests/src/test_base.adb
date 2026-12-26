@@ -7,6 +7,7 @@ with Adacrypt.Memory;
 with Adacrypt.AES;
 with Adacrypt.Random;
 with Adacrypt.Random.Entropy;
+with Adacrypt.Random.Seeding;
 with Adacrypt.Random.Default;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_768;
@@ -106,22 +107,22 @@ procedure Test_Base is
          X1, X2 : AES.Key_256;
          Ok_R, Ok_L, Ok_C : Boolean;
       begin
-         Random.Entropy.Initialize (R1, Ok_R);
-         Random.Entropy.Initialize (R2);
+         Random.Seeding.Initialize (R1, Ok_R);
+         Random.Seeding.Initialize (R2);
          Random.Default.Get_Random (R1, X1);
          Random.Default.Get_Random (R2, X2);
          Check ("Entropy: Initialize of the default generator, two generators differ",
                 Ok_R and then Byte_Array (X1) /= Byte_Array (X2));
 
-         Random.Entropy.Initialize (L1, Ok_L);
-         Random.Entropy.Initialize (L2);
+         Random.Seeding.Initialize (L1, Ok_L);
+         Random.Seeding.Initialize (L2);
          Random.Fast_Key_Erasure.RNG_768.Get_Random (L1, X1);
          Random.Fast_Key_Erasure.RNG_768.Get_Random (L2, X2);
          Check ("Entropy: Initialize of RNG_768, two generators differ",
                 Ok_L and then Byte_Array (X1) /= Byte_Array (X2));
 
-         Random.Entropy.Initialize (C1, Ok_C);
-         Random.Entropy.Initialize (C2, Personalization => [1, 2, 3]);
+         Random.Seeding.Initialize (C1, Ok_C);
+         Random.Seeding.Initialize (C2, Personalization => [1, 2, 3]);
          Random.CTR_DRBG.Get_Random (C1, X1);
          Random.CTR_DRBG.Get_Random (C2, X2);
          Check ("Entropy: Initialize of CTR_DRBG, two generators differ",

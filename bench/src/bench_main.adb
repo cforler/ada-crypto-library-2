@@ -17,7 +17,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES.KW;
 with Adacrypt.AES_GCM_SIV;
-with Adacrypt.AES_SIV;
+with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
 with Adacrypt.Self_Test;
@@ -147,7 +147,7 @@ procedure Bench_Main is
 
    procedure Bench_AES_SIV (Length : Positive; Label : String);
    procedure Bench_AES_SIV (Length : Positive; Label : String) is
-      use AES_SIV;
+      use AES_CMAC.SIV;
       Ctx : Context;
       M   : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
       C   : Buffer_Access := new Byte_Array (0 .. Length - 1);
@@ -168,7 +168,7 @@ procedure Bench_Main is
       procedure Run_Seal is new Measure (Seal);
       procedure Run_Open is new Measure (Open);
    begin
-      Initialize (Ctx, AES_SIV.Key_256'[others => 3]);
+      Initialize (Ctx, AES_CMAC.SIV.Key_256'[others => 3]);
       Run_Seal ("AES-128-SIV Encrypt " & Label, Length);
       Run_Open ("AES-128-SIV Decrypt " & Label, Length);
       Wipe (Ctx);

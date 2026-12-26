@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vectors for Adacrypt.AES_SIV, created with an independent
+"""Vectors for Adacrypt.AES_CMAC.SIV, created with an independent
 implementation: AESSIV of the Python package "cryptography" (RFC 5297).
 
 Nonce-based tests have the components [associated data, nonce],

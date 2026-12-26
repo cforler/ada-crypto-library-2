@@ -74,12 +74,12 @@ Three things every program needs to know:
 | Encrypt a file                                              | `AES_GCM.Files` (profile `full`)            | [`gcm_file`](../examples/src/gcm_file.adb) |
 | Check a file before using it (firmware, configuration)      | `AES_CMAC.Files` (profile `full`)           | [`cmac_file`](../examples/src/cmac_file.adb) |
 | Create a key                                                | `Random.Entropy.Get_Random`                 | all examples |
-| Many random numbers (nonces, tokens, padding)               | `Random.Default`, set up with `Random.Entropy.Initialize` | README |
+| Many random numbers (nonces, tokens, padding)               | `Random.Default`, set up with `Random.Seeding.Initialize` | README |
 | Random numbers by NIST SP 800-90A                           | `Random.CTR_DRBG`                           | README |
 | A key that outlives the program (control units, sensors)    | AES-GCM with `Nonce_Counters.Persistent`    | [`persistent_counter`](../examples/src/persistent_counter.adb) |
 | Several keys from one master key (per purpose, per device)  | `AES_CMAC.KDF` (NIST SP 800-108r1)          | [`derive_keys`](../examples/src/derive_keys.adb) |
-| Encryption where nonces may repeat (restored state, weak RNG) | `AES_GCM_SIV` (RFC 8452) or `AES_SIV` (RFC 5297, no polynomial MAC) | README |
-| Wrap a key under another key (deterministic)                | `AES_SIV.Encrypt_Deterministic` (RFC 5297) | README |
+| Encryption where nonces may repeat (restored state, weak RNG) | `AES_GCM_SIV` (RFC 8452) or `AES_CMAC.SIV` (RFC 5297, no polynomial MAC) | README |
+| Wrap a key under another key (deterministic)                | `AES_CMAC.SIV.Encrypt_Deterministic` (RFC 5297) | README |
 | A protocol that sets the nonce itself (TLS records, ...)    | `AES_GCM.Explicit_Nonce`, only then         | README |
 
 Plain `AES` encrypts single 16-byte blocks. You will rarely need it
@@ -157,7 +157,7 @@ nonce reveals the XOR of two messages and lets an attacker forge tags.
 Explicit_Nonce.Encrypt (Ctx, My_Counter_As_Nonce, ...);
 
 --  RIGHT: the context chooses the nonce.
-Random.Entropy.Initialize (Ctx, Key);   --  random nonces
+Random.Seeding.Initialize (Ctx, Key);   --  random nonces
 AES_GCM.Encrypt (Ctx, Header, Message, Ciphertext);
 ```
 
@@ -171,7 +171,7 @@ are equal.
 
 The counter of an `Encrypt_Context` lives in memory. If the program
 starts again with the same key, it starts again at the first nonce.
-Either use random nonces (`Random.Entropy.Initialize (Ctx, Key)`, the
+Either use random nonces (`Random.Seeding.Initialize (Ctx, Key)`, the
 default), a new key per run, or keep the counter in non-volatile memory
 with `Nonce_Counters.Persistent`. The same holds for two senders with the
 same key and the same `Fixed`: they repeat each other's nonces.
@@ -181,18 +181,18 @@ same key and the same `Fixed`: they repeat each other's nonces.
 ```ada
 --  WRONG: the context is set up before fork; parent and child would
 --  use the same nonces under the same key.
-Random.Entropy.Initialize (Ctx, Key);
+Random.Seeding.Initialize (Ctx, Key);
 Pid := Fork;
 AES_GCM.Encrypt (Ctx, ...);         --  raises Program_Error in the child
 
 --  RIGHT: set up in the process that uses it.
 Pid := Fork;
-Random.Entropy.Initialize (Ctx, Key);
+Random.Seeding.Initialize (Ctx, Key);
 AES_GCM.Encrypt (Ctx, ...);
 ```
 
 ACL 2.0 detects copies made by `fork` and refuses them (see the README,
-"Fork"); a generator copied this way needs `Random.Entropy.Initialize`
+"Fork"); a generator copied this way needs `Random.Seeding.Initialize`
 again. Snapshots of a virtual machine are not detected: there, take
 random bytes from `Random.Entropy`.
 

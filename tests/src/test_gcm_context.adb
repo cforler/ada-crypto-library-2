@@ -15,7 +15,7 @@ with Adacrypt.AES;
 with Adacrypt.AES_GCM;                 use Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Generic_Context;
-with Adacrypt.Random.Entropy;
+with Adacrypt.Random.Seeding;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 with Test_Support;                     use Test_Support;
 
@@ -168,7 +168,7 @@ procedure Test_GCM_Context is
    -- Test_Entropy_Seeded --
    -------------------------
 
-   --  Random.Entropy.Initialize (Ctx, Key): random nonces, the seed from
+   --  Random.Seeding.Initialize (Ctx, Key): random nonces, the seed from
    --  the platform's source. Two contexts with the same key get different
    --  nonces; every key size encrypts correctly.
    procedure Test_Entropy_Seeded is
@@ -176,8 +176,8 @@ procedure Test_GCM_Context is
       C1, C2 : Packed;
       Ok     : Boolean;
    begin
-      Random.Entropy.Initialize (A, K128);
-      Random.Entropy.Initialize (B, K128);
+      Random.Seeding.Initialize (A, K128);
+      Random.Seeding.Initialize (B, K128);
       Check ("Entropy-seeded: Initialize",
              Can_Encrypt (A) and then Messages_Left (A) = 2**32);
       Encrypt (A, AAD, Message, C1);
@@ -186,22 +186,22 @@ procedure Test_GCM_Context is
              Nonce_Part (C1) /= Nonce_Part (C2));
       Check_128 ("Entropy-seeded, AES-128", K128, C1);
 
-      Random.Entropy.Initialize (A, K192);
+      Random.Seeding.Initialize (A, K192);
       Encrypt (A, AAD, Message, C1);
       Check_192 ("Entropy-seeded, AES-192", K192, C1);
 
-      Random.Entropy.Initialize (A, K256);
+      Random.Seeding.Initialize (A, K256);
       Encrypt (A, AAD, Message, C1);
       Check_256 ("Entropy-seeded, AES-256", K256, C1);
 
-      Random.Entropy.Initialize (A, K128, Ok);
+      Random.Seeding.Initialize (A, K128, Ok);
       Encrypt (A, AAD, Message, C1);
       Check_128 ("Entropy-seeded with Success, AES-128", K128, C1);
-      Random.Entropy.Initialize (A, K192, Ok);
+      Random.Seeding.Initialize (A, K192, Ok);
       Check ("Entropy-seeded with Success, AES-192", Ok and then Can_Encrypt (A));
       Encrypt (A, AAD, Message, C1);
       Check_192 ("Entropy-seeded with Success, AES-192", K192, C1);
-      Random.Entropy.Initialize (A, K256, Ok);
+      Random.Seeding.Initialize (A, K256, Ok);
       Check ("Entropy-seeded with Success, AES-256", Ok and then Can_Encrypt (A));
       Encrypt (A, AAD, Message, C1);
       Check_256 ("Entropy-seeded with Success, AES-256", K256, C1);

@@ -43,7 +43,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_GCM.Files`                   | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
 | `Adacrypt.AES_GCM.Explicit_Nonce`          | AES-GCM with a nonce set by the protocol   | no runtime errors proved                          |
 | `Adacrypt.AES_GCM_SIV`                     | AES-GCM-SIV (RFC 8452), nonce-misuse resistant | no runtime errors proved; zeros on failure proved |
-| `Adacrypt.AES_SIV`                         | AES-SIV (RFC 5297), nonce-misuse resistant, deterministic key wrapping; renames `AES_CMAC.SIV` | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES_CMAC.SIV`                    | AES-SIV (RFC 5297), nonce-misuse resistant, deterministic key wrapping | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES.KW`                          | AES-KW and AES-KWP key wrap (SP 800-38F, RFC 3394, RFC 5649) | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Nonce_Counters`                  | Counter nonces of any length               | no runtime errors proved                          |
 | `Adacrypt.Nonce_Counters.Persistent`       | Counter nonces kept in non-volatile memory | no runtime errors proved                          |
@@ -52,6 +52,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_CMAC.Files`                  | AES-CMAC tags of files (`.acmac`)          | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.AES_CMAC.KDF`                    | Key derivation, NIST SP 800-108r1          | no runtime errors proved                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
+| `Adacrypt.Random.Seeding`                  | Generators and AES-GCM contexts seeded from it | no runtime errors proved                      |
 | `Adacrypt.Random.Default`                  | The default generator (`RNG_256`)          | see `RNG_256`                                     |
 | `Adacrypt.Random.CTR_DRBG`                 | CTR_DRBG, AES-256 with derivation function | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Random.Fast_Key_Erasure.RNG_256` | Fast-key-erasure RNG, 16 blocks per refill | no runtime errors proved; zeros on failure proved |
@@ -60,7 +61,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_CTR` (private)               | Internal: counter mode for the modes       | no runtime errors proved                          |
 | `Adacrypt.AES.Inverse` (private)           | Internal: AES decryption, for AES-KW only  | no runtime errors proved (bitsliced body)         |
 | `Adacrypt.GF128` (private)                 | Internal: GHASH multiplication             | no runtime errors proved                          |
-| `Adacrypt.Nonces` (private)                | Internal: random nonces of the contexts    | no runtime errors proved                          |
+| `Adacrypt.Random_Nonces` (private)         | Internal: random nonces of AES_GCM         | no runtime errors proved                          |
 
 Correctness is checked by tests: the FIPS 197 examples, the S-box against
 FIPS 197 for all 256 inputs (and the inverse S-box), 197 AES-GCM, 202
@@ -107,7 +108,7 @@ procedure Example is
    Decrypted  : Byte_Array (Message'Range);
    Ok         : Boolean;
 begin
-   Random.Entropy.Initialize (Ctx, Key);                    --  random nonces
+   Random.Seeding.Initialize (Ctx, Key);                    --  random nonces
    AES_GCM.Encrypt (Ctx, No_Bytes, Message, Ciphertext);   --  nonce || encrypted message || tag
 
    AES_GCM.Initialize (Dec, Key);
@@ -115,7 +116,7 @@ begin
 end Example;
 ```
 
-- `Random.Entropy.Initialize (Ctx, Key)`, the default: random nonces
+- `Random.Seeding.Initialize (Ctx, Key)`, the default: random nonces
   (SP 800-38D 8.2.2) from a fast-key-erasure generator seeded from the
   platform's entropy source. Nothing to keep unique, and safe across
   restarts. SP 800-38D allows at most 2**32 random nonces **per key**;
@@ -197,7 +198,7 @@ portable, long messages at nearly the same speed). Keys are AES-128 or AES-256 (
 
 ### Without polynomial MAC: AES-SIV
 
-`AES_SIV` (RFC 5297) is misuse resistant like AES-GCM-SIV, but built only
+`AES_CMAC.SIV` (RFC 5297) is misuse resistant like AES-GCM-SIV, but built only
 from AES-CMAC and AES in counter mode. Its tag (the synthetic IV) is a
 CMAC-based pseudorandom function of the associated data, the nonce and
 the message; there is no polynomial hash (GHASH, POLYVAL) and so no hash
@@ -206,12 +207,12 @@ repeated nonce. A repeated nonce reveals only whether two messages are
 equal.
 
 ```ada
-Ctx : AES_SIV.Context;
+Ctx : AES_CMAC.SIV.Context;
 
-AES_SIV.Initialize (Ctx, Key);                    --  AES_SIV.Key_256, Key_384 or Key_512
-AES_SIV.Encrypt (Ctx, Nonce, AD, Message, Ciphertext, Auth_Tag);
-AES_SIV.Decrypt (Ctx, Nonce, AD, Ciphertext, Auth_Tag, Message, Ok);
-AES_SIV.Wipe (Ctx);
+AES_CMAC.SIV.Initialize (Ctx, Key);                    --  AES_CMAC.SIV.Key_256, Key_384 or Key_512
+AES_CMAC.SIV.Encrypt (Ctx, Nonce, AD, Message, Ciphertext, Auth_Tag);
+AES_CMAC.SIV.Decrypt (Ctx, Nonce, AD, Ciphertext, Auth_Tag, Message, Ok);
+AES_CMAC.SIV.Wipe (Ctx);
 ```
 
 A key holds two AES keys (CMAC and counter mode): 32 bytes for AES-128,
@@ -266,7 +267,7 @@ reordered, missing or truncated segments are detected. Files are
 processed in 4 KiB windows; memory use does not depend on the file size.
 
 ```ada
-Random.Entropy.Initialize (Ctx, Key);
+Random.Seeding.Initialize (Ctx, Key);
 AES_GCM.Files.File_Encrypt (Ctx, No_Bytes, "report.pdf", "report.pdf.agcm", Result);
 
 AES_GCM.Initialize (Dec, Key);
@@ -349,7 +350,7 @@ source, then as many keys and random bytes as needed.
 ```ada
 R : Random.Default.Generator;
 
-Random.Entropy.Initialize (R);                 --  seed from the platform
+Random.Seeding.Initialize (R);                 --  seed from the platform
 Random.Default.Get_Random (R, Key);            --  Key_128, Key_192, Key_256 or Byte_Array
 Random.Default.Wipe (R);
 ```
@@ -370,11 +371,13 @@ Random.CTR_DRBG.Get_Random (Drbg, Buffer);     --  generators take their state f
 
 Every generator is set up with `Initialize` (CTR_DRBG too, where SP
 800-90A says Instantiate) and takes new entropy with `Reseed`;
-`Random.Entropy.Initialize` sets up any of them from the platform.
+`Random.Seeding.Initialize` sets up any of them from the platform.
 
 - `Adacrypt.Random.Default`: the generator to use unless there is a
   reason for another; a renaming of `Fast_Key_Erasure.RNG_256`.
 - `Adacrypt.Random.Entropy` reads the platform's entropy source.
+- `Adacrypt.Random.Seeding` sets up the generators and AES-GCM contexts
+  with random nonces from it (the seed never leaves the package).
 - `Adacrypt.Random.CTR_DRBG`: NIST SP 800-90A CTR_DRBG with AES-256 and
   derivation function. Standardized; conditions raw entropy of uneven
   quality. Each request costs three extra AES blocks and one key schedule.
@@ -442,7 +445,7 @@ and refuses to go on in the child:
 
 | Object | In the child, after fork | What to do in the child |
 |--------|--------------------------|-------------------------|
-| `Random.Default`, `Fast_Key_Erasure` generators | wiped; `Get_Random` fails (`Success = False`, or `Random_Error`) | `Random.Entropy.Initialize (Gen)` or `Reseed` |
+| `Random.Default`, `Fast_Key_Erasure` generators | wiped; `Get_Random` fails (`Success = False`, or `Random_Error`) | `Random.Seeding.Initialize (Gen)` or `Reseed` |
 | `CTR_DRBG` | `Generate` reports `Reseed_Required` | `Reseed` with fresh entropy |
 | `AES_GCM.Encrypt_Context`, `Generic_Context` | `Encrypt` raises `Program_Error` | set up a new context |
 | `AES_GCM.Files.File_Encrypt` | raises `Program_Error` | set up a new context |

@@ -4,7 +4,7 @@
 --  The generator to use unless there is a reason for another:
 --
 --     R : Random.Default.Generator;
---     Random.Entropy.Initialize (R);          --  or Initialize (R, Seed)
+--     Random.Seeding.Initialize (R);          --  or Initialize (R, Seed)
 --     Random.Default.Get_Random (R, Key);
 --     Random.Default.Wipe (R);
 --

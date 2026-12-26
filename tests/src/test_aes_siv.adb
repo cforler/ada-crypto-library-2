@@ -21,7 +21,7 @@ with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 with Adacrypt;                     use Adacrypt;
-with Adacrypt.AES_SIV;
+with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SIV.Testing;
 with Test_Support;                 use Test_Support;
 
@@ -29,7 +29,7 @@ procedure Test_AES_SIV is
 
    use type Byte;
 
-   package SIV renames Adacrypt.AES_SIV;
+   package SIV renames Adacrypt.AES_CMAC.SIV;
 
    function Field (Line : String; N : Positive) return String;
    function Field (Line : String; N : Positive) return String is

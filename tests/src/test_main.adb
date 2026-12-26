@@ -10,7 +10,7 @@ with Ada.Text_IO;
 with Adacrypt.Test_AES;
 with Adacrypt.AES.Test_Inverse;
 with Adacrypt.Test_AES_CTR;
-with Adacrypt.Test_Nonces;
+with Adacrypt.Test_Random_Nonces;
 with Test_AES_CMAC;
 with Test_AES_GCM_SIV;
 with Test_AES_SIV;
@@ -50,7 +50,7 @@ begin
    Test_GCM_Files;
    Test_CMAC_Files;
    Test_Nonce_Counters;
-   Adacrypt.Test_Nonces;
+   Adacrypt.Test_Random_Nonces;
    Test_Fork;
    Test_Fault;
    Test_Self_Test;

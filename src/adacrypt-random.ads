@@ -22,7 +22,7 @@
 --
 --  Setting up: every generator is set up with Initialize and takes new
 --  entropy with Reseed (CTR_DRBG: SP 800-90A Instantiate and Reseed).
---  Random.Entropy.Initialize sets up a generator from the platform source.
+--  Random.Seeding.Initialize sets up a generator from the platform source.
 --  Wipe erases the state of every generator.
 --
 --  Copies by fork (Linux): a generator notices that the process was
@@ -31,7 +31,7 @@
 --  generators (Random.Default) wipe themselves and fail (Success False,
 --  or Random_Error); CTR_DRBG reports Reseed_Required. Reseed or
 --  Initialize the generator with fresh entropy in each process; for
---  Random.Default, Random.Entropy.Initialize (Gen) again.
+--  Random.Default, Random.Seeding.Initialize (Gen) again.
 --
 --  Copies not detected: snapshots of a virtual machine, and states saved
 --  and loaded again. Random.Entropy keeps no state (it reads the kernel's

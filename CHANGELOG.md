@@ -29,6 +29,16 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Changed
 
+- **Interface:** seeding from the platform source moved from
+  `Random.Entropy` to the new package `Random.Seeding`: write
+  `Random.Seeding.Initialize (R)` and `Random.Seeding.Initialize (Ctx,
+  Key)` instead of `Random.Entropy.Initialize`. `Random.Entropy` is now
+  the source alone (`Get_Random`) and depends on none of the packages it
+  seeds.
+- **Interface:** the renaming `Adacrypt.AES_SIV` is gone; AES-SIV is
+  `Adacrypt.AES_CMAC.SIV` (one name, as AES key wrap is `AES.KW`).
+- The private package `Nonces` is now `Random_Nonces`, beside the public
+  `Nonce_Counters`.
 - Counter mode is implemented once, in the private package `AES_CTR`,
   for AES-GCM, AES-GCM-SIV, AES-SIV, CTR_DRBG and fast key erasure
   (before: five copies with their own counter formats). No change of

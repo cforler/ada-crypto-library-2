@@ -12,6 +12,7 @@ with Adacrypt;               use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 with Adacrypt.Random.Entropy;
+with Adacrypt.Random.Seeding;
 
 procedure GCM_Message is
 
@@ -52,7 +53,7 @@ begin
 
    --  Sender: the context chooses every nonce, at random, with a seed
    --  from the operating system.
-   Random.Entropy.Initialize (Sender, Key);
+   Random.Seeding.Initialize (Sender, Key);
    AES_GCM.Encrypt (Sender, Header, Message, Ciphertext);
    Put_Line ("ciphertext:" & Ciphertext'Length'Image & " bytes"
              & " (nonce 12, message" & Message'Length'Image & ", tag 16)");

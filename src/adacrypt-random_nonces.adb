@@ -1,7 +1,7 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
-package body Adacrypt.Nonces
+package body Adacrypt.Random_Nonces
   with SPARK_Mode
 is
 
@@ -31,7 +31,7 @@ is
         (Xcov, Exempt_On,
          "Unreachable: AES_GCM refuses a context copied by fork before Next (Test_Fork)");
       if not Ok then
-         raise Program_Error with "Nonces.Next: nonce source copied by fork";
+         raise Program_Error with "Random_Nonces.Next: nonce source copied by fork";
       end if;
       pragma Annotate (Xcov, Exempt_Off);
       Src.Drawn := Src.Drawn + 1;
@@ -47,4 +47,4 @@ is
       Src.Drawn := 0;
    end Wipe;
 
-end Adacrypt.Nonces;
+end Adacrypt.Random_Nonces;
