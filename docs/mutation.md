@@ -118,7 +118,8 @@ go through all stages.
 
 ## The backlog (a ratchet)
 
-The first full run left 247 survivors unreviewed. Reviewing them all
+The first full run left 247 survivors unreviewed (288 after the fix of
+the wrong kills, below). Reviewing them all
 before the tool could be used would have held everything else up, so
 they are recorded in `tools/mutation_backlog.txt` and worked off in
 later pull requests. The backlog is a ratchet:
@@ -176,10 +177,14 @@ found two gaps in the tests, which are now closed:
 Two survivors are reviewed as practically untestable (they differ only
 for inputs of 16 MiB and 256 MiB).
 
-The first full run (2 270 mutants): 1 797 killed, 249 survived, 224
+The first full run (2 270 mutants, #85): 1 797 killed, 249 survived, 224
 stillborn (mostly `or` in a chain of `xor`, which Ada does not accept
-without parentheses), a score of 87.8 %. Of the 247 unreviewed
-survivors, 115 delete a zeroization (`Wipe`, `Scrub_Stack`): the same
-kind of gap as in AES-KW, where a later operation hides what an earlier
-one left. Others are release-build checks that coincide with findings
-of the external source audit (defensive checks behind preconditions).
+without parentheses), a score of 87.8 %. Some of those kills were wrong:
+a mutant that left a file in `tests/tmp` made the next mutants fail
+(docs/lessons-learned.md L-9). The full run after the fix (#87): 1 756
+killed, 290 survived (2 of them reviewed), 224 stillborn, a score of
+85.8 %; the backlog holds the other 288. Of the survivors, 122 delete a
+zeroization (`Wipe`, `Scrub_Stack`): the same kind of gap as in AES-KW,
+where a later operation hides what an earlier one left. Others are
+release-build checks that coincide with findings of the external source
+audit (defensive checks behind preconditions).

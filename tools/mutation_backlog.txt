@@ -237,15 +237,56 @@ e6434afb5422 src/aes/bitsliced/adacrypt-aes.adb:295 SDL (statement deleted): Fau
 8a8734323d60 src/full/adacrypt-aes_cmac-files.adb:148 SDL (statement deleted): Memory.Scrub_Stack;
 1afa1ff7789a src/full/adacrypt-aes_gcm-files.adb:74 MSK (16#FF# -> 16#7F#): Info (I) := Byte'Mod (Shift_Right (Index, 56 - 8 * I) and 16#FF#);
 ea5ad915ed24 src/full/adacrypt-aes_gcm-files.adb:74 SHR (Shift_Right -> Shift_Left): Info (I) := Byte'Mod (Shift_Right (Index, 56 - 8 * I) and 16#FF#);
+177e4662728b src/full/adacrypt-aes_gcm-files.adb:110 SDL (statement deleted): Refuse_If_Copied (Ctx);
 6525864a0bd7 src/full/adacrypt-aes_gcm-files.adb:130 SDL (statement deleted): Close (Output);
 911145d6ab12 src/full/adacrypt-aes_gcm-files.adb:132 SDL (statement deleted): Memory.Wipe (Plain);
 4fe43167e446 src/full/adacrypt-aes_gcm-files.adb:151 ROR (> -> >=): while Segment_Remaining > Window loop
 61691ac42130 src/full/adacrypt-aes_gcm-files.adb:177 SDL (statement deleted): Memory.Wipe (Plain);
+3edf9189cb39 src/full/adacrypt-aes_gcm-files.adb:180 SDL (statement deleted): Memory.Scrub_Stack;
 702d301c0a0e src/full/adacrypt-aes_gcm-files.adb:184 SDL (statement deleted): Close (Output);
+1385eeea12d2 src/full/adacrypt-aes_gcm-files.adb:192 SDL (statement deleted): Memory.Wipe (Plain);
+85aa97aa895b src/full/adacrypt-aes_gcm-files.adb:193 SDL (statement deleted): Memory.Scrub_Stack;
 0b915bf2b66e src/full/adacrypt-aes_gcm-files.adb:231 SDL (statement deleted): Close (Output);
+26f5db9433d8 src/full/adacrypt-aes_gcm-files.adb:235 SDL (statement deleted): Memory.Wipe (Plain);
 a0040bb32f54 src/full/adacrypt-aes_gcm-files.adb:264 AOR (- -> +): or else AD_Length > Remaining - Overhead (0)
+e538071416a1 src/full/adacrypt-aes_gcm-files.adb:273 ROR (> -> >=): if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
+518c4e2a748f src/full/adacrypt-aes_gcm-files.adb:273 AOR (- -> +): if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
+59a549bd0810 src/full/adacrypt-aes_gcm-files.adb:273 AOR (- -> +): if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
+1538b3da5563 src/full/adacrypt-aes_gcm-files.adb:274 SDL (statement deleted): Fail (Invalid_Format);
+611a38592c10 src/full/adacrypt-aes_gcm-files.adb:314 ROR (> -> >=): while AD_Remaining > Window loop
+98d4b05ebe53 src/full/adacrypt-aes_gcm-files.adb:328 ROR (> -> >=): while Length > Window loop
+b0ed225024ea src/full/adacrypt-aes_gcm-files.adb:356 SDL (statement deleted): Memory.Wipe (Plain);
+f469711c5e73 src/full/adacrypt-aes_gcm-files.adb:360 SDL (statement deleted): Memory.Scrub_Stack;
+a91ac8896b22 src/full/adacrypt-aes_gcm-files.adb:364 SDL (statement deleted): Close (Output);
+21843a8dd59f src/full/adacrypt-aes_gcm-files.adb:372 SDL (statement deleted): Memory.Wipe (Plain);
 6bd85e0771db src/full/adacrypt-aes_gcm-files.adb:373 SDL (statement deleted): Memory.Scrub_Stack;
+440113e27787 src/full/adacrypt-file_io.adb:22 ROR (> -> >=): if Data'Length > 0 then
+ed6419c3a60d src/full/adacrypt-file_io.adb:60 ROR (< -> <=): if FD < 0 then
 344c1013213e src/full/adacrypt-file_io.adb:70 SDL (statement deleted): GNAT.OS_Lib.Close (GNAT.OS_Lib.File_Descriptor (FD));
+0a1fbf817bf1 src/full/adacrypt-file_io.adb:71 SDL (statement deleted): Remove (Temp);
+493854879cb8 src/full/adacrypt-file_io.adb:88 ROR (> -> >=): if Data'Length > 0 then
+0ef21f4354de src/full/adacrypt-file_io.adb:130 SDL (statement deleted): GNAT.OS_Lib.Rename_File (From, To, Ok);
+232d8816eb3b src/full/adacrypt-file_io.adb:133 SDL (statement deleted): Remove (To);
+524de68733e7 src/full/adacrypt-file_io.adb:134 SDL (statement deleted): GNAT.OS_Lib.Rename_File (From, To, Ok);
+d3068a3d5cc2 src/random/linux/adacrypt-fork.adb:81 AOR (+ -> -): Address := Mmap (System.Null_Address, Page_Size, PROT_READ + PROT_WRITE,
+5e9b0ac5548c src/random/linux/adacrypt-fork.adb:82 AOR (+ -> -): MAP_PRIVATE + MAP_ANONYMOUS, -1, 0);
+f246cd07bc0a src/random/linux/adacrypt-fork.adb:87 ROR (/= -> =): if not Map_Failed (Address) and then Address /= System.Null_Address then
+731c6a6b44b6 src/random/linux/adacrypt-fork.adb:87 LOR (and then -> or else): if not Map_Failed (Address) and then Address /= System.Null_Address then
+799991bd7846 src/random/linux/adacrypt-fork.adb:87 NEG (negated condition): if not Map_Failed (Address) and then Address /= System.Null_Address then
+2769f7e5eaf4 src/random/linux/adacrypt-fork.adb:88 NEG (negated condition): if Madvise (Address, Page_Size, MADV_WIPEONFORK) = 0 then
+fb13d03ad8c6 src/random/linux/adacrypt-fork.adb:88 ROR (= -> /=): if Madvise (Address, Page_Size, MADV_WIPEONFORK) = 0 then
 1f0ea6c06568 src/random/linux/adacrypt-fork.adb:106 NEG (negated condition): if not Set_Up then
+315a7e66a62e src/random/linux/adacrypt-fork.adb:107 SDL (statement deleted): Set_Up_Page;
+60159ff7894e src/random/linux/adacrypt-fork.adb:114 NEG (negated condition): if Page /= 0 then
+5528fcbb6b71 src/random/linux/adacrypt-fork.adb:114 ROR (/= -> =): if Page /= 0 then
+4f694c549d68 src/random/linux/adacrypt-fork.adb:121 AOR (+ -> -): Counter := Counter + 1;
 3bf357b14a1e src/random/linux/adacrypt-fork.adb:129 NEG (negated condition): if Now /= Pid then
+21c13084c190 src/random/linux/adacrypt-fork.adb:129 ROR (/= -> =): if Now /= Pid then
+756d7789765c src/random/linux/adacrypt-fork.adb:130 AOR (+ -> -): Counter := Counter + 1;
+57aaa84a58ad src/random/linux/adacrypt-random-entropy-platform.adb:31 AOR (+ -> -): (Buf    => Buffer (Buffer'First + Done)'Address,
+ee61b3c1da9d src/random/linux/adacrypt-random-entropy-platform.adb:32 AOR (- -> +): Length => Interfaces.C.size_t (Buffer'Length - Done),
+c470befb32ee src/random/linux/adacrypt-random-entropy-platform.adb:38 ROR (> -> >=): if Result > 0 then
 6874d0ca85e0 src/random/linux/adacrypt-random-entropy-platform.adb:40 ROR (= -> /=): elsif Result < 0 and then GNAT.OS_Lib.Errno = EINTR then
+b8587a0a801f src/random/linux/adacrypt-random-entropy-platform.adb:40 ROR (< -> <=): elsif Result < 0 and then GNAT.OS_Lib.Errno = EINTR then
+99ad5d21cee8 src/random/linux/adacrypt-random-entropy-platform.adb:40 NEG (negated condition): elsif Result < 0 and then GNAT.OS_Lib.Errno = EINTR then
+7680d8bd2c7c src/random/linux/adacrypt-random-entropy-platform.adb:40 LOR (and then -> or else): elsif Result < 0 and then GNAT.OS_Lib.Errno = EINTR then
