@@ -47,6 +47,15 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Fixed
 
+- The health tests of `Random.Entropy` run continuously over all
+  requests (SP 800-90B), and each request draws 16 bytes more, never
+  handed out, that must differ from those of the request before: a
+  source that gave the same bytes on every call passed the tests before
+  (external source audit, finding F2). A failure now stays until the
+  program starts again. `Get_Random` and `Random.Seeding` keep one state
+  for the program: calls from several tasks must not overlap. Their
+  SPARK contracts name `Entropy.Source` as `In_Out`.
+
 - With fault detection (`ADACRYPT_FAULT=detect`, the default of
   `high_integrity`), `Wipe` of a key schedule, of `CTR_DRBG`, of the
   fast-key-erasure generators and of a nonce counter checks that it

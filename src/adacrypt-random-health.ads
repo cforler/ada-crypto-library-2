@@ -19,11 +19,26 @@
 --  with less entropy per byte must be conditioned first (for example by
 --  CTR_DRBG with its derivation function).
 --
---  Random.Entropy applies the tests to every request (the proportion test
---  needs requests of at least Window bytes); Adacrypt.Self_Test applies
---  both to 1024 bytes at start, as SP 800-90B asks for start-up tests.
+--  Passes applies both tests to one sequence of samples: Adacrypt.Self_Test
+--  uses it on 1024 bytes at start, as SP 800-90B asks for start-up tests.
+--
+--  Checked_Fill applies them continuously, as SP 800-90B asks of the tests
+--  while the source runs: Random.Entropy keeps one Monitor for every
+--  request it serves, so that a run or a window carries over from one
+--  request to the next (with short requests the proportion test would
+--  otherwise never see a whole window; external source audit, F2). On top
+--  of the two tests it draws Tail_Length bytes after every request, never
+--  handed out, and fails if they equal those after the request before: a
+--  source that gives the same bytes on every call passes both tests (each
+--  value occurs too rarely in a window) but not this one. Drawn bytes also
+--  start every proportion window and end every request, so the Monitor
+--  never holds a byte that was handed out. A failure stays: every later
+--  request fails too.
+--
 --  The tests work on secret data: they run in constant time; only the
 --  result (passed or not) is public.
+
+with Interfaces;
 
 package Adacrypt.Random.Health
   with SPARK_Mode, Pure
@@ -35,5 +50,49 @@ is
 
    --  True if Samples pass both tests.
    function Passes (Samples : Byte_Array) return Boolean;
+
+   --  Bytes drawn after every request, compared with those of the request
+   --  before.
+   Tail_Length : constant := 16;
+
+   --  The state of the continuous tests.
+   type Monitor is private;
+
+   --  True once a test has failed (it stays failed).
+   function Failed (M : Monitor) return Boolean;
+
+   use type Byte;
+
+   --  Fills X from Fill and applies the continuous tests to it, together
+   --  with the bytes drawn for the Monitor. Success is False if Fill
+   --  failed or a test has failed, now or before; X is then all zeros.
+   generic
+      with procedure Fill (Buffer : out Byte_Array; Success : out Boolean);
+   procedure Checked_Fill (M : in out Monitor; X : out Byte_Array; Success : out Boolean)
+   with
+     Post => (if not Success then (for all I in X'Range => X (I) = 0))
+               and then (if Failed (M) then not Success)
+               and then (if Failed (M'Old) then Failed (M));
+
+private
+
+   subtype Counter is Interfaces.Unsigned_32;
+   use type Counter;
+   subtype Run_Length   is Counter range 0 .. Repetition_Cutoff;
+   subtype Window_Count is Counter range 0 .. Window;
+   subtype Window_Pos   is Natural range 0 .. Window - 1;
+
+   type Monitor is record
+      Last  : Byte := 0;          --  the sample before (repetition count)
+      Run   : Run_Length := 0;    --  length of the current run; 0 before the first sample
+      Ref   : Byte := 0;          --  first sample of the current window
+      Count : Window_Count := 0;  --  samples equal to Ref in the window so far
+      Pos   : Window_Pos := 0;    --  samples of the window so far; 0: none yet
+      Tail  : Byte_Array (1 .. Tail_Length) := [others => 0];
+      Have_Tail : Boolean := False;   --  Tail holds the bytes after a request
+      Bad   : Boolean := False;
+   end record;
+
+   function Failed (M : Monitor) return Boolean is (M.Bad);
 
 end Adacrypt.Random.Health;

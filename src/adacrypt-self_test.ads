@@ -58,10 +58,10 @@ is
 
    procedure Entropy_Source (Result : out Outcome)
    with
-     Global => (Input => Random.Entropy.Source),
+     Global => (In_Out => Random.Entropy.Source),
      Post   => Result in Passed | Entropy_Failed;
 
    procedure Run (Result : out Outcome)
-   with Global => (Input => (Fork.State, Random.Entropy.Source));
+   with Global => (Input => Fork.State, In_Out => Random.Entropy.Source);
 
 end Adacrypt.Self_Test;

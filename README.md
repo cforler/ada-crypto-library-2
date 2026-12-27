@@ -432,10 +432,16 @@ failure yourself.
 tests of NIST SP 800-90B (`Adacrypt.Random.Health`): a source stuck at a
 value, or delivering far less entropy than claimed, makes the request
 fail like an unavailable source (`Success = False`, output all zeros, or
-`Random_Error`). The tests assume full entropy (8 bits per byte), as from
-`getrandom` or a conditioned hardware generator; a good source fails with
-probability 2**(-40) per byte. Feed a raw, unconditioned noise source
-through `CTR_DRBG` instead. They run in constant time.
+`Random_Error`). They run continuously over all requests (a run or a
+window carries over), and the 16 bytes drawn after every request, never
+handed out, must differ from those after the request before; after a
+failure every request fails. The tests assume full entropy (8 bits per
+byte), as from `getrandom` or a conditioned hardware generator; a good
+source fails with probability 2**(-40) per byte. Feed a raw,
+unconditioned noise source through `CTR_DRBG` instead. They run in
+constant time. The tests keep one state for the program: from several
+tasks, call `Get_Random` and `Random.Seeding` from one task or through a
+protected object.
 
 ### Self-tests
 

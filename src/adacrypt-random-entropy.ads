@@ -13,9 +13,19 @@
 --  on it.
 --
 --  Every request is checked with the health tests of SP 800-90B
---  (Random.Health): a source that has broken down makes the request fail
---  like an unavailable one. The source must deliver full entropy (8 bits
---  per byte); Adacrypt.Self_Test.Entropy_Source is the start-up test.
+--  (Random.Health), continuously from one request to the next: a source
+--  that has broken down makes the request fail like an unavailable one,
+--  and every later request too (until the program starts again). Each
+--  request draws Random.Health.Tail_Length bytes more from the platform,
+--  and one more for every 512 bytes, which are never handed out. The
+--  source must deliver full entropy (8 bits per byte);
+--  Adacrypt.Self_Test.Entropy_Source is the start-up test.
+--
+--  The tests keep one state for the whole program (part of Source): calls
+--  of Get_Random, and of the Random.Seeding operations that call it, must
+--  not overlap. A program with several tasks calls them from one task, or
+--  through a protected object of its own. (The library itself has no
+--  tasks.)
 --
 --  Random.Seeding sets up generators and AES-GCM contexts with seeds from
 --  this source. This package depends on none of them, so that every layer
@@ -35,43 +45,43 @@ is
    --  or is not available; X is then all zeros and must not be used.
    procedure Get_Random (X : out Byte_Array; Success : out Boolean)
    with
-     Global => (Input => Source),
+     Global => (In_Out => Source),
      Post   => (if not Success then (for all I in X'Range => X (I) = 0));
 
    procedure Get_Random (X : out AES.Key_128; Success : out Boolean)
    with
-     Global => (Input => Source),
+     Global => (In_Out => Source),
      Post   => (if not Success then (for all I in X'Range => X (I) = 0));
 
    procedure Get_Random (X : out AES.Key_192; Success : out Boolean)
    with
-     Global => (Input => Source),
+     Global => (In_Out => Source),
      Post   => (if not Success then (for all I in X'Range => X (I) = 0));
 
    procedure Get_Random (X : out AES.Key_256; Success : out Boolean)
    with
-     Global => (Input => Source),
+     Global => (In_Out => Source),
      Post   => (if not Success then (for all I in X'Range => X (I) = 0));
 
    --  Fills X with random bytes; raises Random_Error if the source fails.
    procedure Get_Random (X : out Byte_Array)
    with
-     Global            => (Input => Source),
+     Global            => (In_Out => Source),
      Exceptional_Cases => (Random_Error => True);
 
    procedure Get_Random (X : out AES.Key_128)
    with
-     Global            => (Input => Source),
+     Global            => (In_Out => Source),
      Exceptional_Cases => (Random_Error => True);
 
    procedure Get_Random (X : out AES.Key_192)
    with
-     Global            => (Input => Source),
+     Global            => (In_Out => Source),
      Exceptional_Cases => (Random_Error => True);
 
    procedure Get_Random (X : out AES.Key_256)
    with
-     Global            => (Input => Source),
+     Global            => (In_Out => Source),
      Exceptional_Cases => (Random_Error => True);
 
 end Adacrypt.Random.Entropy;

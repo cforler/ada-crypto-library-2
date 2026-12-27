@@ -112,7 +112,6 @@ de680d579b5c src/adacrypt-random-ctr_drbg.adb:270 SDL (statement deleted): Memor
 0f480f5c6604 src/adacrypt-random-ctr_drbg.adb:323 SDL (statement deleted): Memory.Scrub_Stack;
 a7fbfc6bf0b2 src/adacrypt-random-ctr_drbg.adb:343 ROR (< -> <=): Last := (if X'Last - Pos < Max_Request_Length then X'Last
 7b157fbbd5f9 src/adacrypt-random-ctr_drbg.adb:355 SDL (statement deleted): Memory.Scrub_Stack;
-d1fa1be82537 src/adacrypt-random-entropy.adb:27 SDL (statement deleted): Memory.Wipe (X);
 7d5e2fd76c14 src/adacrypt-random-entropy.adb:83 SDL (statement deleted): Get_Random (Byte_Array (X));
 a7fafd5c58ca src/adacrypt-random-entropy.adb:90 SDL (statement deleted): Get_Random (Byte_Array (X));
 3a8fc459fd68 src/adacrypt-random-entropy.adb:97 SDL (statement deleted): Get_Random (Byte_Array (X));
