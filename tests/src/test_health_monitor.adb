@@ -17,6 +17,7 @@
 with Adacrypt;               use Adacrypt;
 with Adacrypt.Random.Entropy;
 with Adacrypt.Random.Health;
+with Adacrypt.Random.Health.Testing;
 with Test_Support;           use Test_Support;
 
 procedure Test_Health_Monitor is
@@ -25,7 +26,7 @@ procedure Test_Health_Monitor is
 
    use type Byte;
 
-   type Source_Kind is (Good, Same_Every_Call, Stream, Fails_At);
+   type Source_Kind is (Good, Same_Every_Call, Stream, Fails_At, Marked);
 
    Kind : Source_Kind := Good;
 
@@ -55,6 +56,17 @@ procedure Test_Health_Monitor is
             for I in Buffer'Range loop
                Buffer (I) := Stream_Bytes (Position);
                Position := (Position + 1) mod Stream_Bytes'Length;
+            end loop;
+            Success := True;
+         when Marked =>
+            --  Requests (longer than 16 bytes) get bytes below 128, the
+            --  bytes the Monitor draws (1 or 16) bytes from 128 up, each
+            --  different from the one before.
+            for I in Buffer'Range loop
+               Position := Position + 1;
+               Buffer (I) := (if Buffer'Length > Health.Tail_Length
+                              then Byte (Position mod 128)
+                              else 128 + Byte (Position mod 128));
             end loop;
             Success := True;
          when Fails_At =>
@@ -168,6 +180,25 @@ begin
       end loop;
       Check ("Health monitor: little entropy in short requests fails (proportion across "
              & "requests)", Failed);
+   end;
+
+   --  The Monitor keeps no byte it handed out: after every request the
+   --  sample before and the reference of the window are bytes it drew
+   --  itself, also when windows end inside requests of several windows.
+   declare
+      package T renames Random.Health.Testing;
+      M    : Health.Monitor;
+      X    : Byte_Array (1 .. 1_300);
+      Kept : Boolean := True;
+   begin
+      Kind := Marked;
+      Position := 0;
+      for I in 1 .. 10 loop
+         Checked (M, X (1 .. 100 + 120 * I), Ok);
+         Kept := Kept and then Ok and then T.Last (M) >= 128
+                 and then (not T.In_Window (M) or else T.Ref (M) >= 128);
+      end loop;
+      Check ("Health monitor: keeps only bytes it drew itself, never output", Kept);
    end;
 
    --  A source that fails: for the request itself (call 1), for the byte

@@ -26,3 +26,10 @@ a9f84272cd36 AES_GCM.Files.File_Decrypt: Wipe (Expected) after success: equivale
 # Defensive checks behind preconditions (#89)
 11112430736c AES_GCM.Generic_Context.Encrypt: Message'Length > Max_Message_Length -> >=: differs only for a message of exactly Max_Message_Length (Natural'Last - 28) bytes, which a test cannot allocate.
 2f5c154343ba AES_GCM.Encrypt: Message'Length > Max_Message_Length -> >=: as the line above.
+#
+# Continuous health tests (#92)
+538e88f53983 Random.Health.Feed: the clamp of the run length (- -> +, outer): it changes the run only once a run has reached the cutoff, when the Monitor has failed for good (the failure stays); the run length no longer matters then.
+e34c87ff5717 Random.Health.Feed: the clamp of the run length (- -> +, inner): as the line above.
+37e1e4d65ba3 Random.Health.Checked_Fill: the repair of Count at entry (- -> +): Count never exceeds Pos (Feed keeps it so, proved), so the repair never changes anything; it is there for the proof, which cannot carry the fact from one call to the next.
+31393b8e39c0 Random.Health.Checked_Fill: the repair of Count at entry (- -> +, second): as the line above.
+5bd64e30e939 Random.Health.Checked_Fill: the repair of Count at entry (- -> +, third): as the line above.

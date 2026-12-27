@@ -179,13 +179,8 @@ is
       if not Success then
          Memory.Wipe (X);
       end if;
-      pragma Warnings (GNATprove, Off, "statement has no effect", Reason => "zeroization");
-      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
-                       Reason => "zeroization");
-      Memory.Wipe (One);
-      Memory.Wipe (Tail);
-      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
-      pragma Warnings (GNATprove, On, "statement has no effect");
+      --  One and Tail are not cleared: their bytes are kept in M anyway
+      --  (the reference of a window, the bytes after the request).
    end Checked_Fill;
 
 end Adacrypt.Random.Health;
