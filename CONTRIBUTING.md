@@ -92,6 +92,12 @@ the result under the project's licence.
   parts, `check` runs in CI); docs/consistency.md lists what is covered.
   A new statement in prose about a property of the code gets a check, or
   names the one that makes it true.
+- Before a push: `make checks` (seconds: package diagram, documentation
+  against the code, mutation lists, OpenSSF answers).
+- A type whose `Wipe` makes it unusable (a flag such as `Initialized`)
+  checks, with fault detection, that the flag and the secrets are
+  cleared and stops otherwise, and gets a fault campaign in
+  `tests/src/test_fault.adb` (as `CTR_DRBG.Wipe`).
 - A new or changed precondition of a public subprogram gets a line in
   `tools/preconditions.txt`: how a build without assertions refuses a
   call that breaks it, and the test that shows it.

@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt.AES_CTR;
+with Adacrypt.Fault;
 with Adacrypt.Memory.Scrub_Stack;
 
 package body Adacrypt.Random.Fast_Key_Erasure.Generic_RNG
@@ -177,11 +178,31 @@ is
 
    procedure Wipe (Gen : out Generator) is
    begin
+      Gen.Initialized := False;
       AES.Wipe (Gen.Cipher);
       Gen.Buffer   := [others => 0];
       Gen.Position := Buffer_Length;
-      Gen.Initialized   := False;
       Gen.Fork_Gen := 0;
+
+      --  With ADACRYPT_FAULT = detect: as in CTR_DRBG.Wipe, a skipped
+      --  store of the flag would leave a generator that still counts as
+      --  seeded (external source audit, F5).
+      if Fault.Enabled then
+         declare
+            Skipped : Byte_Array (1 .. 1) := [others => 0];
+         begin
+            Fault.Inject (Skipped);   --  simulates a skipped store of the flag
+            Gen.Initialized := Skipped (1) /= 0;
+            declare
+               Ok : constant Boolean :=
+                 not Gen.Initialized and then (for all X of Gen.Buffer => X = 0);
+            begin
+               Gen.Initialized := False;   --  once more
+               Gen.Buffer      := [others => 0];
+               Fault.Check (Ok);
+            end;
+         end;
+      end if;
       pragma Inspection_Point (Gen);
    end Wipe;
 

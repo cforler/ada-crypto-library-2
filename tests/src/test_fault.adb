@@ -35,6 +35,7 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.Memory;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
+with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
 with Fault_Simulation;
 with Test_Support;                  use Test_Support;
 
@@ -64,9 +65,15 @@ procedure Test_Fault is
    generic
       with procedure Setup;
       with procedure Operate (Safe : out Boolean);
-   procedure Campaign (Name : String; Max_Contained : Natural := 0);
+   --  Points: the number of injection points the operation must have, if
+   --  not 0 (the same in every architecture variant). For operations
+   --  where some points sit next to others that would keep the campaign
+   --  passing without them: the flag of a Wipe next to those of AES.Wipe,
+   --  the key expansion next to the block encryption (mutation testing).
+   procedure Campaign (Name : String; Max_Contained : Natural := 0; Points_Expected : Natural := 0);
 
-   procedure Campaign (Name : String; Max_Contained : Natural := 0) is
+   procedure Campaign (Name : String; Max_Contained : Natural := 0; Points_Expected : Natural := 0)
+   is
       Points    : Natural;
       Detected  : Natural := 0;
       Contained : Natural := 0;
@@ -79,6 +86,10 @@ procedure Test_Fault is
       Operate (Safe);
       Points := Fault_Simulation.Points;
       Ref.all := Out_Data.all;
+      if Points_Expected /= 0 and then Any_Points then
+         Check ("Fault: " & Name & ": " & Points_Expected'Image & " injection points",
+                Points = Points_Expected);
+      end if;
       if Points = 0 then
          --  Without fault simulation there are no injection points at all
          --  (the first campaign tells). With it, every operation has some:
@@ -562,6 +573,66 @@ procedure Test_Fault is
       Safe := (for all X of Out_Data.all => X = 0);
    end Op_Wipe;
 
+   --  The typed Wipe operations (external source audit, F5): a fault must
+   --  not leave an object that still works after Wipe. The schedule:
+   --  after Wipe it encrypts like a schedule of zeros (Ref); round keys
+   --  left behind would show in the output. The generators and the
+   --  counter: they must no longer count as set up.
+   procedure Op_AES_Wipe (Safe : out Boolean);
+   procedure Op_AES_Wipe (Safe : out Boolean) is
+   begin
+      AES.Wipe (Schedule);
+      AES.Encrypt_Block (Schedule, Data (0 .. 15), Out_Data.all);
+      Safe := True;
+   end Op_AES_Wipe;
+
+   procedure Set_DRBG_Wipe;
+   procedure Set_DRBG_Wipe is
+   begin
+      Use_Output (1);
+      Out_Data.all := [others => 0];
+      Random.CTR_DRBG.Initialize (DRBG, Entropy => Byte_Array (Key), Nonce => Data (0 .. 15));
+   end Set_DRBG_Wipe;
+
+   procedure Op_DRBG_Wipe (Safe : out Boolean);
+   procedure Op_DRBG_Wipe (Safe : out Boolean) is
+   begin
+      Random.CTR_DRBG.Wipe (DRBG);
+      Safe := not Random.CTR_DRBG.Is_Initialized (DRBG);
+   end Op_DRBG_Wipe;
+
+   FKE : Random.Fast_Key_Erasure.RNG_256.Generator;
+
+   procedure Set_FKE_Wipe;
+   procedure Set_FKE_Wipe is
+   begin
+      Use_Output (1);
+      Out_Data.all := [others => 0];
+      Random.Fast_Key_Erasure.RNG_256.Initialize (FKE, Key);
+   end Set_FKE_Wipe;
+
+   procedure Op_FKE_Wipe (Safe : out Boolean);
+   procedure Op_FKE_Wipe (Safe : out Boolean) is
+   begin
+      Random.Fast_Key_Erasure.RNG_256.Wipe (FKE);
+      Safe := not Random.Fast_Key_Erasure.RNG_256.Is_Initialized (FKE);
+   end Op_FKE_Wipe;
+
+   procedure Set_Counter_Wipe;
+   procedure Set_Counter_Wipe is
+   begin
+      Use_Output (1);
+      Out_Data.all := [others => 0];
+      Nonce_Counters.Initialize (Counter, Initial => Byte_Array'(0 .. 11 => 0));
+   end Set_Counter_Wipe;
+
+   procedure Op_Counter_Wipe (Safe : out Boolean);
+   procedure Op_Counter_Wipe (Safe : out Boolean) is
+   begin
+      Nonce_Counters.Wipe (Counter);
+      Safe := not Nonce_Counters.Can_Next (Counter);
+   end Op_Counter_Wipe;
+
    procedure C_Key_Setup is new Campaign (Nothing, Op_Key_Setup);
    procedure C_Block is new Campaign (Set_Schedule, Op_Block);
    procedure C_Blocks is new Campaign (Set_Blocks, Op_Blocks);
@@ -587,10 +658,21 @@ procedure Test_Fault is
    procedure C_DRBG is new Campaign (Set_DRBG, Op_DRBG);
    procedure C_Counter is new Campaign (Set_Counter, Op_Counter);
    procedure C_Wipe is new Campaign (Set_Wipe, Op_Wipe);
+   procedure C_AES_Wipe is new Campaign (Set_Schedule, Op_AES_Wipe);
+   procedure C_DRBG_Wipe is new Campaign (Set_DRBG_Wipe, Op_DRBG_Wipe);
+   procedure C_FKE_Wipe is new Campaign (Set_FKE_Wipe, Op_FKE_Wipe);
+   procedure C_Counter_Wipe is new Campaign (Set_Counter_Wipe, Op_Counter_Wipe);
 
 begin
+   --  Memory.Wipe first: it has an injection point in every build with
+   --  fault simulation, so from here on Any_Points tells whether faults
+   --  are simulated, and every later campaign, the key setup included,
+   --  must have points (with the key setup first, a mutant that skipped
+   --  its fault check left it without points, and that passed for a
+   --  build without simulation).
+   C_Wipe ("Memory.Wipe");
    Use_Output (16);
-   C_Key_Setup ("AES key setup and one block");
+   C_Key_Setup ("AES key setup and one block", Points_Expected => 8);
    if not Any_Points then
       Ada.Text_IO.Put_Line
         ("Fault campaign: skipped (library not built with ADACRYPT_FAULT=inject)");
@@ -619,5 +701,8 @@ begin
    C_KDF ("AES-CMAC KDF");
    C_DRBG ("CTR_DRBG");
    C_Counter ("Nonce counter");
-   C_Wipe ("Memory.Wipe");
+   C_AES_Wipe ("AES.Wipe of a key schedule", Points_Expected => 3);
+   C_DRBG_Wipe ("CTR_DRBG.Wipe", Points_Expected => 2);
+   C_FKE_Wipe ("Fast-key-erasure RNG Wipe", Points_Expected => 2);
+   C_Counter_Wipe ("Nonce_Counters.Wipe", Points_Expected => 1);
 end Test_Fault;

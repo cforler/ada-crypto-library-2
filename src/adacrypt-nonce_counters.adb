@@ -173,10 +173,29 @@ is
 
    procedure Wipe (N : out Nonce_Counter) is
    begin
+      N.Initialized := False;
       N.Value       := [others => 0];
       N.First_Count := 1;
       N.Exhausted   := False;
-      N.Initialized := False;
+
+      --  With ADACRYPT_FAULT = detect: a skipped store of the flag would
+      --  leave a counter that can still deliver nonces, from zero: nonces
+      --  it has given before. It is found, the flag cleared again, and the
+      --  operation stopped (external source audit, F5).
+      if Fault.Enabled then
+         declare
+            Skipped : Byte_Array (1 .. 1) := [others => 0];
+         begin
+            Fault.Inject (Skipped);   --  simulates a skipped store of the flag
+            N.Initialized := Skipped (1) /= 0;
+            declare
+               Ok : constant Boolean := not N.Initialized;
+            begin
+               N.Initialized := False;   --  once more
+               Fault.Check (Ok);
+            end;
+         end;
+      end if;
       pragma Inspection_Point (N);
    end Wipe;
 

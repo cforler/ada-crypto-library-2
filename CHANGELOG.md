@@ -47,6 +47,13 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Fixed
 
+- With fault detection (`ADACRYPT_FAULT=detect`, the default of
+  `high_integrity`), `Wipe` of a key schedule, of `CTR_DRBG`, of the
+  fast-key-erasure generators and of a nonce counter checks that it
+  cleared the object and stops on a fault: a skipped store could leave a
+  generator seeded with a zero key or a counter that hands out used
+  nonces (external source audit, finding F5).
+
 - `AES_GCM.Files.File_Decrypt` cleared the tag it computed only on
   success: after a failed authentication it stayed in memory, where it
   would let someone who can read that memory repair the forged file. Now
