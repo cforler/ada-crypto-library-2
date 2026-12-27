@@ -206,7 +206,13 @@ library project Adacrypt is
    --  GNATcoverage: Adacrypt.Fault has a body per configuration of
    --  ADACRYPT_FAULT; tools/coverage.sh merges runs of several of them.
    package Coverage is
-      for Excluded_Units use ("adacrypt.fault");
+      --  Adacrypt.Fault: its body differs between the configurations.
+      --  Adacrypt.Random.Entropy: GNATcoverage adds variables of its own
+      --  to the body, which SPARK then rejects as hidden state missing
+      --  from Refined_State. The body only calls Random.Health.Checked_Fill
+      --  (measured in Random.Health) and raises Random_Error on failure
+      --  (exempted before as unreachable).
+      for Excluded_Units use ("adacrypt.fault", "adacrypt.random.entropy");
    end Coverage;
 
    package Prove is

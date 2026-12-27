@@ -520,6 +520,11 @@ GNATcoverage and writes `coverage/report.txt` and annotated sources to
 
 The library has full statement, decision and MC/DC coverage, apart from
 exempted regions, and `make coverage` fails on any violation outside them.
+Two units are not measured: `Adacrypt.Fault`, whose body differs between
+the configurations, and the body of `Adacrypt.Random.Entropy`, which the
+instrumentation makes illegal SPARK (it adds variables that are missing
+from `Refined_State`); that body only calls `Random.Health.Checked_Fill`,
+which is measured, and raises `Random_Error` when the source fails.
 
 The tests run twice, in `make test` and in the coverage measurement:
 
