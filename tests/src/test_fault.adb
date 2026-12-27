@@ -66,9 +66,10 @@ procedure Test_Fault is
       with procedure Setup;
       with procedure Operate (Safe : out Boolean);
    --  Points: the number of injection points the operation must have, if
-   --  not 0. For the Wipe operations, where one point (the flag) sits
-   --  next to others (those of AES.Wipe) that would keep the campaign
-   --  passing without it (mutation testing).
+   --  not 0 (the same in every architecture variant). For operations
+   --  where some points sit next to others that would keep the campaign
+   --  passing without them: the flag of a Wipe next to those of AES.Wipe,
+   --  the key expansion next to the block encryption (mutation testing).
    procedure Campaign (Name : String; Max_Contained : Natural := 0; Points_Expected : Natural := 0);
 
    procedure Campaign (Name : String; Max_Contained : Natural := 0; Points_Expected : Natural := 0)
@@ -663,8 +664,15 @@ procedure Test_Fault is
    procedure C_Counter_Wipe is new Campaign (Set_Counter_Wipe, Op_Counter_Wipe);
 
 begin
+   --  Memory.Wipe first: it has an injection point in every build with
+   --  fault simulation, so from here on Any_Points tells whether faults
+   --  are simulated, and every later campaign, the key setup included,
+   --  must have points (with the key setup first, a mutant that skipped
+   --  its fault check left it without points, and that passed for a
+   --  build without simulation).
+   C_Wipe ("Memory.Wipe");
    Use_Output (16);
-   C_Key_Setup ("AES key setup and one block");
+   C_Key_Setup ("AES key setup and one block", Points_Expected => 8);
    if not Any_Points then
       Ada.Text_IO.Put_Line
         ("Fault campaign: skipped (library not built with ADACRYPT_FAULT=inject)");
@@ -693,7 +701,6 @@ begin
    C_KDF ("AES-CMAC KDF");
    C_DRBG ("CTR_DRBG");
    C_Counter ("Nonce counter");
-   C_Wipe ("Memory.Wipe");
    C_AES_Wipe ("AES.Wipe of a key schedule", Points_Expected => 3);
    C_DRBG_Wipe ("CTR_DRBG.Wipe", Points_Expected => 2);
    C_FKE_Wipe ("Fast-key-erasure RNG Wipe", Points_Expected => 2);

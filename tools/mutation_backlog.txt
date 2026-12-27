@@ -182,12 +182,7 @@ f9c1a9e21e62 src/adacrypt-tag_compare.adb:25 LOR (and -> or): Both := First (0) 
 df283e640050 src/aes/aesni/adacrypt-aes-inverse.adb:82 NEG (negated condition): if Fault.Enabled then
 2142f1a87865 src/aes/aesni/adacrypt-aes-inverse.adb:83 SDL (statement deleted): Fault.Inject (Output);
 562bd1496c0e src/aes/aesni/adacrypt-aes.adb:108 SDL (statement deleted): Schedule.Round_Keys (R) (I) := Schedule.Round_Keys (R) (I) and M;
-8bc3c1691823 src/aes/aesni/adacrypt-aes.adb:130 SDL (statement deleted): Fault.Inject (Copy (0 .. Key'Length - 1));
 51e3c216942d src/aes/aesni/adacrypt-aes.adb:135 SDL (statement deleted): Keep_If (Schedule, Constant_Time.Equal_Mask (A, B));
-2c31d22b8374 src/aes/aesni/adacrypt-aes.adb:146 SDL (statement deleted): Wipe (Other);
-aad3393fc937 src/aes/aesni/adacrypt-aes.adb:147 SDL (statement deleted): Memory.Wipe (Copy);
-20cf79f6812e src/aes/aesni/adacrypt-aes.adb:148 SDL (statement deleted): Memory.Wipe (A);
-9dff1081fff4 src/aes/aesni/adacrypt-aes.adb:149 SDL (statement deleted): Memory.Wipe (B);
 0eb00ae25e2e src/aes/aesni/adacrypt-aes.adb:163 SDL (statement deleted): Memory.Scrub_Stack;
 71dc8b75f8b9 src/aes/aesni/adacrypt-aes.adb:169 SDL (statement deleted): Memory.Scrub_Stack;
 69b24ba302f6 src/aes/aesni/adacrypt-aes.adb:327 SDL (statement deleted): Fault.Inject (Data (First .. Last));
@@ -195,13 +190,7 @@ a8c7b28f1045 src/aes/aesni/adacrypt-aes.adb:339 SDL (statement deleted): Memory.
 cfeb25ffb740 src/aes/bitsliced/adacrypt-aes-inverse.adb:65 NEG (negated condition): if Fault.Enabled then
 c3d10d69a9e5 src/aes/bitsliced/adacrypt-aes-inverse.adb:66 SDL (statement deleted): Fault.Inject (Output);
 6e1dc38b543a src/aes/bitsliced/adacrypt-aes.adb:82 SDL (statement deleted): Schedule.Round_Keys (R) (I) := Schedule.Round_Keys (R) (I) and M;
-f4376b41b6d9 src/aes/bitsliced/adacrypt-aes.adb:94 NEG (negated condition): if Fault.Enabled then
-4a636bb876e1 src/aes/bitsliced/adacrypt-aes.adb:104 SDL (statement deleted): Fault.Inject (Copy (0 .. Key'Length - 1));
 eb20945128b2 src/aes/bitsliced/adacrypt-aes.adb:109 SDL (statement deleted): Keep_If (Schedule, Constant_Time.Equal_Mask (A, B));
-2ed44a932bc9 src/aes/bitsliced/adacrypt-aes.adb:120 SDL (statement deleted): Wipe (Other);
-1bcf5854b288 src/aes/bitsliced/adacrypt-aes.adb:121 SDL (statement deleted): Memory.Wipe (Copy);
-1e26fea9b5ae src/aes/bitsliced/adacrypt-aes.adb:122 SDL (statement deleted): Memory.Wipe (A);
-47a931d615f4 src/aes/bitsliced/adacrypt-aes.adb:123 SDL (statement deleted): Memory.Wipe (B);
 e243de1b9353 src/aes/bitsliced/adacrypt-aes.adb:137 SDL (statement deleted): Memory.Scrub_Stack;
 43b614e7bf19 src/aes/bitsliced/adacrypt-aes.adb:143 SDL (statement deleted): Memory.Scrub_Stack;
 e6434afb5422 src/aes/bitsliced/adacrypt-aes.adb:295 SDL (statement deleted): Fault.Inject (Data (First .. Last));
