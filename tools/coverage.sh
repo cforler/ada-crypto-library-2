@@ -13,7 +13,8 @@
 # bodies are covered too, and with fault simulation (dev, ADACRYPT_FAULT
 # = inject), so that the checks against fault injection are covered. The
 # runs are merged. Adacrypt.Fault itself, whose body differs between the
-# configurations, is not measured.
+# configurations, is not measured, nor Adacrypt.Random.Entropy, which the
+# instrumentation makes illegal SPARK (adacrypt.gpr, package Coverage).
 #
 # Builds into obj/coverage, so the ordinary build directories stay as
 # they are.

@@ -24,6 +24,7 @@ with Test_GCM_Context;
 with Test_CMAC_Files;
 with Test_GCM_Files;
 with Test_Preconditions;
+with Test_Health_Monitor;
 with Test_Nonce_Counters;
 with Test_Support;
 with Test_Fault;
@@ -50,6 +51,7 @@ begin
    Test_GCM_Context;
    Test_GCM_Files;
    Test_Preconditions;
+   Test_Health_Monitor;
    Test_CMAC_Files;
    Test_Nonce_Counters;
    Adacrypt.Test_Random_Nonces;

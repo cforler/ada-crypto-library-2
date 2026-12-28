@@ -92,7 +92,7 @@ vectors, fuzzed and checked for constant time.
 | `AES_CMAC.Verify`, `Finish_Verify`, truncated variants | message, tag | CMAC, tag comparison | constant-time comparison; truncation only by named lengths; fuzzed (`fuzz_cmac`) |
 | `AES_GCM.Files.File_Decrypt`, `AES_CMAC.Files.File_Verify` | file contents, file names | header parsing, segment loop, temporary files | every header field authenticated; output only after full verification; private temporary files; fuzzed (`fuzz_gcm_file`) |
 | `Nonce_Counters.Persistent.Start` | the two stored slots (from flash, EEPROM, files) | state decoding, choice of the newest slot | checksums, sequence numbers, `Damaged_State` and `No_State` instead of a restart at the initial value; fuzzed with torn writes (`fuzz_persistent`) |
-| `Random.Entropy` | bytes from the kernel | health tests, seeding of generators | SP 800-90B repetition and proportion tests on every request; failure is reported, never ignored |
+| `Random.Entropy` | bytes from the kernel | health tests, seeding of generators | SP 800-90B repetition and proportion tests, continuous over all requests, and a comparison of bytes drawn after each request; failure is reported, never ignored, and stays |
 | Timing and power of the device | measurements | AES rounds, GHASH, comparisons, key expansion | bitsliced constant-time code checked in the binary; power analysis out of scope |
 | Faults on the device | glitches | AES, key expansion, counters, tag checks | `ADACRYPT_FAULT=detect` |
 | Build and release | the repository, CI, release files | everything users get | rulesets, pinned tools, review, signed tags, SBOM, provenance (GOVERNANCE.md, docs/releases.md) |

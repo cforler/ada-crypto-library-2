@@ -82,7 +82,6 @@ d412f9024053 src/adacrypt-aes_gcm_siv.adb:166 SDL (statement deleted): AES.Wipe 
 f2d6dd2d742a src/adacrypt-aes_gcm_siv.adb:376 SDL (statement deleted): Memory.Scrub_Stack;
 e7543b2d368b src/adacrypt-aes_gcm_siv.adb:416 SDL (statement deleted): Compute_Tag (Auth_Key, Enc, Received_Nonce, Associated_Data, Message, Expected);
 65ca65cec285 src/adacrypt-aes_gcm_siv.adb:417 LOR (and -> or): Mask := Mask and Tag_Compare.Mask (Expected, Auth_Tag);
-1d9421f9655a src/adacrypt-constant_time.adb:16 AOR (- -> +): Diff := Diff or (Left (I) xor Right ((I - Left'First) + Right'First));
 b4619843676d src/adacrypt-nonce_counters-persistent.adb:81 SHR (Shift_Right -> Shift_Left): State (F + 7 + I) := Byte'Mod (Shift_Right (Seq, 56 - 8 * I) and 16#FF#);
 c7a96d836b40 src/adacrypt-nonce_counters-persistent.adb:81 MSK (16#FF# -> 16#7F#): State (F + 7 + I) := Byte'Mod (Shift_Right (Seq, 56 - 8 * I) and 16#FF#);
 b942ed3837a4 src/adacrypt-nonce_counters-persistent.adb:193 SDL (statement deleted): Wipe (N.Counter);
@@ -112,7 +111,6 @@ de680d579b5c src/adacrypt-random-ctr_drbg.adb:270 SDL (statement deleted): Memor
 0f480f5c6604 src/adacrypt-random-ctr_drbg.adb:323 SDL (statement deleted): Memory.Scrub_Stack;
 a7fbfc6bf0b2 src/adacrypt-random-ctr_drbg.adb:343 ROR (< -> <=): Last := (if X'Last - Pos < Max_Request_Length then X'Last
 7b157fbbd5f9 src/adacrypt-random-ctr_drbg.adb:355 SDL (statement deleted): Memory.Scrub_Stack;
-d1fa1be82537 src/adacrypt-random-entropy.adb:27 SDL (statement deleted): Memory.Wipe (X);
 7d5e2fd76c14 src/adacrypt-random-entropy.adb:83 SDL (statement deleted): Get_Random (Byte_Array (X));
 a7fafd5c58ca src/adacrypt-random-entropy.adb:90 SDL (statement deleted): Get_Random (Byte_Array (X));
 3a8fc459fd68 src/adacrypt-random-entropy.adb:97 SDL (statement deleted): Get_Random (Byte_Array (X));
@@ -130,7 +128,6 @@ de0551087a03 src/adacrypt-random-seeding.adb:50 SDL (statement deleted): Fast_Ke
 0c3b3bf21ad6 src/adacrypt-random-seeding.adb:75 AOR (- -> +): Entropy         => Seed (0 .. CTR_DRBG.Min_Entropy_Length - 1),
 13be5fac70a8 src/adacrypt-random-seeding.adb:79 SDL (statement deleted): CTR_DRBG.Wipe (Generator);
 06954a7a617a src/adacrypt-random-seeding.adb:86 SDL (statement deleted): Memory.Wipe (Seed);
-77d30b3fef1a src/adacrypt-random-seeding.adb:149 SDL (statement deleted): AES_GCM.Wipe (Ctx);
 1e936b6a1e8c src/adacrypt-random-seeding.adb:156 SDL (statement deleted): AES.Wipe (Seed);
 cf8031b94658 src/adacrypt-random-seeding.adb:174 SDL (statement deleted): AES_GCM.Wipe (Ctx);
 bab665a0ad51 src/adacrypt-random-seeding.adb:181 SDL (statement deleted): AES.Wipe (Seed);

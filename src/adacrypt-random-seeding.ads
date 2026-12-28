@@ -36,14 +36,14 @@ is
      (Gen     : out Fast_Key_Erasure.RNG_256.Generator;
       Success : out Boolean)
    with
-     Global => (Input => (Entropy.Source, Fork.State)),
+     Global => (Input => Fork.State, In_Out => Entropy.Source),
      Post   => Success = Fast_Key_Erasure.RNG_256.Is_Initialized (Gen);
 
    procedure Initialize
      (Gen     : out Fast_Key_Erasure.RNG_768.Generator;
       Success : out Boolean)
    with
-     Global => (Input => (Entropy.Source, Fork.State)),
+     Global => (Input => Fork.State, In_Out => Entropy.Source),
      Post   => Success = Fast_Key_Erasure.RNG_768.Is_Initialized (Gen);
 
    --  CTR_DRBG: entropy input and nonce from Random.Entropy (SP 800-90A,
@@ -53,20 +53,20 @@ is
       Success         : out Boolean;
       Personalization : Byte_Array := No_Bytes)
    with
-     Global => (Input => (Entropy.Source, Fork.State)),
+     Global => (Input => Fork.State, In_Out => Entropy.Source),
      Pre    => Personalization'Length <= CTR_DRBG.Max_Input_Length,
      Post   => Success = CTR_DRBG.Is_Initialized (Generator);
 
    --  The same; raise Random_Error if the source fails.
    procedure Initialize (Gen : out Fast_Key_Erasure.RNG_256.Generator)
    with
-     Global            => (Input => (Entropy.Source, Fork.State)),
+     Global            => (Input => Fork.State, In_Out => Entropy.Source),
      Post              => Fast_Key_Erasure.RNG_256.Is_Initialized (Gen),
      Exceptional_Cases => (Random_Error => True);
 
    procedure Initialize (Gen : out Fast_Key_Erasure.RNG_768.Generator)
    with
-     Global            => (Input => (Entropy.Source, Fork.State)),
+     Global            => (Input => Fork.State, In_Out => Entropy.Source),
      Post              => Fast_Key_Erasure.RNG_768.Is_Initialized (Gen),
      Exceptional_Cases => (Random_Error => True);
 
@@ -74,7 +74,7 @@ is
      (Generator       : out CTR_DRBG.State;
       Personalization : Byte_Array := No_Bytes)
    with
-     Global            => (Input => (Entropy.Source, Fork.State)),
+     Global            => (Input => Fork.State, In_Out => Entropy.Source),
      Pre               => Personalization'Length <= CTR_DRBG.Max_Input_Length,
      Post              => CTR_DRBG.Is_Initialized (Generator),
      Exceptional_Cases => (Random_Error => True);
@@ -87,7 +87,7 @@ is
       Key     : AES.Key_128;
       Success : out Boolean)
    with
-     Global => (Input => (Entropy.Source, Fork.State)),
+     Global => (Input => Fork.State, In_Out => Entropy.Source),
      Post   => Success = AES_GCM.Can_Encrypt (Ctx);
 
    procedure Initialize
@@ -95,7 +95,7 @@ is
       Key     : AES.Key_192;
       Success : out Boolean)
    with
-     Global => (Input => (Entropy.Source, Fork.State)),
+     Global => (Input => Fork.State, In_Out => Entropy.Source),
      Post   => Success = AES_GCM.Can_Encrypt (Ctx);
 
    procedure Initialize
@@ -103,25 +103,25 @@ is
       Key     : AES.Key_256;
       Success : out Boolean)
    with
-     Global => (Input => (Entropy.Source, Fork.State)),
+     Global => (Input => Fork.State, In_Out => Entropy.Source),
      Post   => Success = AES_GCM.Can_Encrypt (Ctx);
 
    --  The same; raise Random_Error if the source fails.
    procedure Initialize (Ctx : out AES_GCM.Encrypt_Context; Key : AES.Key_128)
    with
-     Global            => (Input => (Entropy.Source, Fork.State)),
+     Global            => (Input => Fork.State, In_Out => Entropy.Source),
      Post              => AES_GCM.Can_Encrypt (Ctx),
      Exceptional_Cases => (Random_Error => True);
 
    procedure Initialize (Ctx : out AES_GCM.Encrypt_Context; Key : AES.Key_192)
    with
-     Global            => (Input => (Entropy.Source, Fork.State)),
+     Global            => (Input => Fork.State, In_Out => Entropy.Source),
      Post              => AES_GCM.Can_Encrypt (Ctx),
      Exceptional_Cases => (Random_Error => True);
 
    procedure Initialize (Ctx : out AES_GCM.Encrypt_Context; Key : AES.Key_256)
    with
-     Global            => (Input => (Entropy.Source, Fork.State)),
+     Global            => (Input => Fork.State, In_Out => Entropy.Source),
      Post              => AES_GCM.Can_Encrypt (Ctx),
      Exceptional_Cases => (Random_Error => True);
 

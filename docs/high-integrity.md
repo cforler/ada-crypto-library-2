@@ -275,13 +275,18 @@ and the adaptive proportion test (window 512, cutoff 20) of SP 800-90B,
 section 4.4, for a claimed entropy of 8 bits per byte and a false alarm
 probability of 2**(-40) per test, far below the 2**(-20) the standard
 allows. A source with 4 bits per byte fails 99.6 % of the windows of the
-proportion test. `Random.Entropy` applies them to every request; on
-failure the output is zeroed and the request fails. Limits:
-
-- The tests see each request separately: a run across two requests is
-  not counted, and the proportion test needs requests of at least 512
-  bytes (seeding requests of 32 to 48 bytes get the repetition count
-  test only). The start-up test covers both.
+proportion test. `Random.Entropy` applies them continuously, from one
+request to the next (`Random.Health.Checked_Fill`): a run or a window
+carries over, so short seeding requests are tested like a long stream.
+After every request it draws 16 more bytes, never handed out, and fails
+if they equal those after the request before: a source that gives the
+same bytes on every call passes both tests (each value occurs too rarely
+in a window) but not this. Drawn bytes also start every window and end
+every request, so the state keeps no byte that was handed out. On
+failure the output is zeroed and the request fails, and so does every
+later request until the program starts again. The state is one for the
+whole program: calls of `Get_Random` must not overlap (several tasks
+serialise them themselves). Limits:
 - They detect a source that breaks down, not a source that is weak by
   design or manipulated: a source with low entropy that looks uniform
   passes. The claimed entropy must come from the source's own
@@ -515,6 +520,11 @@ GNATcoverage and writes `coverage/report.txt` and annotated sources to
 
 The library has full statement, decision and MC/DC coverage, apart from
 exempted regions, and `make coverage` fails on any violation outside them.
+Two units are not measured: `Adacrypt.Fault`, whose body differs between
+the configurations, and the body of `Adacrypt.Random.Entropy`, which the
+instrumentation makes illegal SPARK (it adds variables that are missing
+from `Refined_State`); that body only calls `Random.Health.Checked_Fill`,
+which is measured, and raises `Random_Error` when the source fails.
 
 The tests run twice, in `make test` and in the coverage measurement:
 
@@ -539,7 +549,6 @@ reach:
 |---|---|---|
 | `Random.Entropy.Platform` (Linux) | failure or interruption of `getrandom` | only without a kernel entropy pool, under a seccomp filter or with a signal during the call |
 | `Random.Entropy` | `Random_Error` and the uninitialized generator when the platform source fails | follows from the line above |
-| `Random.Entropy` | output that fails the health tests | only if the platform source breaks down |
 | `Random.Seeding` | `Random_Error`, and the failure branches of `Initialize`, when the platform source fails | follows from the lines above |
 | `Fork` (Linux) | the failure of `mmap` or `madvise`, and the fallback to the process ID | only on kernels before Linux 4.14, or when `mmap` fails |
 | `Self_Test` | every result but `Passed` | only with faulty code or hardware; checked by changing each expected value in turn |
