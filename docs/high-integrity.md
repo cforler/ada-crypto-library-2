@@ -83,21 +83,23 @@ release build (bytes; GCC 16):
 
 | Operation | Defaults (`STACK_SCRUB=on`, `STRUB=all`, `FAULT=detect`) | `ADACRYPT_STACK_SCRUB=off` |
 |---|---|---|
-| `Self_Test.Run` | 11 008 | 3 816 |
-| `Random.CTR_DRBG.Get_Random` | 9 952 | 2 760 |
-| `AES_GCM_SIV.Decrypt` | 9 520 | 2 328 |
-| `AES_GCM_SIV.Encrypt` | 9 368 | 2 176 |
-| `AES_GCM.Encrypt` | 8 800 | 1 936 |
-| `AES_CMAC.KDF.Derive` | 8 656 | 1 048 |
-| `AES.KW.Unwrap_Padded` | 8 608 | 952 |
-| `AES_GCM.Initialize` | 8 584 | 1 392 |
-| `AES_GCM.Decrypt` | 8 560 | 1 544 |
-| `AES_CMAC.Generate` | 8 568 | 800 |
+| `Self_Test.Run` | 11 672 | 3 816 |
+| `Random.CTR_DRBG.Get_Random` | 10 616 | 2 760 |
+| `AES_GCM_SIV.Decrypt` | 10 184 | 2 328 |
+| `AES_GCM_SIV.Encrypt` | 10 032 | 2 176 |
+| `AES_GCM.Encrypt` | 9 832 | 1 936 |
+| `AES_GCM.Decrypt` | 9 440 | 1 544 |
+| `AES_GCM.Initialize` | 9 248 | 1 392 |
+| `AES_CMAC.KDF.Derive` | 9 024 | 1 048 |
+| `AES_CMAC.Generate` | 8 776 | 800 |
+| `AES.KW.Unwrap_Padded` | 8 664 | 952 |
 
 The 8 KiB of `Scrub_Stack` dominate. They are counted where the
 operation calls it, at the end; an operation that calls another public
-operation (CTR_DRBG sets up an AES key) scrubs at that depth too, which is
-why some bounds are above 8 KiB plus the operation's own depth. On a
+operation (CTR_DRBG sets up an AES key) scrubs at that depth too, and
+with fault detection the stop after a detected fault scrubs at the depth
+of the check, before it raises (`Adacrypt.Fault`, audit F6). So some
+bounds are above 8 KiB plus the operation's own depth. On a
 target whose task stacks cannot spare these bounds, build with
 `ADACRYPT_STACK_SCRUB=off`: `ADACRYPT_STRUB=all` then still clears every
 frame of the library. `make stack-check` prints the full list; run
@@ -504,7 +506,7 @@ Limits:
   and optimization level. It runs in CI on x86-64 and ARM64, at every
   level.
 - On targets whose stacks cannot spare the bounds in "Stack use" (up to
-  11 KiB on Cortex-M4), build with `ADACRYPT_STACK_SCRUB=off`; registers
+  11.4 KiB on Cortex-M4), build with `ADACRYPT_STACK_SCRUB=off`; registers
   are still cleared.
 
 ### Stack scrubbing by the compiler

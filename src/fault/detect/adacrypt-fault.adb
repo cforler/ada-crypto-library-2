@@ -2,6 +2,7 @@
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt.Constant_Time;
+with Adacrypt.Memory.Scrub_Stack;
 
 package body Adacrypt.Fault
   with SPARK_Mode => Off
@@ -11,10 +12,27 @@ is
 
    function Simulating return Boolean is (False);
 
+   --  Stops the operation. First clears the stack below: the frames of
+   --  the computations that have returned, which the operation would
+   --  have cleared at its end (Memory.Scrub_Stack) and which -fstrub
+   --  does not reach in every case (functions it does not track, seen
+   --  with the bitsliced AES in dev builds and on ARM64; external source
+   --  audit, F6). The frames of the operation above are still in use:
+   --  with ADACRYPT_STRUB = all the compiler clears them while the
+   --  exception propagates (tests/src/test_stack_scrub.adb).
+   procedure Stop
+   with No_Return, No_Inline;
+
+   procedure Stop is
+   begin
+      Memory.Scrub_Stack;
+      raise Program_Error with "Adacrypt: fault detected";
+   end Stop;
+
    procedure Check (Ok : Boolean) is
    begin
       if not Ok then
-         raise Program_Error with "Adacrypt: fault detected";
+         Stop;
       end if;
    end Check;
 
@@ -22,7 +40,7 @@ is
    begin
       if Constant_Time.Equal_Mask (A, B) /= 16#FF# then
          A := [others => 0];
-         raise Program_Error with "Adacrypt: fault detected";
+         Stop;
       end if;
    end Check_Equal;
 

@@ -629,6 +629,10 @@ procedure Test_Stack_Scrub is
 
       procedure Compare is new Compare_Runs (Operate);
 
+      Strub : constant String :=
+        (if Ada.Environment_Variables.Exists ("ADACRYPT_STRUB")
+         then Ada.Environment_Variables.Value ("ADACRYPT_STRUB") else "");
+
       --  The bytes left over all points, and at how many points.
       procedure Compare_Points (Points : Positive; Total, Leaky : out Natural);
       procedure Compare_Points (Points : Positive; Total, Leaky : out Natural) is
@@ -638,7 +642,8 @@ procedure Test_Stack_Scrub is
          Leaky := 0;
          for P in 1 .. Points loop
             Fault_Point := P;
-            Compare (Name, Report => False, Differences => Differences, Noise => Noise);
+            Compare (Name & " (point" & P'Image & ")", Report => Strub = "all" and then Leaky = 0,
+                     Differences => Differences, Noise => Noise);
             Total := Total + Differences;
             if Differences > 0 then
                Leaky := Leaky + 1;
@@ -647,9 +652,6 @@ procedure Test_Stack_Scrub is
          Fault_Point := 0;
       end Compare_Points;
 
-      Strub  : constant String :=
-        (if Ada.Environment_Variables.Exists ("ADACRYPT_STRUB")
-         then Ada.Environment_Variables.Value ("ADACRYPT_STRUB") else "");
       Points : Natural;
       Total, Leaky : Natural;
    begin

@@ -84,7 +84,7 @@ for a later bug to leak.
   caller, on top of what the operation needs itself (1–4 KiB, see the
   measurements). The exact worst case of every public operation on
   Cortex-M comes from `make stack-check` ([High integrity: Stack
-  use](high-integrity.md#stack-use)): up to 11 KiB with the defaults of
+  use](high-integrity.md#stack-use)): up to 11.4 KiB with the defaults of
   `high_integrity`, up to 3.9 KiB without stack scrubbing. A stack
   overflow on a light runtime usually goes unnoticed, so compare these
   figures with the stack size of every task that calls the library.
@@ -236,7 +236,7 @@ Code size of the library (text, release build, `embedded_check`):
 Throughput was not measured on hardware here; expect the same
 proportions. Stack: computed statically by `make stack-check`, see
 [High integrity: Stack use](high-integrity.md#stack-use) (worst case
-11 008 bytes with the defaults, 3 816 bytes with
+11 672 bytes with the defaults, 3 816 bytes with
 `ADACRYPT_STACK_SCRUB=off`).
 
 ### Objects
