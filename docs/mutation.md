@@ -115,7 +115,14 @@ kill that mutant did not earn (seen in the first runs).
 Before each build the test executable is deleted, so that gprbuild has
 to link a new one: with an object and the old executable of the same
 timestamp it could take the executable as up to date, and the tests ran
-the previous mutant (docs/lessons-learned.md L-11).
+the previous mutant (docs/lessons-learned.md L-11). After the build, the
+executable must differ from the one built before (the unmutated tree or
+the previous mutant): a mutant changes the code. If it is the same,
+everything is compiled anew (L-13).
+
+`--ids ID,ID,...` runs just these mutants, in this order: to rerun a
+mutant whose result looks doubtful, alone or after the one that ran
+before it in CI.
 
 Builds are incremental: only the mutated file is recompiled (forced, as
 gprbuild's timestamps cannot be trusted when files change within a

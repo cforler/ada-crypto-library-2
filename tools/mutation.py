@@ -282,6 +282,7 @@ class Workspace:
     def __init__(self):
         self.clock = int(time.time()) + 10
         self.dirty = {}
+        self.last_exe = {}   # (mode, flags) -> digest of the last test executable
         self.root = tempfile.mkdtemp(prefix="acl-mutation-")
         files = subprocess.run(["git", "ls-files", "-z", "--cached", "--others",
                                 "--exclude-standard"], check=True,
@@ -328,8 +329,32 @@ class Workspace:
         # object and the executable carry the same timestamp it may decide
         # the executable is up to date, and the tests then run the previous
         # mutant (seen as kills with the previous mutant's failure, #90).
-        self.unlink(self.binary(flags, mode))
-        return self.gprbuild("adacrypt_tests.gpr", mode, flags)
+        exe = self.binary(flags, mode)
+        self.unlink(exe)
+        if not self.gprbuild("adacrypt_tests.gpr", mode, flags):
+            return False
+        # A mutant changes the code, so its executable must differ from the
+        # one built before (the baseline or the previous mutant). If it
+        # does not, an object was not rebuilt (seen in CI: a kill with the
+        # previous mutant's failure, #93): everything is compiled anew. If
+        # it is still the same, the mutant compiles to the same code.
+        key = (mode, tuple(flags))
+        digest = self.digest(exe)
+        if digest == self.last_exe.get(key):
+            self.unlink(exe)
+            tests = os.path.join(self.root, "tests")
+            if subprocess.run(["gprbuild", "-q", "-p", "-f", "-P", "adacrypt_tests.gpr",
+                               "-XADACRYPT_BUILD_MODE=" + mode] + flags + RELAX,
+                              cwd=tests, env=self.env, capture_output=True).returncode:
+                return False
+            digest = self.digest(exe)
+        self.last_exe[key] = digest
+        return True
+
+    @staticmethod
+    def digest(path):
+        with open(path, "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
 
     @staticmethod
     def unlink(path):
@@ -416,6 +441,10 @@ def run(args):
         mutants = [m for m in all_mutants(None) if m["id"] in back or m["id"] in chosen]
     else:
         mutants = all_mutants(args.files)
+    if args.ids:
+        order = {mid: k for k, mid in enumerate(args.ids.split(","))}
+        mutants = sorted((m for m in all_mutants(None) if m["id"] in order),
+                         key=lambda m: order[m["id"]])
     if args.rerun:
         again = {m["id"] for m in load(args.rerun) if m["result"] == "survived"}
         mutants = [m for m in mutants if m["id"] in again]
@@ -654,6 +683,7 @@ def main():
     pr.add_argument("--limit", type=int)
     pr.add_argument("--out")
     pr.add_argument("--rerun", nargs="*", help="only the survivors of these results")
+    pr.add_argument("--ids", help="only these mutants, comma-separated, in this order")
     pr.add_argument("--backlog", action="store_true",
                     help="also (without --files: only) the mutants in the backlog")
     pr.add_argument("--no-second", dest="second", action="store_false",

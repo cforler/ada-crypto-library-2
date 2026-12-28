@@ -310,3 +310,26 @@ before every push. The CI check stays the guarantee.
 
 **How we know it works.** `make checks` reports the stale diagram on the
 commit before the fix and passes after it.
+
+## L-13: The previous mutant's failure, once more (2026-12-28)
+
+**What happened.** After the fix of L-11, a mutation run of #92 again
+counted a mutant (`77d30b3fef1a`, a deleted clearing in a branch no
+test reaches) as killed with exactly the failure of the mutant before it
+in the same shard; the next run had it survive. Run locally in the same
+order, the pair behaved correctly, so the cause could not be pinned
+down.
+
+**Why the process allowed it.** L-11 removed one way of running a stale
+executable (gprbuild skipping the link), but nothing checked the result:
+that the executable the tests ran was in fact built from the mutant.
+
+**What changed** (#93): after each build the tool compares the test
+executable with the one built before; a mutant must change it. If it did
+not, the tool compiles everything anew (and a mutant that still gives
+the same executable compiles to the same code). `--ids` reruns chosen
+mutants in a chosen order, to check a doubtful result.
+
+**How we know it works.** The pair reruns correctly with the check; the
+full run of #93 and the weekly runs show whether results still depend
+on the order.
