@@ -25,7 +25,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check opt-check hardening-check examples diagram mutation checks clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check dudect opt-check hardening-check examples diagram mutation checks clean
 
 all: build test prove
 
@@ -194,6 +194,14 @@ examples:
 # gcc-14-plugin-dev and gprbuild.
 fuzz:
 	tools/fuzz.sh
+
+# Timing on the CPU that runs it (dudect: Welch's t-test between fixed
+# and random secret inputs, tests/dudect/dudect_main.adb). A canary must be
+# seen. DUDECT_N measurements per operation.
+DUDECT_N ?= 200000
+dudect:
+	cd tests && $(ALR) exec -- gprbuild -q -P dudect/dudect.gpr $(X) -XADACRYPT_BUILD_MODE=release $(O)
+	tests/dudect/bin/$(ARCH)/dudect_main $(DUDECT_N)
 
 bench:
 	cd tests && $(ALR) exec -- gprbuild -q -s -P ../bench/adacrypt_bench.gpr $(X) \

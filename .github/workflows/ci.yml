@@ -388,6 +388,12 @@ jobs:
       - name: Fault-injection campaign (ADACRYPT_FAULT=inject)
         run: make ARCH=${{ matrix.arch }} fault-check
 
+      # Timing on the runner's CPU: Welch's t-test between fixed and
+      # random secret inputs; the canaries must be seen, the control not
+      # (tests/dudect/dudect_main.adb).
+      - name: Timing (dudect)
+        run: make ARCH=${{ matrix.arch }} dudect
+
       - name: Tests and constant time with fault detection (ADACRYPT_FAULT=detect)
         run: make ARCH=${{ matrix.arch }} FAULT=detect test ct-check
 
@@ -467,6 +473,11 @@ jobs:
 
       - name: Fault-injection campaign (ADACRYPT_FAULT=inject)
         run: make ARCH=${{ matrix.arch }} fault-check
+
+      # Timing on an ARM CPU (the virtual counter is coarse; each
+      # measurement repeats the call until it spans enough ticks).
+      - name: Timing (dudect)
+        run: make ARCH=${{ matrix.arch }} dudect
 
   native:
     name: Build, test and prove (Linux)

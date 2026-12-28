@@ -523,6 +523,7 @@ make bench            # throughput, peak stack, object sizes (release build; com
 make ct-check         # constant time in the compiled code (needs Valgrind)
 make ct-arm           # the same for ARM Cortex-M, in QEMU (needs qemu-system-arm)
 make opt-check        # tests and ct-check at -O0, -O1, -O3 and with -flto
+make dudect           # measured timing on this CPU (Welch's t-test, dudect)
 make hardening-check  # control-flow integrity and stack canaries in the library
 make fault-check      # simulated fault injection at every injection point
 make fuzz             # coverage-guided fuzzing with AFL++ (docs/fuzzing.md)

@@ -11,6 +11,12 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
+- `make dudect`: measured timing on the CPU that runs it, with the method
+  of dudect (Welch's t-test between fixed and random secret inputs, with
+  cropping) for the comparison, AES, AES-GCM (encryption and tag check),
+  AES-GCM-SIV, AES-SIV, AES-CMAC and its key derivation, AES-KW
+  unwrapping and CTR_DRBG. Two canaries must be seen and a control must
+  not. In CI for every variant on x86-64 and ARM64.
 - Comparison with BSI TR-02102-1, version 2026-01, with the deviations
   (docs/tr-02102-1.md, #79).
 - OSCAL component definition for Grundschutz++: what ACL 2.0 contributes

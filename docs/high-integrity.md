@@ -228,6 +228,39 @@ Not covered: instructions whose time depends on their operands on other
 CPUs, such as multiplication on some older x86 (see the architecture
 variants).
 
+### Measured timing (dudect)
+
+Valgrind and the traces look at the code. `make dudect` looks at the
+hardware: it measures how long each operation takes on the CPU that
+runs it and asks whether the time depends on the secret inputs, with
+the method of dudect (Reparaz, Balasch, Verbauwhede, DATE 2017). Each
+measurement takes the inputs of one of two classes at random, fixed
+(zero, or a forgery one bit off) or random, and Welch's t-test compares
+the times of the classes, on all measurements and below each of 32
+percentiles (cropping removes interrupts and cache misses). |t| above 10
+fails. In CI it runs for every variant on x86-64 and ARM64, with 200 000
+measurements per operation (`DUDECT_N`); `tests/dudect/dudect_main.adb`
+lists the operations: the comparison, AES block and key expansion,
+AES-GCM encryption and tag check, AES-GCM-SIV, AES-SIV, AES-CMAC and
+the key derivation, AES-KW unwrapping, CTR_DRBG.
+
+It checks itself both ways. Two canaries, a comparison that stops at the
+first difference, alone and after an AES block (a few cycles in about a
+thousand), must exceed the threshold; a control with both classes
+random must stay below it. Before each timed call, the inputs are
+written alike in both classes (no branch, the same instructions) and
+the operation runs once untimed: a first version, which prepared the
+classes differently, measured that difference in `Constant_Time.Equal`
+(|t| up to 27, in a call of about 70 cycles).
+
+This is evidence, not proof: it sees a dependence only on the CPU it
+runs on (the runners of CI, a virtual machine), only for the inputs of
+the two classes, and only if it is large enough for the number of
+measurements. It is the one check that would see an instruction whose
+time depends on its operands (checklist C4); for a product, run it on
+the target CPU: `make dudect ARCH=... DUDECT_N=...` (the second argument
+of `dudect_main` selects operations by name).
+
 ## Hardening of the compiled code
 
 `ADACRYPT_HARDENING` adds stack canaries, stack-clash probes and

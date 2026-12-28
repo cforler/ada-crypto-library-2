@@ -53,12 +53,14 @@ Each property is checked:
 | SPARK proof (`make prove`)              | no runtime errors; functional contracts of the comparisons    | CI, every variant |
 | Valgrind (`make ct-check`)              | no branch or memory address on secrets **in the binary**      | CI, x86-64, every variant |
 | QEMU traces (`make ct-arm`)             | the same, and no division on secrets, in the Cortex-M binary   | CI, Cortex-M3 model, `32` and `portable` |
+| Timing (`make dudect`)                  | no measurable dependence of the time on secrets **on the CPU it runs on** | CI, x86-64 and ARM64, every variant; your target CPU: you |
 | Variant choice (this guide)             | no instruction whose time depends on secrets on your CPU      | you |
 
 The last row is the one the library cannot check for you: whether a
 multiplication takes the same time for all operands is a property of
 the CPU. Valgrind cannot see it, and it varies between CPUs of the same
-architecture.
+architecture. `make dudect` measures it, but only on the CPU it runs on:
+run it on yours ([High integrity](high-integrity.md#measured-timing-dudect)).
 
 ## The variants
 
