@@ -71,6 +71,10 @@ the result under the project's licence.
   only on `main` (an upload, a publication) says in a comment why the pull
   request cannot run it, since its failure would show only after the merge
   (docs/lessons-learned.md L-5).
+- When the solution of a pull request changes during review, its title
+  and description change with it before the merge: the squash merge makes
+  the title the commit message on `main`, for good
+  (docs/lessons-learned.md L-14).
 - A new CI action is pinned to a full commit hash with its version in a
   comment (`uses: owner/repo@<sha> # v1.2.3`); CI rejects anything else.
 - The change is reviewed against the
