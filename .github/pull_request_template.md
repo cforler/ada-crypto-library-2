@@ -9,5 +9,7 @@ each was checked, e.g. "C1-C3: ct-check clean on all variants",
 
 ## Checks
 
+- [ ] Title and description describe the change as it is now, not as it
+      was first proposed (the title becomes the commit on `main`)
 - [ ] `make all` (build, tests dev and release, proofs)
 - [ ] `make coverage`, `make ct-check`, `make embedded`, `make high-integrity`

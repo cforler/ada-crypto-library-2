@@ -71,6 +71,10 @@ the result under the project's licence.
   only on `main` (an upload, a publication) says in a comment why the pull
   request cannot run it, since its failure would show only after the merge
   (docs/lessons-learned.md L-5).
+- When the solution of a pull request changes during review, its title
+  and description change with it before the merge: the squash merge makes
+  the title the commit message on `main`, for good
+  (docs/lessons-learned.md L-14).
 - A new CI action is pinned to a full commit hash with its version in a
   comment (`uses: owner/repo@<sha> # v1.2.3`); CI rejects anything else.
 - The change is reviewed against the
@@ -115,7 +119,7 @@ the result under the project's licence.
 | Before you push | build, tests in dev and release builds, proofs | `make all` (and the other targets of the README, "Building", for what you changed) |
 | Every pull request and every push to `main` | everything below, in parallel; the required job "Build, test and prove (Linux)" collects all results, and a failure blocks the merge | `.github/workflows/ci.yml` |
 | | builds (dev, release, no entropy source), examples | `make build`, `make examples` |
-| | tests, constant time, hardening, fault campaign, proofs, for every architecture variant, on x86-64 and ARM64 | `make test`, `ct-check`, `hardening-check`, `fault-check`, `prove` |
+| | tests, constant time, hardening, fault campaign, measured timing, proofs, for every architecture variant, on x86-64 and ARM64 | `make test`, `ct-check`, `hardening-check`, `fault-check`, `dudect`, `prove` |
 | | optimization levels, stack scrubbing, profile high_integrity | `make opt-check`, `STRUB=all ...` |
 | | light runtime, stack bounds, constant time on Cortex-M (QEMU) | `make embedded`, `stack-check`, `ct-arm` |
 | | coverage (statement, decision, MC/DC) | `make coverage` |

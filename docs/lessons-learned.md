@@ -333,3 +333,27 @@ mutants in a chosen order, to check a doubtful result.
 **How we know it works.** The pair reruns correctly with the check; the
 full run of #93 and the weekly runs show whether results still depend
 on the order.
+
+## L-14: A commit on main named after a discarded solution (2026-12-28)
+
+**What happened.** #94 (audit F6) began as "Strub by default with fault
+detection". CI on ARM64 showed that strub does not close the gap, and
+the decision changed: the handler of the exception must call
+`Memory.Scrub_Stack`, and the defaults of `ADACRYPT_STRUB` stay. The
+description of the pull request was rewritten, its title was not. The
+squash merge made the title the commit message: `main` now says
+"Strub by default with fault detection (audit F6) (#94)" for a commit
+that does the opposite. The CHANGELOG and the documents are right; the
+history cannot be changed.
+
+**Why the process allowed it.** Nothing asked whether the title still
+fits when a pull request changes direction; only the description was in
+view, and the title is the part that stays.
+
+**What changed** (#95): a rule in CONTRIBUTING.md and a box in the pull
+request template: title and description describe the change as it is
+when merged. When the decision changes, the title is changed in the
+same step as the description.
+
+**How we know it works.** It is a rule, not a check: a title cannot be
+compared with code. The box asks at every merge.
