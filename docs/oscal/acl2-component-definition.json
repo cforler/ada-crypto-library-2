@@ -4,7 +4,7 @@
     "metadata": {
       "title": "Ada Crypto Library 2.0 (ACL 2.0): component definition for Grundschutz++",
       "last-modified": "2026-12-25T00:00:00Z",
-      "version": "2.0.0-alpha.2",
+      "version": "2.0.0-alpha.3",
       "oscal-version": "1.1.2",
       "remarks": "Describes how ACL 2.0 supports requirements of the BSI catalogue Grundschutz++ (Anwenderkatalog) when an institution uses the library in its software, and what remains the institution's or application's part. Control titles are those of the German catalogue. Not an assessment by the BSI. Kept in docs/oscal/ and checked in CI (docs/oscal.md).",
       "parties": [
@@ -45,7 +45,7 @@
         "props": [
           {
             "name": "version",
-            "value": "2.0.0-alpha.2"
+            "value": "2.0.0-alpha.3"
           }
         ],
         "links": [

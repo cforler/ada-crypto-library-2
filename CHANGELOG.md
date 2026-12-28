@@ -9,6 +9,12 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ## [Unreleased]
 
+## [2.0.0-alpha.3] - 2026-12-29
+
+Third pre-release: the findings of an external source audit are fixed
+(below, "Fixed"), and the interface changed in two places ("Changed").
+Release 2.0.0-alpha.2 receives no more security updates.
+
 ### Added
 
 - `make dudect`: measured timing on the CPU that runs it, with the method
@@ -22,7 +28,6 @@ the release workflow puts it into the release notes (docs/releases.md).
 - OSCAL component definition for Grundschutz++: what ACL 2.0 contributes
   to 35 requirements, and what remains the application's part
   (docs/oscal.md).
-
 - AES-KW and AES-KWP (NIST SP 800-38F, RFC 3394, RFC 5649) in
   `Adacrypt.AES.KW`: key wrap for PKCS #11, KMIP, CMS, JOSE, HSMs and
   cloud key services. Unwrapping rejects wrapped keys of impossible
@@ -32,6 +37,18 @@ the release workflow puts it into the release notes (docs/releases.md).
 - The inverse AES cipher, private (`AES.Inverse`), for AES-KW only.
 - `Self_Test.Known_Answers` tests AES-KW and AES-KWP; new outcome
   `KW_Failed`.
+- Mutation testing of the library: calls and assignments deleted,
+  conditions negated, operators and shifts swapped, masks changed, and
+  the test suite must notice; reviewed survivors and a backlog that may
+  only shrink
+  (docs/mutation.md, weekly and on every pull request). It found two gaps
+  in the tests (#85).
+- Documentation checked against the code (`tools/check_docs.py`): the
+  tables of exceptions, coverage exemptions, units and test vectors,
+  scenario variables, paths and links, and how every precondition is
+  refused without assertions (docs/consistency.md).
+- Package diagram generated from `src/` (docs/architecture/packages.pdf),
+  checked in CI.
 
 ### Changed
 
@@ -63,7 +80,6 @@ the release workflow puts it into the release notes (docs/releases.md).
   there can the frames above the check and the copies the unwinder makes
   be cleared, also with `ADACRYPT_STRUB=all`. A test checks every
   injection point of nine operations.
-
 - The health tests of `Random.Entropy` run continuously over all
   requests (SP 800-90B), and each request draws 16 bytes more, never
   handed out, that must differ from those of the request before: a
@@ -72,20 +88,17 @@ the release workflow puts it into the release notes (docs/releases.md).
   program starts again. `Get_Random` and `Random.Seeding` keep one state
   for the program: calls from several tasks must not overlap. Their
   SPARK contracts name `Entropy.Source` as `In_Out`.
-
 - With fault detection (`ADACRYPT_FAULT=detect`, the default of
   `high_integrity`), `Wipe` of a key schedule, of `CTR_DRBG`, of the
   fast-key-erasure generators and of a nonce counter checks that it
   cleared the object and stops on a fault: a skipped store could leave a
   generator seeded with a zero key or a counter that hands out used
   nonces (external source audit, finding F5).
-
 - `AES_GCM.Files.File_Decrypt` cleared the tag it computed only on
   success: after a failed authentication it stayed in memory, where it
   would let someone who can read that memory repair the forged file. Now
   cleared on every exit, and the stack is scrubbed on every failure
   (external source audit, finding F3).
-
 - Calls that break a precondition are now refused also in builds
   without assertions (`release`), as docs/build-options.md promised:
   `Nonce_Counters.Next` (uninitialized or used-up counter: zero or
@@ -97,7 +110,6 @@ the release workflow puts it into the release notes (docs/releases.md).
   `Constant_Time.Equal` of arrays of different lengths. They raise
   `Program_Error` or return a refusal; `tools/preconditions.txt` lists
   how for every public subprogram (external source audit, F4, F7, F8).
-
 - Documentation: the table of exceptions the core raises
   (docs/high-integrity.md) lacked most of them, among them the reachable
   `Program_Error` of AES-GCM on a context copied by fork and of fault
@@ -172,6 +184,7 @@ The first pre-release. Not audited; the API will change.
 - Release process: signed tags, reproducible archive, SBOM after BSI
   TR-03183-2, checksums, signed build provenance.
 
-[Unreleased]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.2...HEAD
+[Unreleased]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.3...HEAD
+[2.0.0-alpha.3]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.2...v2.0.0-alpha.3
 [2.0.0-alpha.2]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.1...v2.0.0-alpha.2
 [2.0.0-alpha.1]: https://github.com/cforler/ada-crypto-library-2/releases/tag/v2.0.0-alpha.1
