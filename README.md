@@ -548,7 +548,7 @@ protects against and what it costs in time and memory, measured:
 | `ADACRYPT_ARCH`       | `portable` \| `32` \| `64` \| `aesni` | bodies tuned for a kind of CPU (see below) |
 | `ADACRYPT_BUILD_MODE` | `release` \| `dev`         | `release` (default): optimized; `dev`, for work on the library: warnings are errors, contracts checked at runtime |
 | `ADACRYPT_STACK_SCRUB`| `on` \| `off`              | clear 8 KiB of stack after every operation (see below) |
-| `ADACRYPT_STRUB`      | `off` \| `all`             | stack scrubbing by the compiler, GCC 14+ (see below); `all` by default in `high_integrity` |
+| `ADACRYPT_STRUB`      | `off` \| `all`             | stack scrubbing by the compiler, GCC 14+ (see below); `all` by default in `high_integrity` and with `ADACRYPT_FAULT=detect` |
 | `ADACRYPT_HARDENING`  | `x86_64` \| `aarch64` \| `generic` \| `none` | stack canaries, stack-clash probes, control-flow integrity; Alire chooses by architecture (see below) |
 | `ADACRYPT_FAULT`      | `off` \| `detect` \| `inject` | detection of fault injection (see below); `detect` by default in `high_integrity`; `inject` for the tests only |
 

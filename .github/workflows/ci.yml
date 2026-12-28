@@ -314,6 +314,12 @@ jobs:
       - name: Fault-injection campaign
         run: make fault-check
 
+      # Without strub, a detected fault leaves secrets on the stack (the
+      # comparison must see them), and Scrub_Stack in the handler clears
+      # them (tests/src/test_stack_scrub.adb; audit F6).
+      - name: Fault-injection campaign without strub (ADACRYPT_STRUB=off)
+        run: make FAULT=inject STRUB=off test-release
+
       - name: As the profile high_integrity builds (strub and fault detection)
         run: make STRUB=all FAULT=detect test-release ct-check
 
@@ -382,8 +388,10 @@ jobs:
       - name: Fault-injection campaign (ADACRYPT_FAULT=inject)
         run: make ARCH=${{ matrix.arch }} fault-check
 
-      - name: Tests and constant time with fault detection (ADACRYPT_FAULT=detect)
-        run: make ARCH=${{ matrix.arch }} FAULT=detect test ct-check
+      # Fault detection alone: ADACRYPT_STRUB=all is its default and
+      # is tested with it in the job optimization.
+      - name: Tests and constant time with fault detection, strub off (ADACRYPT_FAULT=detect, ADACRYPT_STRUB=off)
+        run: make ARCH=${{ matrix.arch }} FAULT=detect STRUB=off test ct-check
 
       - name: Prove
         run: make ARCH=${{ matrix.arch }} prove

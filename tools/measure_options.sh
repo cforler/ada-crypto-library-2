@@ -17,7 +17,7 @@ configs="full profile, defaults||linux-full-release
 ADACRYPT_STACK_SCRUB=off|-XADACRYPT_STACK_SCRUB=off|linux-full-release-noscrub
 ADACRYPT_STRUB=all|-XADACRYPT_STRUB=all|linux-full-release-strub
 ADACRYPT_HARDENING=none|-XADACRYPT_HARDENING=none|linux-full-release
-ADACRYPT_FAULT=detect|-XADACRYPT_FAULT=detect|linux-full-release-detect
+ADACRYPT_FAULT=detect, ADACRYPT_STRUB=off|-XADACRYPT_FAULT=detect -XADACRYPT_STRUB=off|linux-full-release-detect
 high_integrity profile, defaults|-XADACRYPT_PROFILE=high_integrity|linux-high_integrity-release-strub-detect"
 
 n=0

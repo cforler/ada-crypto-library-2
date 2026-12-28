@@ -332,7 +332,22 @@ pass.
 "Stop" means `Program_Error` (on light runtimes: the last-chance
 handler, which normally resets the device). Outputs are cleared before:
 no byte of a stopped operation is faulty. Do not catch this exception
-to go on: a device under attack should stop or reset. In the model of
+to go on: a device under attack should stop or reset.
+
+What the stopped operation held on its stack (round keys, the GHASH or
+CMAC state, derived keys) it did not clear: the exception leaves it in
+the middle. With `ADACRYPT_STRUB=all`, the default wherever faults are
+detected, the compiler clears the frames of the library while the
+exception propagates; `Test_Stack_Scrub` checks this at every injection
+point of nine operations (external source audit, F6). Without strub, a
+handler should call `Adacrypt.Memory.Scrub_Stack` first; the same test
+checks that this clears everything. On a light runtime the exception
+does not propagate: the last-chance handler runs on top of the frames of
+the operation, which are still there. If someone could read the RAM
+after the reset, the last-chance handler should clear the stack (or all
+RAM) before it resets the device.
+
+In the model of
 SPARK, faults do not exist; the proofs hold for every run that is not
 attacked, and `Adacrypt.Fault.Enabled` is a function so that one proof
 covers both configurations.

@@ -38,6 +38,10 @@ alr exec -- sh -eu -c '
   tests=$(pwd)
   common="-P $tests/adacrypt_tests.gpr --relocate-build-tree --root-dir=$(dirname "$(pwd)")"
   common="$common -XADACRYPT_ARCH=$arch"
+  # Strub off also with fault simulation (its default there is all): it
+  # does not change which code runs, and it triples the code to
+  # instrument.
+  common="$common -XADACRYPT_STRUB=off"
   cd "$build"
   units="--projects=adacrypt"   # Adacrypt.Fault excluded in adacrypt.gpr
   for run in dev:off release:off dev:inject; do

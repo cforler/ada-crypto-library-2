@@ -4,11 +4,14 @@ ALR ?= alr -n
 
 # Architecture variant (ADACRYPT_ARCH, see adacrypt.gpr): portable | 32 | 64 | aesni
 ARCH ?= portable
-# Stack scrubbing by the compiler (ADACRYPT_STRUB in adacrypt.gpr): off or all.
-STRUB ?= off
 # Detection of fault injection (ADACRYPT_FAULT): off, detect, or inject
 # (fault simulation, see make fault-check).
 FAULT ?= off
+# Stack scrubbing by the compiler (ADACRYPT_STRUB in adacrypt.gpr): off or
+# all. As in adacrypt.gpr, all by default with fault detection: a
+# detected fault ends the operation by an exception, past its own
+# clearing (external source audit, F6).
+STRUB ?= $(if $(filter off,$(FAULT)),off,all)
 X := -XADACRYPT_ARCH=$(ARCH) -XADACRYPT_STRUB=$(STRUB) -XADACRYPT_FAULT=$(FAULT)
 
 # Optimization of test-release and ct-check, for the library and the test
@@ -34,15 +37,17 @@ build:
 
 # The tests run twice: with preconditions and assertions checked (dev)
 # and without (release), so the defensive checks in the bodies are
-# tested as well.
+# tested as well. ADACRYPT_STRUB tells them what to expect after a
+# detected fault (tests/src/test_stack_scrub.adb).
 test: test-dev test-release
 
 test-dev:
-	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev && bin/$(ARCH)/dev/test_main
+	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev \
+	  && ADACRYPT_STRUB=$(STRUB) bin/$(ARCH)/dev/test_main
 
 test-release:
 	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=release $(O) \
-	  && bin/$(ARCH)/release/test_main
+	  && ADACRYPT_STRUB=$(STRUB) bin/$(ARCH)/release/test_main
 
 prove:
 	cd tests && $(ALR) exec -- gnatprove -P ../proof/adacrypt_proof.gpr $(X) -j0
