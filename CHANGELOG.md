@@ -47,6 +47,17 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Fixed
 
+- A fault detected by `ADACRYPT_FAULT=detect` stops an operation with an
+  exception in the middle, past the clearing at its end: its stack frames
+  kept round keys, GHASH and CMAC states and derived keys (external
+  source audit, finding F6). The stop now clears the stack below the
+  check before it raises (the static stack bound on Cortex-M grows from
+  11 008 to 11 672 bytes). **A program that handles this `Program_Error`
+  must call `Adacrypt.Memory.Scrub_Stack` first in its handler**: only
+  there can the frames above the check and the copies the unwinder makes
+  be cleared, also with `ADACRYPT_STRUB=all`. A test checks every
+  injection point of nine operations.
+
 - The health tests of `Random.Entropy` run continuously over all
   requests (SP 800-90B), and each request draws 16 bytes more, never
   handed out, that must differ from those of the request before: a

@@ -3,6 +3,7 @@
 
 with System;
 with Adacrypt.Constant_Time;
+with Adacrypt.Memory.Scrub_Stack;
 
 package body Adacrypt.Fault
   with SPARK_Mode => Off
@@ -12,10 +13,28 @@ is
 
    function Simulating return Boolean is (True);
 
+   --  Stops the operation. First clears the stack below: the frames of
+   --  the computations that have returned, which the operation would
+   --  have cleared at its end (Memory.Scrub_Stack) and which -fstrub
+   --  does not reach in every case (functions it does not track, seen
+   --  with the bitsliced AES in dev builds). The frames of the operation
+   --  above are still in use, and the unwinder copies registers into its
+   --  own frames: a handler of the exception must call Scrub_Stack
+   --  (docs/high-integrity.md, "Fault injection"; external source audit,
+   --  F6; tests/src/test_stack_scrub.adb).
+   procedure Stop
+   with No_Return, No_Inline;
+
+   procedure Stop is
+   begin
+      Memory.Scrub_Stack;
+      raise Program_Error with "Adacrypt: fault detected";
+   end Stop;
+
    procedure Check (Ok : Boolean) is
    begin
       if not Ok then
-         raise Program_Error with "Adacrypt: fault detected";
+         Stop;
       end if;
    end Check;
 
@@ -23,7 +42,7 @@ is
    begin
       if Constant_Time.Equal_Mask (A, B) /= 16#FF# then
          A := [others => 0];
-         raise Program_Error with "Adacrypt: fault detected";
+         Stop;
       end if;
    end Check_Equal;
 

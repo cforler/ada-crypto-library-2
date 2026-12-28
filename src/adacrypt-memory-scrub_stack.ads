@@ -25,6 +25,11 @@
 --  AES.Encrypt_Blocks, which are called once per block and would become
 --  many times slower. Code that uses them directly can call Scrub_Stack
 --  itself when it is done.
+--
+--  A program that handles the Program_Error of a detected fault
+--  (ADACRYPT_FAULT = detect) must call Scrub_Stack first in the handler:
+--  the stopped operation did not clear its frames (docs/high-integrity.md,
+--  "Fault injection").
 
 procedure Adacrypt.Memory.Scrub_Stack
 with SPARK_Mode, Pure, Global => null, Always_Terminates;

@@ -61,7 +61,10 @@ request.
 All bodies in `src/` that one of the build configurations compiles
 (the variant directories with their configuration: `aesni`, `64`, `32`,
 fault `detect`; the `inject` variant is the test's own and is not
-mutated). Mutants are made only on statement lines between `begin` and
+mutated). The reaction of the `detect` body to a fault (`Stop`, `Check`,
+`Check_Equal`) runs only on a real fault, which no test causes: its
+mutants survive and are reviewed, and `tools/check_docs.py` requires the
+same text in the `inject` body, which the fault campaign tests. Mutants are made only on statement lines between `begin` and
 `end`; contracts, pragmas (every line of one that runs over several),
 declarations and comments are left alone
 (SPARK proves the contracts, and a changed declaration rarely compiles).

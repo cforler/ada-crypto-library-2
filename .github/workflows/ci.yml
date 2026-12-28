@@ -314,6 +314,12 @@ jobs:
       - name: Fault-injection campaign
         run: make fault-check
 
+      # The campaign as the profile high_integrity builds: Scrub_Stack in
+      # the handler must clear everything with strub as well
+      # (tests/src/test_stack_scrub.adb; audit F6).
+      - name: Fault-injection campaign with strub (ADACRYPT_STRUB=all)
+        run: make FAULT=inject STRUB=all test-release
+
       - name: As the profile high_integrity builds (strub and fault detection)
         run: make STRUB=all FAULT=detect test-release ct-check
 

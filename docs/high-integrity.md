@@ -83,21 +83,23 @@ release build (bytes; GCC 16):
 
 | Operation | Defaults (`STACK_SCRUB=on`, `STRUB=all`, `FAULT=detect`) | `ADACRYPT_STACK_SCRUB=off` |
 |---|---|---|
-| `Self_Test.Run` | 11 008 | 3 816 |
-| `Random.CTR_DRBG.Get_Random` | 9 952 | 2 760 |
-| `AES_GCM_SIV.Decrypt` | 9 520 | 2 328 |
-| `AES_GCM_SIV.Encrypt` | 9 368 | 2 176 |
-| `AES_GCM.Encrypt` | 8 800 | 1 936 |
-| `AES_CMAC.KDF.Derive` | 8 656 | 1 048 |
-| `AES.KW.Unwrap_Padded` | 8 608 | 952 |
-| `AES_GCM.Initialize` | 8 584 | 1 392 |
-| `AES_GCM.Decrypt` | 8 560 | 1 544 |
-| `AES_CMAC.Generate` | 8 568 | 800 |
+| `Self_Test.Run` | 11 672 | 3 816 |
+| `Random.CTR_DRBG.Get_Random` | 10 616 | 2 760 |
+| `AES_GCM_SIV.Decrypt` | 10 184 | 2 328 |
+| `AES_GCM_SIV.Encrypt` | 10 032 | 2 176 |
+| `AES_GCM.Encrypt` | 9 832 | 1 936 |
+| `AES_GCM.Decrypt` | 9 440 | 1 544 |
+| `AES_GCM.Initialize` | 9 248 | 1 392 |
+| `AES_CMAC.KDF.Derive` | 9 024 | 1 048 |
+| `AES_CMAC.Generate` | 8 776 | 800 |
+| `AES.KW.Unwrap_Padded` | 8 664 | 952 |
 
 The 8 KiB of `Scrub_Stack` dominate. They are counted where the
 operation calls it, at the end; an operation that calls another public
-operation (CTR_DRBG sets up an AES key) scrubs at that depth too, which is
-why some bounds are above 8 KiB plus the operation's own depth. On a
+operation (CTR_DRBG sets up an AES key) scrubs at that depth too, and
+with fault detection the stop after a detected fault scrubs at the depth
+of the check, before it raises (`Adacrypt.Fault`, audit F6). So some
+bounds are above 8 KiB plus the operation's own depth. On a
 target whose task stacks cannot spare these bounds, build with
 `ADACRYPT_STACK_SCRUB=off`: `ADACRYPT_STRUB=all` then still clears every
 frame of the library. `make stack-check` prints the full list; run
@@ -125,7 +127,7 @@ The core never handles exceptions. It raises them in exactly these places
 | `Nonce_Counters.Next` and `Nonce_Counters.Persistent.Next` without `Can_Next` (not set up, or used up), or into a nonce of a wrong length | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.KW` on an uninitialized context, or with lengths outside the preconditions (key data, output buffers) | `Program_Error` | no, for callers that satisfy the precondition (a wrapped key of a wrong length fails with `Success` False) |
 | `Random.CTR_DRBG.Initialize`, `Reseed` and `Generate` with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
-| `Fault.Check` and `Fault.Check_Equal` (private), called by every operation that checks for faults | `Program_Error` | yes, with `ADACRYPT_FAULT=detect` (the default of `high_integrity`): a fault was detected; outputs are cleared first ([`ADACRYPT_FAULT`](build-options.md#adacrypt_fault)) |
+| `Fault.Check` and `Fault.Check_Equal` (private), called by every operation that checks for faults | `Program_Error` | yes, with `ADACRYPT_FAULT=detect` (the default of `high_integrity`): a fault was detected; outputs are cleared first, and a handler must call `Memory.Scrub_Stack` ([Fault injection](#fault-injection)) |
 | `Get_Random (X)` of every random source (`Random.Entropy`, `Random.CTR_DRBG`, `Random.Fast_Key_Erasure.Generic_RNG`), and `Initialize` without `Success` of `Random.Seeding` | `Random_Error` | yes: no entropy, source failed its health tests, or generator not seeded |
 | `Nonce_Counters.Persistent.Next` | `Nonce_Storage_Error` | yes: the application's `Write_State` failed |
 <!-- /exceptions -->
@@ -332,7 +334,30 @@ pass.
 "Stop" means `Program_Error` (on light runtimes: the last-chance
 handler, which normally resets the device). Outputs are cleared before:
 no byte of a stopped operation is faulty. Do not catch this exception
-to go on: a device under attack should stop or reset. In the model of
+to go on: a device under attack should stop or reset.
+
+What the stopped operation held on its stack (round keys, the GHASH or
+CMAC state, derived keys) it did not clear: the exception leaves it in
+the middle (external source audit, F6). Before it raises, the stop
+clears the stack below the check (`Memory.Scrub_Stack`): the frames of
+the computations that have returned. The frames above the check are
+still in use, and the unwinder of the runtime copies registers into its
+own frames while the exception propagates (on ARM64 such a copy held a
+word of the AES state, also with `ADACRYPT_STRUB=all`). Once the
+exception has reached a handler, all of these are below it. So:
+
+- **A handler for this `Program_Error` must call
+  `Adacrypt.Memory.Scrub_Stack` first** (with `ADACRYPT_STACK_SCRUB=on`,
+  the default). `Test_Stack_Scrub` checks at every injection point of
+  nine operations that nothing is left then, with and without strub,
+  and that without both something is (a canary).
+- **On a light runtime** the exception does not propagate: the
+  last-chance handler runs on top of the frames of the operation, which
+  are still there. If someone could read the RAM after the reset, the
+  last-chance handler should clear the stack (or all RAM) before it
+  resets the device.
+
+In the model of
 SPARK, faults do not exist; the proofs hold for every run that is not
 attacked, and `Adacrypt.Fault.Enabled` is a function so that one proof
 covers both configurations.
@@ -489,7 +514,7 @@ Limits:
   and optimization level. It runs in CI on x86-64 and ARM64, at every
   level.
 - On targets whose stacks cannot spare the bounds in "Stack use" (up to
-  11 KiB on Cortex-M4), build with `ADACRYPT_STACK_SCRUB=off`; registers
+  11.4 KiB on Cortex-M4), build with `ADACRYPT_STACK_SCRUB=off`; registers
   are still cleared.
 
 ### Stack scrubbing by the compiler

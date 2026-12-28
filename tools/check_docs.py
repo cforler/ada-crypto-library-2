@@ -506,10 +506,42 @@ def check_stack(scrub_file, noscrub_file):
         error("docs/build-options.md: the worst case should read \"%s\"" % want)
 
 
+# ---------------------------------------------------------------- fault bodies
+
+# What the tests can reach of the reaction to a fault: the body of
+# Adacrypt.Fault for ADACRYPT_FAULT = inject (the fault campaign); the
+# body for detect, the one products use, runs it only on a real fault.
+# Both must react alike, so their Stop, Check and Check_Equal must be the
+# same text (mutation testing can kill mutants of the detect body only
+# through this, docs/mutation.md).
+FAULT_TWINS = ("src/fault/detect/adacrypt-fault.adb", "src/fault/inject/adacrypt-fault.adb")
+FAULT_REACTION = ("Stop", "Check", "Check_Equal")
+
+
+def fault_reaction(path):
+    text = read(path)
+    found = {}
+    for name in FAULT_REACTION:
+        m = re.search(r"^   procedure %s\b[^\n]*\bis\n.*?^   end %s;" % (name, name), text, re.M | re.S)
+        found[name] = m.group(0) if m else None
+    return found
+
+
+def check_fault_twins():
+    detect, inject = (fault_reaction(p) for p in FAULT_TWINS)
+    for name in FAULT_REACTION:
+        if detect[name] is None or inject[name] is None:
+            error("%s or %s: procedure %s not found" % (FAULT_TWINS + (name,)))
+        elif detect[name] != inject[name]:
+            error("%s and %s: %s differs; the fault campaign tests only the second"
+                  % (FAULT_TWINS + (name,)))
+
+
 # ---------------------------------------------------------------- main
 
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
-          check_variables, check_paths, check_links, check_preconditions]
+          check_variables, check_paths, check_links, check_preconditions,
+          check_fault_twins]
 
 
 def main(argv):

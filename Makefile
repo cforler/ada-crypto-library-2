@@ -34,15 +34,17 @@ build:
 
 # The tests run twice: with preconditions and assertions checked (dev)
 # and without (release), so the defensive checks in the bodies are
-# tested as well.
+# tested as well. ADACRYPT_STRUB tells them whether a fault may leave
+# secrets behind (the canary of tests/src/test_stack_scrub.adb).
 test: test-dev test-release
 
 test-dev:
-	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev && bin/$(ARCH)/dev/test_main
+	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev \
+	  && ADACRYPT_STRUB=$(STRUB) bin/$(ARCH)/dev/test_main
 
 test-release:
 	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=release $(O) \
-	  && bin/$(ARCH)/release/test_main
+	  && ADACRYPT_STRUB=$(STRUB) bin/$(ARCH)/release/test_main
 
 prove:
 	cd tests && $(ALR) exec -- gnatprove -P ../proof/adacrypt_proof.gpr $(X) -j0

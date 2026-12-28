@@ -72,4 +72,7 @@ expect_refusal "a checked precondition without a raise" \
 expect_refusal "evidence without a test" \
   "sed -i 's/\"AES: Encrypt_Blocks of 17 bytes is refused\"/\"AES: no such test\"/' tools/preconditions.txt" \
   "no test name contains"
+expect_refusal "a fault reaction of detect unlike that of inject" \
+  "sed -i 's/^      Memory.Scrub_Stack;$/      null;/' src/fault/detect/adacrypt-fault.adb" \
+  "Stop differs; the fault campaign tests only the second"
 echo "test_check_docs: every difference refused"

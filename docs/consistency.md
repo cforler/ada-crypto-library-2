@@ -25,6 +25,7 @@ what is covered, and what is not and why.
 | answers of the OpenSSF badge | docs/openssf.md | `.bestpractices.json` | generated and checked: `tools/openssf_answers.py` |
 | version of the OSCAL component definition, its links | docs/oscal/acl2-component-definition.json | alire.toml, the repository | checked: `tools/check_oscal.py` |
 | versions of Alire and the toolchain | `.github/workflows/mutation.yml` | `.github/workflows/ci.yml` | checked (CI step "Toolchain versions equal in every workflow") |
+| the reaction to a detected fault (`Stop`, `Check`, `Check_Equal`) | `src/fault/detect/adacrypt-fault.adb` | `src/fault/inject/adacrypt-fault.adb`, which the fault campaign tests | the same text: `tools/check_docs.py` |
 | reviewed survivors of mutation testing | `tools/mutation_survivors.txt`, `tools/mutation_backlog.txt` | the sources | checked: `tools/mutation.py lint` |
 
 `tools/check_docs.py check` runs in the job "Changes" of CI; its own test

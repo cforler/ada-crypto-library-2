@@ -84,7 +84,7 @@ for a later bug to leak.
   caller, on top of what the operation needs itself (1–4 KiB, see the
   measurements). The exact worst case of every public operation on
   Cortex-M comes from `make stack-check` ([High integrity: Stack
-  use](high-integrity.md#stack-use)): up to 11 KiB with the defaults of
+  use](high-integrity.md#stack-use)): up to 11.4 KiB with the defaults of
   `high_integrity`, up to 3.9 KiB without stack scrubbing. A stack
   overflow on a light runtime usually goes unnoticed, so compare these
   figures with the stack size of every task that calls the library.
@@ -138,6 +138,16 @@ Details and limits: [High integrity](high-integrity.md#fault-injection).
   (servers in a data centre), or where the hardware detects faults
   itself (some secure elements). Combined with `ADACRYPT_STRUB=all`, the
   costs multiply: see the profile `high_integrity` in the tables.
+- **A program that handles the `Program_Error` of a detected fault must
+  call `Adacrypt.Memory.Scrub_Stack` first thing in its handler.** The
+  fault stops the operation in the middle, past the clearing at its end:
+  its frames, and what the runtime's unwinder copied from registers into
+  its own, still hold round keys, GHASH and CMAC states and derived keys.
+  Once the exception has reached the handler, they are below it, where
+  `Scrub_Stack` clears them; nothing in the library can (external source
+  audit, F6; [High integrity](high-integrity.md#fault-injection)).
+  `ADACRYPT_STRUB=all` does not replace this: it leaves the unwinder's
+  copies.
 - `inject` simulates faults for `make fault-check`; never use it in a
   product (it needs a hook from the test program).
 
@@ -222,7 +232,7 @@ Code size of the library (text, release build, `embedded_check`):
 Throughput was not measured on hardware here; expect the same
 proportions. Stack: computed statically by `make stack-check`, see
 [High integrity: Stack use](high-integrity.md#stack-use) (worst case
-11 008 bytes with the defaults, 3 816 bytes with
+11 672 bytes with the defaults, 3 816 bytes with
 `ADACRYPT_STACK_SCRUB=off`).
 
 ### Objects

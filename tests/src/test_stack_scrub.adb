@@ -21,6 +21,7 @@
 --  on the stack must show differences first.
 
 with Ada.Directories;
+with Ada.Environment_Variables;
 with Ada.Text_IO;
 
 with Adacrypt;                         use Adacrypt;
@@ -29,12 +30,14 @@ with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_CMAC.KDF;
+with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Files;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Memory.Scrub_Stack;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
+with Fault_Simulation;
 with Test_Support;                     use Test_Support;
 
 procedure Test_Stack_Scrub is
@@ -170,12 +173,18 @@ procedure Test_Stack_Scrub is
       end loop;
    end Mark_Unstable;
 
+   --  Runs Operate with each key and counts the bytes of the area that
+   --  differ (Differences) and those that differ between runs with the
+   --  same key (Noise, noisy checks only). Report: print where the first
+   --  few differences are.
    generic
       with procedure Operate;
       Noisy : Boolean := False;
-   procedure Check_Scrub (Name : String; Canary : Boolean := False);
+   procedure Compare_Runs
+     (Name : String; Report : Boolean; Differences, Noise : out Natural);
 
-   procedure Check_Scrub (Name : String; Canary : Boolean := False) is
+   procedure Compare_Runs
+     (Name : String; Report : Boolean; Differences, Noise : out Natural) is
 
       --  Runs Operate with its frame well inside the area (see
       --  Test_Wipe_Stack, Deep_Scope).
@@ -212,9 +221,9 @@ procedure Test_Stack_Scrub is
          end if;
       end Run_Once;
 
-      Differences : Natural := 0;
-      Noise       : Natural := 0;
    begin
+      Differences := 0;
+      Noise := 0;
       --  The keys of the runs: Uses_B.
       Unstable.all := [others => False];
       Run := 0;
@@ -230,7 +239,7 @@ procedure Test_Stack_Scrub is
          elsif Copy_A (I) /= Copy_B (I) then
             Differences := Differences + 1;
             --  Where, to find the frame it belongs to (the first few).
-            if not Canary and then Differences <= 8 then
+            if Report and then Differences <= 8 then
                Ada.Text_IO.Put_Line
                  ("  " & Name & ": byte" & Natural'Image (Area_Length - I + 1)
                   & " below the caller differs:" & Copy_A (I)'Image & " /" & Copy_B (I)'Image
@@ -239,7 +248,18 @@ procedure Test_Stack_Scrub is
             end if;
          end if;
       end loop;
+   end Compare_Runs;
 
+   generic
+      with procedure Operate;
+      Noisy : Boolean := False;
+   procedure Check_Scrub (Name : String; Canary : Boolean := False);
+
+   procedure Check_Scrub (Name : String; Canary : Boolean := False) is
+      procedure Compare is new Compare_Runs (Operate, Noisy);
+      Differences, Noise : Natural;
+   begin
+      Compare (Name, not Canary, Differences, Noise);
       if Canary then
          Check (Name & ": comparison sees secrets left on the stack (canary, bytes:"
                 & Differences'Image & ")", Differences > 0);
@@ -527,6 +547,159 @@ procedure Test_Stack_Scrub is
       AES_CMAC.Wipe (CMAC.all);
    end Operate_KDF;
 
+   --  After a detected fault (external source audit, F6). Program_Error
+   --  leaves the operation in the middle, past the clearing at its end
+   --  and past Memory.Scrub_Stack. The stop clears the stack below the
+   --  check before it raises (Adacrypt.Fault); the frames above, and
+   --  what the unwinder of the runtime copies from registers into its
+   --  own frames, only a Scrub_Stack in the handler can clear, once the
+   --  exception has arrived there. docs/high-integrity.md asks every
+   --  program that handles the exception to call it.
+   --
+   --  The library built with ADACRYPT_FAULT = inject: the operation runs
+   --  with a fault injected at each of its points in turn, with both
+   --  keys, and is compared as above. With Scrub_Stack in the handler
+   --  nothing may be left, at any point, with ADACRYPT_STRUB off or all.
+   --  Without it, with ADACRYPT_STRUB=off, something must be left at
+   --  some point, or the comparison would not see what the handler clears
+   --  (canary); with strub the test only reports what is left (a few
+   --  register words on ARM64, nothing on x86-64). The Makefile passes
+   --  ADACRYPT_STRUB to the tests.
+
+   --  The point of the current runs (0: none).
+   Fault_Point : Natural := 0
+   with Volatile;
+
+   type ASIV_Access is access AES_CMAC.SIV.Context;
+   ASIV : constant ASIV_Access := new AES_CMAC.SIV.Context;
+
+   --  The operations the audit named: AES-GCM (the tag mask after the
+   --  GHASH state), AES-GCM-SIV (the derived keys), AES-SIV (S2V); the
+   --  others below reuse the operations of the checks above. Without
+   --  strub and without Scrub_Stack in the handler, each of them leaves
+   --  secrets at most of its points.
+   procedure Operate_Fault_GCM;
+   procedure Operate_Fault_GCM is
+   begin
+      Operate_GCM;
+   end Operate_Fault_GCM;
+
+   procedure Operate_Fault_GCM_SIV;
+   procedure Operate_Fault_GCM_SIV is
+   begin
+      AES_GCM_SIV.Initialize (SIV.all, Key.all);
+      AES_GCM_SIV.Encrypt
+        (SIV.all, [others => 7], Data (1 .. 21), Data.all, Output (1 .. Data'Length), Tag.all);
+      AES_GCM_SIV.Wipe (SIV.all);
+   end Operate_Fault_GCM_SIV;
+
+   procedure Operate_Fault_SIV;
+   procedure Operate_Fault_SIV is
+   begin
+      AES_CMAC.SIV.Initialize (ASIV.all, AES_CMAC.SIV.Key_256 (Key.all));
+      AES_CMAC.SIV.Encrypt
+        (ASIV.all, Byte_Array'(0 .. 15 => 7), Data (1 .. 21), Data.all,
+         Output (1 .. Data'Length), Tag.all);
+      AES_CMAC.SIV.Wipe (ASIV.all);
+   end Operate_Fault_SIV;
+
+   generic
+      with procedure Operation;
+   procedure Check_Fault_Scrub (Name : String);
+
+   procedure Check_Fault_Scrub (Name : String) is
+
+      --  Operation with the fault at Fault_Point; the fault stops it. The
+      --  handler calls Memory.Scrub_Stack if Scrub_In_Handler.
+      Scrub_In_Handler : Boolean := False
+      with Volatile;
+
+      procedure Operate
+      with No_Inline;
+      pragma Machine_Attribute (Operate, "noipa");
+
+      procedure Operate is
+      begin
+         Fault_Simulation.Points := 0;
+         Fault_Simulation.Target := Fault_Point;
+         begin
+            Operation;
+         exception
+            when Program_Error =>
+               if Scrub_In_Handler then
+                  Memory.Scrub_Stack;
+               end if;
+         end;
+         Fault_Simulation.Target := 0;
+      end Operate;
+
+      procedure Compare is new Compare_Runs (Operate);
+
+      Strub : constant String :=
+        (if Ada.Environment_Variables.Exists ("ADACRYPT_STRUB")
+         then Ada.Environment_Variables.Value ("ADACRYPT_STRUB") else "");
+
+      --  The bytes left over all points, and at how many points.
+      procedure Compare_Points (Points : Positive; Total, Leaky : out Natural);
+      procedure Compare_Points (Points : Positive; Total, Leaky : out Natural) is
+         Differences, Noise : Natural;
+      begin
+         Total := 0;
+         Leaky := 0;
+         for P in 1 .. Points loop
+            Fault_Point := P;
+            Compare (Name & " (point" & P'Image & ")",
+                     Report => Scrub_In_Handler and then Leaky = 0,
+                     Differences => Differences, Noise => Noise);
+            Total := Total + Differences;
+            if Differences > 0 then
+               Leaky := Leaky + 1;
+            end if;
+         end loop;
+         Fault_Point := 0;
+      end Compare_Points;
+
+      Points : Natural;
+      Total, Leaky : Natural;
+   begin
+      Fault_Point := 0;
+      Fault_Simulation.Points := 0;
+      Select_Key;
+      Operation;
+      Points := Fault_Simulation.Points;
+      if Points = 0 then
+         return;   --  not built with ADACRYPT_FAULT = inject
+      end if;
+      Scrub_In_Handler := True;
+      Compare_Points (Points, Total, Leaky);
+      Check (Name & ": nothing left on the stack after a detected fault if the handler calls "
+             & "Scrub_Stack, at any of" & Points'Image & " points (points with bytes left:"
+             & Leaky'Image & ")", Total = 0);
+
+      Scrub_In_Handler := False;
+      Compare_Points (Points, Total, Leaky);
+      if Strub = "off" then
+         Check (Name & ": comparison sees what a detected fault leaves without Scrub_Stack "
+                & "in the handler (canary, points with bytes left:" & Leaky'Image & " of"
+                & Points'Image & ")", Total > 0);
+      else
+         Ada.Text_IO.Put_Line
+           ("  " & Name & ", ADACRYPT_STRUB=" & (if Strub = "" then "?" else Strub)
+            & ", no Scrub_Stack in the handler: points with bytes left:" & Leaky'Image
+            & " of" & Points'Image & ", bytes:" & Total'Image);
+      end if;
+   end Check_Fault_Scrub;
+
+   procedure Check_Fault_GCM is new Check_Fault_Scrub (Operate_Fault_GCM);
+   procedure Check_Fault_GCM_SIV is new Check_Fault_Scrub (Operate_Fault_GCM_SIV);
+   procedure Check_Fault_SIV is new Check_Fault_Scrub (Operate_Fault_SIV);
+   procedure Check_Fault_GCM_Decrypt is new Check_Fault_Scrub (Operate_GCM_Decrypt);
+   procedure Check_Fault_CMAC is new Check_Fault_Scrub (Operate_CMAC_Stream);
+   procedure Check_Fault_KDF is new Check_Fault_Scrub (Operate_KDF);
+   procedure Check_Fault_KW is new Check_Fault_Scrub (Operate_KW);
+   procedure Check_Fault_DRBG is new Check_Fault_Scrub (Operate_DRBG);
+   procedure Check_Fault_RNG is new Check_Fault_Scrub (Operate_RNG);
+
    procedure Check_Canary is new Check_Scrub (Operate_Canary);
    procedure Check_GCM_SIV is new Check_Scrub (Operate_GCM_SIV);
    procedure Check_KDF is new Check_Scrub (Operate_KDF);
@@ -568,4 +741,13 @@ begin
    Check_KWP_Unwrap ("Scrub: AES-KWP unwrapping (of a forgery) last");
    Check_DRBG ("Scrub: CTR_DRBG");
    Check_RNG ("Scrub: fast-key-erasure generator");
+   Check_Fault_GCM ("Scrub: AES-GCM encryption stopped by a fault");
+   Check_Fault_GCM_SIV ("Scrub: AES-GCM-SIV encryption stopped by a fault");
+   Check_Fault_SIV ("Scrub: AES-SIV encryption stopped by a fault");
+   Check_Fault_GCM_Decrypt ("Scrub: AES-GCM decryption stopped by a fault");
+   Check_Fault_CMAC ("Scrub: AES-CMAC stopped by a fault");
+   Check_Fault_KDF ("Scrub: AES-CMAC key derivation stopped by a fault");
+   Check_Fault_KW ("Scrub: AES-KW and AES-KWP stopped by a fault");
+   Check_Fault_DRBG ("Scrub: CTR_DRBG stopped by a fault");
+   Check_Fault_RNG ("Scrub: fast-key-erasure generator stopped by a fault");
 end Test_Stack_Scrub;
