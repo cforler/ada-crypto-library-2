@@ -52,53 +52,18 @@ library project Adacrypt is
    type Stack_Scrub_Kind is ("on", "off");
    Stack_Scrub : Stack_Scrub_Kind := external ("ADACRYPT_STACK_SCRUB", "on");
 
-   --  Detection of fault injection (glitches, laser, EM pulses; see
-   --  Adacrypt.Fault): "detect" computes AES twice and compares, checks
-   --  the key expansion, nonce counters and Wipe, and verifies tags
-   --  before it decrypts; a mismatch stops the operation. A third to a
-   --  half of the throughput. "inject" is "detect" plus fault
-   --  simulation, for the tests of the library only. Default: "detect"
-   --  in the profile high_integrity, "off" in full. (GCC's
-   --  -fharden-compares and -fharden-conditional-branches are not used:
-   --  they add a check to every comparison, also of secret values, which
-   --  the constant-time check cannot tell from a leak.)
-   type Fault_Kind is ("off", "detect", "inject");
-   Fault_Default := "off";
-   case Profile is
-      when "high_integrity" => Fault_Default := "detect";
-      when "full"           => null;
-   end case;
-   Fault : Fault_Kind := external ("ADACRYPT_FAULT", Fault_Default);
-
-   Fault_Suffix := "";
-   case Fault is
-      when "off" =>
-         null;
-      when "detect" | "inject" =>
-         Fault_Suffix := "-" & Fault;
-   end case;
-
    --  Stack scrubbing by the compiler (GCC 14 or later): "all" makes every
    --  function of the library clear its own stack frame when it returns,
    --  and every call-used register. Guaranteed by the compiler, not only
    --  checked by the tests, but 25 to 40 % slower and almost three times
    --  the code. Default: "all" in the profile high_integrity (which
-   --  switches on every protective option) and wherever faults are
-   --  detected, "off" otherwise. A detected fault ends an operation by
-   --  an exception, past the clearing at its end; "all" clears the frames
-   --  also while the exception propagates, and the stop clears the stack
-   --  below the check (Adacrypt.Fault; external source audit, F6;
-   --  tests/src/test_stack_scrub.adb). See docs/build-options.md for the
-   --  costs of every option.
+   --  switches on every protective option), "off" in full. See
+   --  docs/build-options.md for the costs of every option.
    type Strub_Kind is ("off", "all");
    Strub_Default := "off";
    case Profile is
       when "high_integrity" => Strub_Default := "all";
       when "full"           => null;
-   end case;
-   case Fault is
-      when "detect" | "inject" => Strub_Default := "all";
-      when "off"               => null;
    end case;
    Strub : Strub_Kind := external ("ADACRYPT_STRUB", Strub_Default);
 
@@ -157,6 +122,32 @@ library project Adacrypt is
          end case;
       when "none" =>
          null;
+   end case;
+
+   --  Detection of fault injection (glitches, laser, EM pulses; see
+   --  Adacrypt.Fault): "detect" computes AES twice and compares, checks
+   --  the key expansion, nonce counters and Wipe, and verifies tags
+   --  before it decrypts; a mismatch stops the operation. A third to a
+   --  half of the throughput. "inject" is "detect" plus fault
+   --  simulation, for the tests of the library only. Default: "detect"
+   --  in the profile high_integrity, "off" in full. (GCC's
+   --  -fharden-compares and -fharden-conditional-branches are not used:
+   --  they add a check to every comparison, also of secret values, which
+   --  the constant-time check cannot tell from a leak.)
+   type Fault_Kind is ("off", "detect", "inject");
+   Fault_Default := "off";
+   case Profile is
+      when "high_integrity" => Fault_Default := "detect";
+      when "full"           => null;
+   end case;
+   Fault : Fault_Kind := external ("ADACRYPT_FAULT", Fault_Default);
+
+   Fault_Suffix := "";
+   case Fault is
+      when "off" =>
+         null;
+      when "detect" | "inject" =>
+         Fault_Suffix := "-" & Fault;
    end case;
 
    type Build_Mode_Kind is ("dev", "release");

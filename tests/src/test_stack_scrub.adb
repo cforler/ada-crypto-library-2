@@ -549,17 +549,22 @@ procedure Test_Stack_Scrub is
 
    --  After a detected fault (external source audit, F6). Program_Error
    --  leaves the operation in the middle, past the clearing at its end
-   --  and past Memory.Scrub_Stack; with ADACRYPT_STRUB = all the
-   --  compiler clears every frame of the library also while the
-   --  exception propagates. The library built with ADACRYPT_FAULT =
-   --  inject: the operation runs with a fault injected at each of its
-   --  points in turn, with both keys, and is compared as above.
-   --  ADACRYPT_STRUB=all (the default with fault detection): nothing may
-   --  be left. ADACRYPT_STRUB=off: something must be left, at some
-   --  point, or the comparison would not see what the compiler clears
-   --  (canary); and nothing if the handler calls Memory.Scrub_Stack, as
-   --  docs/build-options.md advises for that configuration. The Makefile
-   --  passes ADACRYPT_STRUB to the tests.
+   --  and past Memory.Scrub_Stack. The stop clears the stack below the
+   --  check before it raises (Adacrypt.Fault); the frames above, and
+   --  what the unwinder of the runtime copies from registers into its
+   --  own frames, only a Scrub_Stack in the handler can clear, once the
+   --  exception has arrived there. docs/high-integrity.md asks every
+   --  program that handles the exception to call it.
+   --
+   --  The library built with ADACRYPT_FAULT = inject: the operation runs
+   --  with a fault injected at each of its points in turn, with both
+   --  keys, and is compared as above. With Scrub_Stack in the handler
+   --  nothing may be left, at any point, with ADACRYPT_STRUB off or all.
+   --  Without it, with ADACRYPT_STRUB=off, something must be left at
+   --  some point, or the comparison would not see what the handler clears
+   --  (canary); with strub the test only reports what is left (a few
+   --  register words on ARM64, nothing on x86-64). The Makefile passes
+   --  ADACRYPT_STRUB to the tests.
 
    --  The point of the current runs (0: none).
    Fault_Point : Natural := 0
@@ -571,7 +576,8 @@ procedure Test_Stack_Scrub is
    --  The operations the audit named: AES-GCM (the tag mask after the
    --  GHASH state), AES-GCM-SIV (the derived keys), AES-SIV (S2V); the
    --  others below reuse the operations of the checks above. Without
-   --  strub, each of them leaves secrets at most of its points.
+   --  strub and without Scrub_Stack in the handler, each of them leaves
+   --  secrets at most of its points.
    procedure Operate_Fault_GCM;
    procedure Operate_Fault_GCM is
    begin
@@ -642,7 +648,8 @@ procedure Test_Stack_Scrub is
          Leaky := 0;
          for P in 1 .. Points loop
             Fault_Point := P;
-            Compare (Name & " (point" & P'Image & ")", Report => Strub = "all" and then Leaky = 0,
+            Compare (Name & " (point" & P'Image & ")",
+                     Report => Scrub_In_Handler and then Leaky = 0,
                      Differences => Differences, Noise => Noise);
             Total := Total + Differences;
             if Differences > 0 then
@@ -663,24 +670,23 @@ procedure Test_Stack_Scrub is
       if Points = 0 then
          return;   --  not built with ADACRYPT_FAULT = inject
       end if;
+      Scrub_In_Handler := True;
+      Compare_Points (Points, Total, Leaky);
+      Check (Name & ": nothing left on the stack after a detected fault if the handler calls "
+             & "Scrub_Stack, at any of" & Points'Image & " points (points with bytes left:"
+             & Leaky'Image & ")", Total = 0);
+
       Scrub_In_Handler := False;
       Compare_Points (Points, Total, Leaky);
-      if Strub = "all" then
-         Check (Name & ": nothing left on the stack after a detected fault, at any of"
-                & Points'Image & " points (points with bytes left:" & Leaky'Image & ")",
-                Total = 0);
-      elsif Strub = "off" then
-         Check (Name & ": comparison sees what a detected fault leaves without strub "
-                & "(canary, points with bytes left:" & Leaky'Image & " of" & Points'Image & ")",
-                Total > 0);
-         Scrub_In_Handler := True;
-         Compare_Points (Points, Total, Leaky);
-         Scrub_In_Handler := False;
-         Check (Name & ": nothing left after a detected fault without strub if the handler "
-                & "calls Scrub_Stack (points with bytes left:" & Leaky'Image & ")",
-                Total = 0);
+      if Strub = "off" then
+         Check (Name & ": comparison sees what a detected fault leaves without Scrub_Stack "
+                & "in the handler (canary, points with bytes left:" & Leaky'Image & " of"
+                & Points'Image & ")", Total > 0);
       else
-         Ada.Text_IO.Put_Line (Name & ": skipped, ADACRYPT_STRUB not set (make sets it)");
+         Ada.Text_IO.Put_Line
+           ("  " & Name & ", ADACRYPT_STRUB=" & (if Strub = "" then "?" else Strub)
+            & ", no Scrub_Stack in the handler: points with bytes left:" & Leaky'Image
+            & " of" & Points'Image & ", bytes:" & Total'Image);
       end if;
    end Check_Fault_Scrub;
 

@@ -127,7 +127,7 @@ The core never handles exceptions. It raises them in exactly these places
 | `Nonce_Counters.Next` and `Nonce_Counters.Persistent.Next` without `Can_Next` (not set up, or used up), or into a nonce of a wrong length | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.KW` on an uninitialized context, or with lengths outside the preconditions (key data, output buffers) | `Program_Error` | no, for callers that satisfy the precondition (a wrapped key of a wrong length fails with `Success` False) |
 | `Random.CTR_DRBG.Initialize`, `Reseed` and `Generate` with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
-| `Fault.Check` and `Fault.Check_Equal` (private), called by every operation that checks for faults | `Program_Error` | yes, with `ADACRYPT_FAULT=detect` (the default of `high_integrity`): a fault was detected; outputs are cleared first ([`ADACRYPT_FAULT`](build-options.md#adacrypt_fault)) |
+| `Fault.Check` and `Fault.Check_Equal` (private), called by every operation that checks for faults | `Program_Error` | yes, with `ADACRYPT_FAULT=detect` (the default of `high_integrity`): a fault was detected; outputs are cleared first, and a handler must call `Memory.Scrub_Stack` ([Fault injection](#fault-injection)) |
 | `Get_Random (X)` of every random source (`Random.Entropy`, `Random.CTR_DRBG`, `Random.Fast_Key_Erasure.Generic_RNG`), and `Initialize` without `Success` of `Random.Seeding` | `Random_Error` | yes: no entropy, source failed its health tests, or generator not seeded |
 | `Nonce_Counters.Persistent.Next` | `Nonce_Storage_Error` | yes: the application's `Write_State` failed |
 <!-- /exceptions -->
@@ -338,21 +338,24 @@ to go on: a device under attack should stop or reset.
 
 What the stopped operation held on its stack (round keys, the GHASH or
 CMAC state, derived keys) it did not clear: the exception leaves it in
-the middle. Before it raises, the stop clears the stack below the check
-(`Memory.Scrub_Stack`): the frames of computations that have returned.
-The frames above it are still in use; with `ADACRYPT_STRUB=all`, the
-default wherever faults are detected, the compiler clears them while
-the exception propagates. Neither alone suffices: without strub the
-frames above stay, and strub alone left a few words of functions it
-does not track (seen on ARM64 and in dev builds). `Test_Stack_Scrub`
-checks every injection point of nine operations (external source
-audit, F6). Without strub, a
-handler should call `Adacrypt.Memory.Scrub_Stack` first; the same test
-checks that this clears everything. On a light runtime the exception
-does not propagate: the last-chance handler runs on top of the frames of
-the operation, which are still there. If someone could read the RAM
-after the reset, the last-chance handler should clear the stack (or all
-RAM) before it resets the device.
+the middle (external source audit, F6). Before it raises, the stop
+clears the stack below the check (`Memory.Scrub_Stack`): the frames of
+the computations that have returned. The frames above the check are
+still in use, and the unwinder of the runtime copies registers into its
+own frames while the exception propagates (on ARM64 such a copy held a
+word of the AES state, also with `ADACRYPT_STRUB=all`). Once the
+exception has reached a handler, all of these are below it. So:
+
+- **A handler for this `Program_Error` must call
+  `Adacrypt.Memory.Scrub_Stack` first** (with `ADACRYPT_STACK_SCRUB=on`,
+  the default). `Test_Stack_Scrub` checks at every injection point of
+  nine operations that nothing is left then, with and without strub,
+  and that without both something is (a canary).
+- **On a light runtime** the exception does not propagate: the
+  last-chance handler runs on top of the frames of the operation, which
+  are still there. If someone could read the RAM after the reset, the
+  last-chance handler should clear the stack (or all RAM) before it
+  resets the device.
 
 In the model of
 SPARK, faults do not exist; the proofs hold for every run that is not

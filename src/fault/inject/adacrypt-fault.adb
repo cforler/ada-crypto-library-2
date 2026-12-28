@@ -17,10 +17,11 @@ is
    --  the computations that have returned, which the operation would
    --  have cleared at its end (Memory.Scrub_Stack) and which -fstrub
    --  does not reach in every case (functions it does not track, seen
-   --  with the bitsliced AES in dev builds and on ARM64; external source
-   --  audit, F6). The frames of the operation above are still in use:
-   --  with ADACRYPT_STRUB = all the compiler clears them while the
-   --  exception propagates (tests/src/test_stack_scrub.adb).
+   --  with the bitsliced AES in dev builds). The frames of the operation
+   --  above are still in use, and the unwinder copies registers into its
+   --  own frames: a handler of the exception must call Scrub_Stack
+   --  (docs/high-integrity.md, "Fault injection"; external source audit,
+   --  F6; tests/src/test_stack_scrub.adb).
    procedure Stop
    with No_Return, No_Inline;
 
