@@ -110,7 +110,9 @@ for every function, not only checked by the tests.
   hold keys, GHASH and CMAC states and derived keys, in every operation
   (external source audit, F6; `tests/src/test_stack_scrub.adb` checks
   every injection point of nine operations). With it, the compiler
-  clears the frames also while the exception propagates.
+  clears the frames also while the exception propagates; the stack
+  below the check, where computations that have returned left their
+  frames, the stop clears itself before it raises.
 - **Switch off** where flash is scarce, or with a compiler older than
   GCC 14. `ADACRYPT_STACK_SCRUB=on` then remains. With fault detection,
   set `ADACRYPT_STRUB=off` explicitly; then a program that handles the

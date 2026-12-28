@@ -86,7 +86,8 @@ library project Adacrypt is
    --  switches on every protective option) and wherever faults are
    --  detected, "off" otherwise. A detected fault ends an operation by
    --  an exception, past the clearing at its end; "all" clears the frames
-   --  also while the exception propagates (external source audit, F6;
+   --  also while the exception propagates, and the stop clears the stack
+   --  below the check (Adacrypt.Fault; external source audit, F6;
    --  tests/src/test_stack_scrub.adb). See docs/build-options.md for the
    --  costs of every option.
    type Strub_Kind is ("off", "all");

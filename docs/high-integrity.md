@@ -338,10 +338,15 @@ to go on: a device under attack should stop or reset.
 
 What the stopped operation held on its stack (round keys, the GHASH or
 CMAC state, derived keys) it did not clear: the exception leaves it in
-the middle. With `ADACRYPT_STRUB=all`, the default wherever faults are
-detected, the compiler clears the frames of the library while the
-exception propagates; `Test_Stack_Scrub` checks this at every injection
-point of nine operations (external source audit, F6). Without strub, a
+the middle. Before it raises, the stop clears the stack below the check
+(`Memory.Scrub_Stack`): the frames of computations that have returned.
+The frames above it are still in use; with `ADACRYPT_STRUB=all`, the
+default wherever faults are detected, the compiler clears them while
+the exception propagates. Neither alone suffices: without strub the
+frames above stay, and strub alone left a few words of functions it
+does not track (seen on ARM64 and in dev builds). `Test_Stack_Scrub`
+checks every injection point of nine operations (external source
+audit, F6). Without strub, a
 handler should call `Adacrypt.Memory.Scrub_Stack` first; the same test
 checks that this clears everything. On a light runtime the exception
 does not propagate: the last-chance handler runs on top of the frames of

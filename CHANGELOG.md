@@ -53,8 +53,10 @@ the release workflow puts it into the release notes (docs/releases.md).
   states and derived keys (external source audit, finding F6).
   `ADACRYPT_STRUB` is now `all` by default wherever faults are detected
   (also in the profile `full`), which clears the frames while the
-  exception propagates; it can still be switched off. A test checks
-  every injection point of nine operations.
+  exception propagates; it can still be switched off. The stop after a
+  fault clears the stack below the check before it raises (the static
+  stack bound on Cortex-M grows from 11 008 to 11 672 bytes). A test
+  checks every injection point of nine operations.
 
 - The health tests of `Random.Entropy` run continuously over all
   requests (SP 800-90B), and each request draws 16 bytes more, never
