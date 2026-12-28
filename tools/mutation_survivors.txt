@@ -33,3 +33,4 @@ e34c87ff5717 Random.Health.Feed: the clamp of the run length (- -> +, inner): as
 37e1e4d65ba3 Random.Health.Checked_Fill: the repair of Count at entry (- -> +): Count never exceeds Pos (Feed keeps it so, proved), so the repair never changes anything; it is there for the proof, which cannot carry the fact from one call to the next.
 31393b8e39c0 Random.Health.Checked_Fill: the repair of Count at entry (- -> +, second): as the line above.
 5bd64e30e939 Random.Health.Checked_Fill: the repair of Count at entry (- -> +, third): as the line above.
+77d30b3fef1a Random.Seeding.Initialize (AES-GCM context): Wipe (Ctx) in the branch for a failed entropy source: needed, but only a failing platform source reaches it (coverage exemption). One CI run counted it as killed, with the failure of the mutant before it (a stale build; see the tool fix after #92).
