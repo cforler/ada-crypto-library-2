@@ -372,6 +372,23 @@ begin
       KW.Wipe (Ctx);
    end;
 
+   --  Exercise KWP MLI bytes 1 and 2, including bit 7 of byte 2.
+   declare
+      Ctx  : KW.Context;
+      Data : Byte_Array (0 .. 98_303);
+      Ok   : Boolean;
+   begin
+      KW.Initialize (Ctx, AES.Key_128 (KEK_Bytes));
+      for I in Data'Range loop
+         Data (I) := Byte ((7 * I + 3) mod 256);
+      end loop;
+      Ok := Round_Trip
+        (Ctx, Data, Reference_KWP (Interfaces.Unsigned_32 (Data'Length), Data),
+         Padded => True);
+      Check ("AES-KWP: high MLI bytes match the reference", Ok);
+      KW.Wipe (Ctx);
+   end;
+
    --  5. Every bit flip; lengths that are never valid.
    declare
       Ctx     : KW.Context;

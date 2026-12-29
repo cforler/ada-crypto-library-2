@@ -10,6 +10,8 @@
 # src/adacrypt-aes-kw.adb
 4279f60e7bcd AES.KW.Unwrap: upper bound Max_Length + Overhead -> Max_Length - Overhead only differs for wrapped inputs above 2**28 - 8 bytes (256 MiB); a test would unwrap 2**25 semiblocks six times (minutes).
 2b714398fd11 AES.KW.Wrap_Padded: MLI byte 0, Shift_Right (MLI, 24) -> Shift_Left: equal (0) for every length below 2**24 bytes; testing the top byte needs a 16 MiB input (seconds per run in the bitsliced builds). The encoding of the other bytes is covered by the ACVP and Wycheproof vectors.
+ff0f3868edd7 AES.KW.Wrap_Padded: mask on MLI byte 1 changes only when its high bit is set, requiring at least 8 MiB of key data; a distinguishing test would need expensive, large-buffer wrapping in every mutation run.
+68f9af4bdfc3 AES.KW.Unwrap_Padded: upper bound Max_Length + Overhead -> Max_Length - Overhead differs only for wrapped inputs near 256 MiB; exercising the boundary requires allocating and processing an impractically large key buffer.
 #
 # src/full/adacrypt-aes_gcm-files.adb (File_Decrypt, audit fix F3, #88)
 f401bfb276af AES_GCM.Files.File_Decrypt: Scrub_Stack after a file too short for a header: equivalent, nothing secret has been computed in this call yet (the key schedule was set up and scrubbed by Initialize). Kept so that every exit scrubs.

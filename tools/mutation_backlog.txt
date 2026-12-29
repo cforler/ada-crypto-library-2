@@ -2,10 +2,6 @@
 # A ratchet: this file may only shrink. Kill a survivor with a test, or
 # review it in tools/mutation_survivors.txt, and remove its line here.
 # Format: id file:line operator (change): original line
-ff0f3868edd7 src/adacrypt-aes-kw.adb:314 MSK (16#FF# -> 16#7F#): Byte'Mod (Shift_Right (MLI, 24)), Byte'Mod (Shift_Right (MLI, 16) and 16#FF#),
-06bc4ec2d3c6 src/adacrypt-aes-kw.adb:314 SHR (Shift_Right -> Shift_Left): Byte'Mod (Shift_Right (MLI, 24)), Byte'Mod (Shift_Right (MLI, 16) and 16#FF#),
-2f91241d2e70 src/adacrypt-aes-kw.adb:315 MSK (16#FF# -> 16#7F#): Byte'Mod (Shift_Right (MLI, 8) and 16#FF#), Byte'Mod (MLI and 16#FF#)];
-68f9af4bdfc3 src/adacrypt-aes-kw.adb:435 AOR (+ -> -): elsif Wrapped'Length not in Overhead .. Max_Length + Overhead
 796bd24303f3 src/adacrypt-aes_cmac-kdf.adb:144 SDL (statement deleted): Memory.Scrub_Stack;
 29a968cd7ef4 src/adacrypt-aes_cmac-kdf.adb:189 SDL (statement deleted): Memory.Scrub_Stack;
 8e95b40af570 src/adacrypt-aes_cmac-siv.adb:227 LOR (and -> or): Mask := Mask and Tag_Compare.Mask (Expected, Auth_Tag);
