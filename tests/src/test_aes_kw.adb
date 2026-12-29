@@ -372,6 +372,25 @@ begin
       KW.Wipe (Ctx);
    end;
 
+   --  KWP with key data of 96 KiB: MLI 16#0001_8000#, so its bytes 1 and 2
+   --  are not 0, and bit 7 of byte 2 is set (the longest key data in the
+   --  RFC, ACVP and Wycheproof vectors has 520 bytes).
+   declare
+      Ctx  : KW.Context;
+      Data : Byte_Array (0 .. 98_303);
+      Ok   : Boolean;
+   begin
+      KW.Initialize (Ctx, AES.Key_128 (KEK_Bytes));
+      for I in Data'Range loop
+         Data (I) := Byte ((7 * I + 3) mod 256);
+      end loop;
+      Ok := Round_Trip
+        (Ctx, Data, Reference_KWP (Interfaces.Unsigned_32 (Data'Length), Data),
+         Padded => True);
+      Check ("AES-KWP: 96 KiB of key data (MLI bytes 1 and 2) match the reference", Ok);
+      KW.Wipe (Ctx);
+   end;
+
    --  5. Every bit flip; lengths that are never valid.
    declare
       Ctx     : KW.Context;
