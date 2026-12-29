@@ -21,7 +21,6 @@ a54ac6ff7b98 src/adacrypt-aes_cmac-siv.adb:388 SDL (statement deleted): Memory.S
 18f045eaf02a src/adacrypt-aes_cmac.adb:97 SDL (statement deleted): Clear (L);
 754e87ee7535 src/adacrypt-aes_cmac.adb:109 SDL (statement deleted): Memory.Scrub_Stack;
 b138887a5b3d src/adacrypt-aes_cmac.adb:115 SDL (statement deleted): Memory.Scrub_Stack;
-5d0bac70193e src/adacrypt-aes_cmac.adb:121 SDL (statement deleted): Memory.Scrub_Stack;
 734d2986ea0b src/adacrypt-aes_cmac.adb:159 SDL (statement deleted): Clear (Input);
 aa5b60d9e8d9 src/adacrypt-aes_cmac.adb:197 SDL (statement deleted): Clear (Last);
 abedf94fe094 src/adacrypt-aes_cmac.adb:273 SDL (statement deleted): Clear (T);
