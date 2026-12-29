@@ -27,7 +27,7 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG (done); AES-KW and AES-KWP (done, unreleased) |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM (done, unreleased); truncated AES-CMAC for AUTOSAR SecOC (next) |
 | later       | PBKDF2, scrypt, Argon2id                                                         |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
@@ -44,6 +44,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_GCM.Files`                   | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
 | `Adacrypt.AES_GCM.Explicit_Nonce`          | AES-GCM with a nonce set by the protocol   | no runtime errors proved                          |
 | `Adacrypt.AES_GCM_SIV`                     | AES-GCM-SIV (RFC 8452), nonce-misuse resistant | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.AES_CCM`                         | AES-CCM (SP 800-38C, RFC 3610), for Bluetooth LE, 802.15.4, TLS and others | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES_CMAC.SIV`                    | AES-SIV (RFC 5297), nonce-misuse resistant, deterministic key wrapping | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.AES.KW`                          | AES-KW and AES-KWP key wrap (SP 800-38F, RFC 3394, RFC 5649) | no runtime errors proved; zeros on failure proved |
 | `Adacrypt.Nonce_Counters`                  | Counter nonces of any length               | no runtime errors proved                          |
@@ -80,6 +81,10 @@ among the Wycheproof vectors; the table is generated from
 <!-- vectors -->
 | Algorithm | Vectors | Source | File |
 |---|---:|---|---|
+| AES-CCM | 1382 | NIST ACVP | [`aes_ccm_acvp.txt`](tests/vectors/aes_ccm_acvp.txt) |
+| AES-CCM | 129 | the Python package cryptography (an independent implementation) | [`aes_ccm_ref.txt`](tests/vectors/aes_ccm_ref.txt) |
+| AES-CCM | 24 | RFC 3610 | [`aes_ccm_rfc3610.txt`](tests/vectors/aes_ccm_rfc3610.txt) |
+| AES-CCM | 552 | Project Wycheproof | [`aes_ccm_wycheproof.txt`](tests/vectors/aes_ccm_wycheproof.txt) |
 | AES-CMAC | 306 | Project Wycheproof | [`aes_cmac_wycheproof.txt`](tests/vectors/aes_cmac_wycheproof.txt) |
 | AES-GCM-SIV | 132 | the Python package cryptography (an independent implementation) | [`aes_gcm_siv_ref.txt`](tests/vectors/aes_gcm_siv_ref.txt) |
 | AES-GCM-SIV | 202 | Project Wycheproof | [`aes_gcm_siv_wycheproof.txt`](tests/vectors/aes_gcm_siv_wycheproof.txt) |
@@ -95,7 +100,7 @@ among the Wycheproof vectors; the table is generated from
 | AES-CMAC KDF (SP 800-108r1) | 26 | NIST ACVP | [`kdf_cmac_acvp.txt`](tests/vectors/kdf_cmac_acvp.txt) |
 | AES-CMAC KDF (SP 800-108r1), with K(0) | 135 | a reference implementation in Python, on the primitives of the package cryptography | [`kdf_cmac_k0.txt`](tests/vectors/kdf_cmac_k0.txt) |
 | AES-CMAC KDF (SP 800-108r1) | 135 | the Python package cryptography (an independent implementation) | [`kdf_cmac_label.txt`](tests/vectors/kdf_cmac_label.txt) |
-| **all** | 2649 | | |
+| **all** | 4736 | | |
 <!-- /vectors -->
 
 Functional correctness is not yet proved.
@@ -255,6 +260,34 @@ the bitsliced AES does least well: long messages run at about half the
 speed of AES-GCM-SIV in the variant `portable` (9 against 20 MB/s on one
 x86-64 core), and at nearly the same speed with `aesni` (about 145 MB/s);
 short messages at about the same speed.
+
+### For protocols that prescribe it: AES-CCM
+
+`AES_CCM` (NIST SP 800-38C, RFC 3610) is the authenticated encryption of
+Bluetooth LE, IEEE 802.15.4 (Zigbee, Thread), Wi-Fi (CCMP), the CCM
+cipher suites of TLS and DTLS, IPsec and CoAP/OSCORE. Those protocols
+fix the nonce and the tag length, so both are chosen per call:
+
+```ada
+Ctx : AES_CCM.Context;
+
+AES_CCM.Initialize (Ctx, Key);                    --  AES.Key_128, Key_192 or Key_256
+AES_CCM.Encrypt (Ctx, Nonce, AD, Message, Ciphertext, Auth_Tag);
+AES_CCM.Decrypt (Ctx, Nonce, AD, Ciphertext, Auth_Tag, Message, Ok);
+AES_CCM.Wipe (Ctx);
+```
+
+The nonce has 7 to 13 bytes and must never repeat under a key; the
+shorter it is, the longer a message may be (`Max_Length`: 65 535 bytes
+for a 13-byte nonce, 16 MiB for 12 bytes). The tag has 4, 6, .., 16 bytes
+(`Auth_Tag'Length`); a forgery succeeds with probability 2**(-8 * length)
+per try, so tags below 8 bytes belong only to protocols that limit the
+tries, as Bluetooth LE does with its 4-byte MIC. A ciphertext too long
+for its nonce fails like a forgery. Without such a constraint, prefer
+AES-GCM (faster: CCM runs AES twice per block, and its CBC-MAC one block
+after another; in the variant `portable` about 18 MB/s against 29 for
+AES-GCM on one x86-64 core) or AES-GCM-SIV. CCM* of IEEE 802.15.4 without a tag
+(encryption only) is not offered.
 
 ### Wrapping keys: AES-KW and AES-KWP
 

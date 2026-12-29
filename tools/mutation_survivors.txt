@@ -42,3 +42,8 @@ e34c87ff5717 Random.Health.Feed: the clamp of the run length (- -> +, inner): as
 c3a0637eae95 Fault.Stop (detect): Scrub_Stack before the raise deleted: only a real fault reaches it; the same line of the inject body is tested by Test_Stack_Scrub (dead frames below the check), and check_docs keeps both bodies equal.
 eef80e4b5a84 Fault.Check (detect): Stop deleted: only a real fault reaches it; tested in the inject body by the fault campaign (Test_Fault: detected faults), kept equal by check_docs.
 186a1c64ec08 Fault.Check_Equal (detect): Stop deleted: as the line above.
+#
+# src/adacrypt-aes_ccm.adb (AES-CCM, #98)
+7db03b0116cb AES_CCM.Start_MAC: Clear (S) deleted: S is an out parameter of a record whose components have defaults, and both callers pass a fresh local, so it starts cleared either way; the explicit clearing keeps the CBC-MAC correct should a caller ever pass a used state.
+af4494a538bc AES_CCM.Compute_Tag: Clear (S) of the CBC-MAC state deleted: the frame lies below Encrypt and Decrypt, whose Scrub_Stack clears it in the default configuration; the clearing is for builds with ADACRYPT_STACK_SCRUB=off, which the mutation run does not build.
+fcddb0673b1f AES_CCM.Decrypt (fault detection): "and" of the second tag check turned into "or": the second check guards against a fault in the masked decryption outside AES (the XOR of the keystream); the simulated faults are injected only at Fault.Inject points, all inside AES and Tag_Compare, which detect them first, so no simulated fault reaches the combination (as for AES-GCM-SIV, backlog 65ca65cec285).

@@ -88,6 +88,7 @@ vectors, fuzzed and checked for constant time.
 | Entry point | Data from outside | Critical path | Protection |
 |---|---|---|---|
 | `Decrypt` of AES-GCM, AES-GCM-SIV, AES-SIV, `Explicit_Nonce` | ciphertext, tag, nonce, associated data | GHASH/POLYVAL/S2V, tag comparison, release of plaintext | tag checked in constant time before any output; zeros on failure (proved); lengths checked by contracts; fuzzed (`fuzz_aead`) |
+| `AES_CCM.Decrypt` | ciphertext, tag, nonce, associated data | counter mode, CBC-MAC, tag comparison, release of plaintext | tag compared in constant time; the plaintext masked to zeros on failure (proved), with fault detection checked before it is written; a ciphertext too long for the nonce fails like a forgery; fuzzed (`fuzz_ccm`) |
 | `Unwrap`, `Unwrap_Padded` of AES-KW/KWP | wrapped key of any length | inverse cipher, integrity check value, length and padding of KWP | every check combined without a branch, zeros and `Length` 0 on failure (proved); impossible lengths rejected like forgeries; fuzzed (`fuzz_kw`) |
 | `AES_CMAC.Verify`, `Finish_Verify`, truncated variants | message, tag | CMAC, tag comparison | constant-time comparison; truncation only by named lengths; fuzzed (`fuzz_cmac`) |
 | `AES_GCM.Files.File_Decrypt`, `AES_CMAC.Files.File_Verify` | file contents, file names | header parsing, segment loop, temporary files | every header field authenticated; output only after full verification; private temporary files; fuzzed (`fuzz_gcm_file`) |

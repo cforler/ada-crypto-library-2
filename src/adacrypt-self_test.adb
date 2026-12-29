@@ -3,6 +3,7 @@
 
 with Adacrypt.AES;
 with Adacrypt.AES.KW;
+with Adacrypt.AES_CCM;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM.Explicit_Nonce;
@@ -67,6 +68,21 @@ is
    KWP_Wrapped : constant Byte_Array (0 .. 15) :=
      [16#AF#, 16#BE#, 16#B0#, 16#F0#, 16#7D#, 16#FB#, 16#F5#, 16#41#,
       16#92#, 16#00#, 16#F2#, 16#CC#, 16#B5#, 16#0B#, 16#B2#, 16#4F#];
+
+   --  RFC 3610, packet vector 1: 13-byte nonce, 8 bytes of associated
+   --  data, 23 of message (one block and a partial one), 8-byte tag.
+   CCM_Key : constant AES.Key_128 := [for I in 0 .. 15 => 16#C0# + Byte (I)];
+   CCM_Nonce : constant Byte_Array (0 .. 12) :=
+     [16#00#, 16#00#, 16#00#, 16#03#, 16#02#, 16#01#, 16#00#, 16#A0#,
+      16#A1#, 16#A2#, 16#A3#, 16#A4#, 16#A5#];
+   CCM_AD : constant Byte_Array (0 .. 7) := [for I in 0 .. 7 => Byte (I)];
+   CCM_Message : constant Byte_Array (0 .. 22) := [for I in 0 .. 22 => Byte (I + 8)];
+   CCM_Ciphertext : constant Byte_Array (0 .. 22) :=
+     [16#58#, 16#8C#, 16#97#, 16#9A#, 16#61#, 16#C6#, 16#63#, 16#D2#,
+      16#F0#, 16#66#, 16#D0#, 16#C2#, 16#C0#, 16#F9#, 16#89#, 16#80#,
+      16#6D#, 16#5F#, 16#6B#, 16#61#, 16#DA#, 16#C3#, 16#84#];
+   CCM_Tag : constant Byte_Array (0 .. 7) :=
+     [16#17#, 16#E8#, 16#D1#, 16#2C#, 16#FD#, 16#F9#, 16#26#, 16#E0#];
 
    --  RFC 4493, example 2: one block.
    CMAC_Key : constant AES.Key_128 :=
@@ -196,6 +212,7 @@ is
    procedure GCM_SIV_Passes (Ok : out Boolean);
    procedure AES_SIV_Passes (Ok : out Boolean);
    procedure KW_Passes (Ok : out Boolean);
+   procedure CCM_Passes (Ok : out Boolean);
    procedure DRBG_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
    procedure Generator_Passes (Ok : out Boolean)
@@ -356,6 +373,38 @@ is
       pragma Warnings (GNATprove, On, "statement has no effect");
    end KW_Passes;
 
+   ----------------
+   -- CCM_Passes --
+   ----------------
+
+   --  Encryption reproduces ciphertext and tag; decryption gives the
+   --  message back and rejects a changed tag.
+   procedure CCM_Passes (Ok : out Boolean) is
+      Ctx     : AES_CCM.Context;
+      C       : Byte_Array (0 .. 22);
+      T       : Byte_Array (0 .. 7);
+      M       : Byte_Array (0 .. 22);
+      Changed : Byte_Array (0 .. 7) := CCM_Tag;
+      Opened  : Boolean;
+      Forged  : Boolean;
+   begin
+      AES_CCM.Initialize (Ctx, CCM_Key);
+      AES_CCM.Encrypt (Ctx, CCM_Nonce, CCM_AD, CCM_Message, C, T);
+      Changed (0) := Changed (0) xor 1;
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "only the success of the forged decryption is checked");
+      AES_CCM.Decrypt (Ctx, CCM_Nonce, CCM_AD, CCM_Ciphertext, Changed, M, Forged);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      AES_CCM.Decrypt (Ctx, CCM_Nonce, CCM_AD, CCM_Ciphertext, CCM_Tag, M, Opened);
+      Ok := C = CCM_Ciphertext and T = CCM_Tag and Opened and M = CCM_Message and not Forged;
+      pragma Warnings (GNATprove, Off, "statement has no effect", Reason => "zeroization");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization");
+      AES_CCM.Wipe (Ctx);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      pragma Warnings (GNATprove, On, "statement has no effect");
+   end CCM_Passes;
+
    -----------------
    -- CMAC_Passes --
    -----------------
@@ -467,6 +516,12 @@ is
          KW_Passes (Ok);
          if not Ok then
             Result := KW_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         CCM_Passes (Ok);
+         if not Ok then
+            Result := CCM_Failed;
          end if;
       end if;
       if Result = Passed then

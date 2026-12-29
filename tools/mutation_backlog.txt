@@ -134,40 +134,10 @@ bab665a0ad51 src/adacrypt-random-seeding.adb:181 SDL (statement deleted): AES.Wi
 50242ae3b99e src/adacrypt-random-seeding.adb:199 SDL (statement deleted): AES_GCM.Wipe (Ctx);
 7c3a2b175c4b src/adacrypt-random-seeding.adb:206 SDL (statement deleted): AES.Wipe (Seed);
 f1275302b61e src/adacrypt-self_test.adb:275 LOR (xor -> or): Changed (15) := Changed (15) xor 16#80#;
-47576006cb1e src/adacrypt-self_test.adb:276 SDL (statement deleted): AES_GCM_SIV.Decrypt (Ctx, SIV_Nonce, No_Bytes, SIV_128_Ciphertext, Changed, M, Forged);
-e2b2cf768832 src/adacrypt-self_test.adb:305 SDL (statement deleted): AES_CMAC.SIV.Decrypt_Deterministic (Ctx, ASIV_AD, ASIV_Ciphertext, Changed, M, Forged);
-16cb6d3594c7 src/adacrypt-self_test.adb:313 SDL (statement deleted): AES_CMAC.SIV.Wipe (Ctx);
-a74f0edb7a00 src/adacrypt-self_test.adb:341 SDL (statement deleted): AES.KW.Unwrap (Ctx, Changed, K, Forged);
-3321103e5998 src/adacrypt-self_test.adb:354 SDL (statement deleted): AES.KW.Wipe (Ctx);
 cd42256412ac src/adacrypt-self_test.adb:370 LOR (xor -> or): Changed (15) := Changed (15) xor 16#80#;
 2b1d52a2254c src/adacrypt-self_test.adb:372 LOR (and -> or): and not AES_CMAC.Verify (Ctx, CMAC_Message, Changed);
-d648b6975164 src/adacrypt-self_test.adb:389 SDL (statement deleted): AES_CMAC.Wipe (Ctx);
 ffccd7971d96 src/adacrypt-self_test.adb:390 SDL (statement deleted): AES.Wipe (K);
 68c1a3afbb81 src/adacrypt-self_test.adb:430 LOR (and -> or): Ok := Got and Output = FKE_Expected;
-2b8e3ec28235 src/adacrypt-self_test.adb:448 NEG (negated condition): if Result = Passed then
-6557e6dd866a src/adacrypt-self_test.adb:448 ROR (= -> /=): if Result = Passed then
-a79b423e991a src/adacrypt-self_test.adb:449 SDL (statement deleted): GCM_Passes (Ok);
-8afba31e4025 src/adacrypt-self_test.adb:454 NEG (negated condition): if Result = Passed then
-62573226c11d src/adacrypt-self_test.adb:454 ROR (= -> /=): if Result = Passed then
-1f27f6629cb9 src/adacrypt-self_test.adb:455 SDL (statement deleted): GCM_SIV_Passes (Ok);
-43f14c586f87 src/adacrypt-self_test.adb:460 NEG (negated condition): if Result = Passed then
-54f218b50efd src/adacrypt-self_test.adb:460 ROR (= -> /=): if Result = Passed then
-38bac1e032ee src/adacrypt-self_test.adb:461 SDL (statement deleted): AES_SIV_Passes (Ok);
-2a67b1eab4dd src/adacrypt-self_test.adb:466 NEG (negated condition): if Result = Passed then
-34931be5939b src/adacrypt-self_test.adb:466 ROR (= -> /=): if Result = Passed then
-dd4fb1b9fc1d src/adacrypt-self_test.adb:467 SDL (statement deleted): KW_Passes (Ok);
-b171aae2b9f6 src/adacrypt-self_test.adb:472 NEG (negated condition): if Result = Passed then
-f49fbc246d1b src/adacrypt-self_test.adb:472 ROR (= -> /=): if Result = Passed then
-45c91257c6a7 src/adacrypt-self_test.adb:473 SDL (statement deleted): CMAC_Passes (Ok);
-efa601b64441 src/adacrypt-self_test.adb:478 NEG (negated condition): if Result = Passed then
-c449ce33a62e src/adacrypt-self_test.adb:478 ROR (= -> /=): if Result = Passed then
-fd4ebc0f0dff src/adacrypt-self_test.adb:479 SDL (statement deleted): KDF_Passes (Ok);
-3fde20ce5002 src/adacrypt-self_test.adb:484 NEG (negated condition): if Result = Passed then
-aecc9cab5bff src/adacrypt-self_test.adb:484 ROR (= -> /=): if Result = Passed then
-405183134b36 src/adacrypt-self_test.adb:485 SDL (statement deleted): DRBG_Passes (Ok);
-6660da326dae src/adacrypt-self_test.adb:490 NEG (negated condition): if Result = Passed then
-3c8e49e02063 src/adacrypt-self_test.adb:490 ROR (= -> /=): if Result = Passed then
-42cea14e7c0c src/adacrypt-self_test.adb:491 SDL (statement deleted): Generator_Passes (Ok);
 5eca73ebde9f src/adacrypt-self_test.adb:510 LOR (and then -> or else): Result := (if Ok and then Random.Health.Passes (Samples) then Passed else Entropy_Failed);
 c50f18ad230e src/adacrypt-self_test.adb:515 SDL (statement deleted): Memory.Wipe (Samples);
 1433cd88c4a8 src/adacrypt-self_test.adb:526 SDL (statement deleted): Known_Answers (Result);

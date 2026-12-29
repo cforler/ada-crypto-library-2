@@ -40,7 +40,7 @@
         "uuid": "3c12e0b7-3b61-5598-b894-907eea9539e3",
         "type": "software",
         "title": "Ada Crypto Library 2.0 (ACL 2.0)",
-        "description": "Standardized cryptography in pure Ada/SPARK: AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-KW/KWP, AES-CMAC, CMAC-based KDF, CTR_DRBG, constant-time, free of C dependencies, for full and light/embedded runtimes; intended for high-integrity use. Apache License 2.0.",
+        "description": "Standardized cryptography in pure Ada/SPARK: AES, AES-GCM, AES-GCM-SIV, AES-CCM, AES-SIV, AES-KW/KWP, AES-CMAC, CMAC-based KDF, CTR_DRBG, constant-time, free of C dependencies, for full and light/embedded runtimes; intended for high-integrity use. Apache License 2.0.",
         "purpose": "Cryptographic primitives for applications that protect data at rest and in transit.",
         "props": [
           {

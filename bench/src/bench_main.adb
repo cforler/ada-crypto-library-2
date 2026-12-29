@@ -16,6 +16,7 @@ with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES.KW;
+with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.Random.CTR_DRBG;
@@ -144,6 +145,38 @@ procedure Bench_Main is
       Free (M);
       Free (C);
    end Bench_GCM_SIV;
+
+   --  A 12-byte nonce (messages up to 16 MiB) and a 16-byte tag.
+   procedure Bench_CCM (Length : Positive; Label : String);
+   procedure Bench_CCM (Length : Positive; Label : String) is
+      use AES_CCM;
+      Ctx : Context;
+      M   : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
+      C   : Buffer_Access := new Byte_Array (0 .. Length - 1);
+      N   : constant Byte_Array (0 .. 11) := [others => 1];
+      T   : Byte_Array (0 .. 15);
+      Ok  : Boolean;
+
+      procedure Seal is
+      begin
+         Encrypt (Ctx, N, No_Bytes, M.all, C.all, T);
+      end Seal;
+
+      procedure Open is
+      begin
+         Decrypt (Ctx, N, No_Bytes, C.all, T, M.all, Ok);
+      end Open;
+
+      procedure Run_Seal is new Measure (Seal);
+      procedure Run_Open is new Measure (Open);
+   begin
+      Initialize (Ctx, Key_128);
+      Run_Seal ("AES-128-CCM Encrypt " & Label, Length);
+      Run_Open ("AES-128-CCM Decrypt " & Label, Length);
+      Wipe (Ctx);
+      Free (M);
+      Free (C);
+   end Bench_CCM;
 
    procedure Bench_AES_SIV (Length : Positive; Label : String);
    procedure Bench_AES_SIV (Length : Positive; Label : String) is
@@ -298,6 +331,9 @@ begin
    Bench_GCM_SIV (64, "64 B");
    Bench_GCM_SIV (1_024, "1 KiB");
    Bench_GCM_SIV (1_048_576, "1 MiB");
+   Bench_CCM (64, "64 B");
+   Bench_CCM (1_024, "1 KiB");
+   Bench_CCM (1_048_576, "1 MiB");
    Bench_AES_SIV (64, "64 B");
    Bench_AES_SIV (1_024, "1 KiB");
    Bench_AES_SIV (1_048_576, "1 MiB");

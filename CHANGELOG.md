@@ -9,6 +9,19 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ## [Unreleased]
 
+### Added
+
+- AES-CCM (NIST SP 800-38C, RFC 3610) in `Adacrypt.AES_CCM`: the
+  authenticated encryption of Bluetooth LE, IEEE 802.15.4 (Zigbee,
+  Thread), Wi-Fi (CCMP), TLS and DTLS CCM suites, IPsec and OSCORE. AES-128,
+  -192 and -256; nonces of 7 to 13 bytes and tags of 4 to 16 bytes, chosen
+  per call. Decryption releases the message only after the tag check and
+  returns only zeros on failure (proved); a ciphertext too long for its
+  nonce fails like a forgery. Tested with RFC 3610, Project Wycheproof,
+  NIST ACVP and an independent implementation; in the self-test (new
+  outcome `CCM_Failed`), the constant-time checks, the fault campaign,
+  the stack tests, `make dudect`, fuzz target `fuzz_ccm` and `make bench`.
+
 ## [2.0.0-alpha.3] - 2026-12-29
 
 Third pre-release: the findings of an external source audit are fixed

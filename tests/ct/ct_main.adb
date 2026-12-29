@@ -24,6 +24,7 @@ with Adacrypt.AES;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES.KW;
+with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_GCM;
@@ -266,6 +267,42 @@ procedure CT_Main is
       AES_GCM_SIV.Wipe (Ctx);
    end Check_GCM_SIV;
 
+   --  AES-CCM: secret key, associated data and message; ciphertext and
+   --  tag are sent, the result of the check is public. Nonces of 7 and
+   --  13 bytes, tags of 4 and 16, messages across a chunk and a partial
+   --  block, and a decryption of a forgery.
+   procedure Check_CCM;
+   procedure Check_CCM is
+      Ctx : AES_CCM.Context;
+      AD  : Byte_Array (0 .. 20) := [others => 16#55#];
+      M   : Byte_Array (0 .. 100) := [others => 16#66#];
+      M2  : Byte_Array (0 .. 100);
+      C   : Byte_Array (0 .. 100);
+      T   : Byte_Array (0 .. 15);
+      Ok  : Boolean;
+   begin
+      Secret (Byte_Array (K192));
+      Secret (AD);
+      Secret (M);
+      AES_CCM.Initialize (Ctx, K192);
+      AES_CCM.Encrypt (Ctx, Byte_Array'(0 .. 12 => 1), AD, M, C, T);
+      Public (C);
+      Public (T);
+      AES_CCM.Decrypt (Ctx, Byte_Array'(0 .. 12 => 1), AD, C, T, M2, Ok);
+      Public_Flag (Ok);
+      T (0) := T (0) xor 1;
+      AES_CCM.Decrypt (Ctx, Byte_Array'(0 .. 12 => 1), AD, C, T, M2, Ok);
+      Public_Flag (Ok);
+      AES_CCM.Encrypt (Ctx, Byte_Array'(0 .. 6 => 2), No_Bytes, M (0 .. 30), C (0 .. 30),
+                       T (0 .. 3));
+      Public (C);
+      Public (T);
+      AES_CCM.Decrypt (Ctx, Byte_Array'(0 .. 6 => 2), No_Bytes, C (0 .. 30), T (0 .. 3),
+                       M2 (0 .. 30), Ok);
+      Public_Flag (Ok);
+      AES_CCM.Wipe (Ctx);
+   end Check_CCM;
+
    --  AES-SIV: secret key and message; tag and ciphertext are sent, the
    --  result of the check is public. Messages shorter than a block, of a
    --  block, across a chunk; nonce-based and deterministic.
@@ -414,6 +451,7 @@ begin
    Check_Health;
    Check_KDF;
    Check_GCM_SIV;
+   Check_CCM;
    Check_AES_SIV;
    Check_KW;
 end CT_Main;

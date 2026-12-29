@@ -45,6 +45,7 @@ is
       GCM_SIV_Failed,     --  AES-GCM-SIV (RFC 8452), AES-128 and AES-256
       AES_SIV_Failed,     --  AES-SIV (RFC 5297), deterministic, AES-128
       KW_Failed,          --  AES-KW (RFC 3394) and AES-KWP (RFC 5649), with the inverse cipher
+      CCM_Failed,         --  AES-CCM (RFC 3610), encryption, decryption, tag check
       CMAC_Failed,        --  RFC 4493
       KDF_Failed,         --  SP 800-108r1 counter mode with AES-CMAC
       CTR_DRBG_Failed,    --  NIST ACVP

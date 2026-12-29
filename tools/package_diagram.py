@@ -53,7 +53,7 @@ GROUPS = [
      ["AES_CMAC", "AES_CMAC.KDF"]),
     ("AEAD", "#fbeee6",
      ["AES_GCM", "AES_GCM.Engine", "AES_GCM.Explicit_Nonce",
-      "AES_GCM.Generic_Context", "AES_GCM_SIV", "AES_CMAC.SIV"]),
+      "AES_GCM.Generic_Context", "AES_GCM_SIV", "AES_CCM", "AES_CMAC.SIV"]),
     ("Nonces", "#f6eefb",
      ["Nonce_Counters", "Nonce_Counters.Persistent", "Random_Nonces"]),
     ("Random", "#e6f5ef",
