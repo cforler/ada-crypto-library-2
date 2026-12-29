@@ -14,7 +14,7 @@ what the application or the platform supplies.
 ```
  application ──calls──▶ public packages (README, "Status")
                          │  AES_GCM, AES_GCM_SIV, AES_CMAC.SIV, AES.KW, AES_CMAC,
-                         │  AES_CMAC.KDF, Random.*, Nonce_Counters.*,
+                         │  AES_CMAC.KDF, AES_CMAC.SecOC, Random.*, Nonce_Counters.*,
                          │  Self_Test, Memory
                          ▼
                         core (proved with SPARK): AES_Core, AES_CTR, GF128,
@@ -91,6 +91,7 @@ vectors, fuzzed and checked for constant time.
 | `AES_CCM.Decrypt` | ciphertext, tag, nonce, associated data | counter mode, CBC-MAC, tag comparison, release of plaintext | tag compared in constant time; the plaintext masked to zeros on failure (proved), with fault detection checked before it is written; a ciphertext too long for the nonce fails like a forgery; fuzzed (`fuzz_ccm`) |
 | `Unwrap`, `Unwrap_Padded` of AES-KW/KWP | wrapped key of any length | inverse cipher, integrity check value, length and padding of KWP | every check combined without a branch, zeros and `Length` 0 on failure (proved); impossible lengths rejected like forgeries; fuzzed (`fuzz_kw`) |
 | `AES_CMAC.Verify`, `Finish_Verify`, truncated variants | message, tag | CMAC, tag comparison | constant-time comparison; truncation only by named lengths; fuzzed (`fuzz_cmac`) |
+| `AES_CMAC.SecOC.Verify_Secured`, `Verify` | Secured I-PDU of any length and contents (header, truncated freshness value, authenticator at bit positions), authenticator | length header, bit unpacking, CMAC, comparison | malformed PDUs (header states more or less than there is, too short for the tail) rejected before any MAC; bit positions proved in range; authenticator compared in constant time; fuzzed (`fuzz_secoc`) |
 | `AES_GCM.Files.File_Decrypt`, `AES_CMAC.Files.File_Verify` | file contents, file names | header parsing, segment loop, temporary files | every header field authenticated; output only after full verification; private temporary files; fuzzed (`fuzz_gcm_file`) |
 | `Nonce_Counters.Persistent.Start` | the two stored slots (from flash, EEPROM, files) | state decoding, choice of the newest slot | checksums, sequence numbers, `Damaged_State` and `No_State` instead of a restart at the initial value; fuzzed with torn writes (`fuzz_persistent`) |
 | `Random.Entropy` | bytes from the kernel | health tests, seeding of generators | SP 800-90B repetition and proportion tests, continuous over all requests, and a comparison of bytes drawn after each request; failure is reported, never ignored, and stays |

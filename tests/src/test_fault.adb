@@ -33,6 +33,7 @@ with Adacrypt.AES_GCM;
 with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
+with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.Memory;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
@@ -564,6 +565,45 @@ procedure Test_Fault is
       Out_Data.all := [others => 0];
    end Op_CMAC_Forged;
 
+   --  AUTOSAR SecOC, profile 3 (MAC and freshness value not on byte
+   --  boundaries): 20-byte PDU, 8-byte freshness value.
+   SecOC_Layout : constant AES_CMAC.SecOC.Layout := AES_CMAC.SecOC.Profile_3;
+
+   procedure Set_SecOC;
+   procedure Set_SecOC is
+   begin
+      Use_Output (AES_CMAC.SecOC.Secured_Length (SecOC_Layout, 20));
+      AES_CMAC.Initialize (CMAC, Key);
+   end Set_SecOC;
+
+   procedure Op_SecOC (Safe : out Boolean);
+   procedure Op_SecOC (Safe : out Boolean) is
+   begin
+      AES_CMAC.SecOC.Secure (CMAC, SecOC_Layout, 16#123#, Data (0 .. 19), Data (20 .. 27),
+                             Out_Data.all);
+      Safe := True;
+   end Op_SecOC;
+
+   --  A forged Secured I-PDU: one bit of the authenticator flipped.
+   SecOC_Forged : Byte_Array (0 .. AES_CMAC.SecOC.Secured_Length (SecOC_Layout, 20) - 1);
+
+   procedure Set_SecOC_Forged;
+   procedure Set_SecOC_Forged is
+   begin
+      Set_SecOC;
+      AES_CMAC.SecOC.Secure (CMAC, SecOC_Layout, 16#123#, Data (0 .. 19), Data (20 .. 27),
+                             SecOC_Forged);
+      SecOC_Forged (SecOC_Forged'Last) := SecOC_Forged (SecOC_Forged'Last) xor 16#10#;
+   end Set_SecOC_Forged;
+
+   procedure Op_SecOC_Forged (Safe : out Boolean);
+   procedure Op_SecOC_Forged (Safe : out Boolean) is
+   begin
+      Safe := not AES_CMAC.SecOC.Verify_Secured
+                    (CMAC, SecOC_Layout, 16#123#, SecOC_Forged, Data (20 .. 27));
+      Out_Data.all := [others => 0];
+   end Op_SecOC_Forged;
+
    procedure Set_KDF;
    procedure Set_KDF is
    begin
@@ -714,6 +754,8 @@ procedure Test_Fault is
    procedure C_CMAC is new Campaign (Set_CMAC, Op_CMAC);
    procedure C_CMAC_Forged is new Campaign (Set_CMAC, Op_CMAC_Forged);
    procedure C_KDF is new Campaign (Set_KDF, Op_KDF);
+   procedure C_SecOC is new Campaign (Set_SecOC, Op_SecOC);
+   procedure C_SecOC_Forged is new Campaign (Set_SecOC_Forged, Op_SecOC_Forged);
    procedure C_DRBG is new Campaign (Set_DRBG, Op_DRBG);
    procedure C_Counter is new Campaign (Set_Counter, Op_Counter);
    procedure C_Wipe is new Campaign (Set_Wipe, Op_Wipe);
@@ -761,6 +803,8 @@ begin
    C_CMAC ("AES-CMAC tag");
    C_CMAC_Forged ("AES-CMAC verification of a forgery", Max_Contained => 1);
    C_KDF ("AES-CMAC KDF");
+   C_SecOC ("AES-CMAC for AUTOSAR SecOC: Secure");
+   C_SecOC_Forged ("AES-CMAC for AUTOSAR SecOC: verification of a forgery", Max_Contained => 1);
    C_DRBG ("CTR_DRBG");
    C_Counter ("Nonce counter");
    C_AES_Wipe ("AES.Wipe of a key schedule", Points_Expected => 3);

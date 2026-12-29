@@ -92,6 +92,8 @@ release build (bytes; GCC 16):
 | `AES_CCM.Encrypt` | 9 392 | 1 496 |
 | `AES_GCM.Decrypt` | 9 440 | 1 544 |
 | `AES_GCM.Initialize` | 9 248 | 1 392 |
+| `AES_CMAC.SecOC.Verify_Secured` | 9 120 | 1 144 |
+| `AES_CMAC.SecOC.Secure` | 9 096 | 1 120 |
 | `AES_CMAC.KDF.Derive` | 9 024 | 1 048 |
 | `AES_CMAC.Generate` | 8 776 | 800 |
 | `AES.KW.Unwrap_Padded` | 8 664 | 952 |
@@ -125,6 +127,7 @@ The core never handles exceptions. It raises them in exactly these places
 | `AES_GCM_SIV`, `AES_CCM` and `AES_CMAC.SIV` (encryption and decryption) on an uninitialized context, or with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_CMAC`: `Generate` and `Start` on an uninitialized context, `Update` and the `Finish` operations without a started message | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_CMAC.KDF` (every derivation) on an uninitialized context, or with an output length outside the precondition | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_CMAC.SecOC`: `Authenticate`, `Verify`, `Secure` and `Verify_Secured` on an uninitialized context, or with lengths outside the precondition (`Verify` returns `False` for an authenticator of a wrong length) | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.Encrypt_Blocks` on data that is not a whole number of blocks | `Program_Error` | no, for callers that satisfy the precondition |
 | `Nonce_Counters.Next` and `Nonce_Counters.Persistent.Next` without `Can_Next` (not set up, or used up), or into a nonce of a wrong length | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.KW` on an uninitialized context, or with lengths outside the preconditions (key data, output buffers) | `Program_Error` | no, for callers that satisfy the precondition (a wrapped key of a wrong length fails with `Success` False) |
@@ -244,7 +247,8 @@ fails. In CI it runs for every variant on x86-64 and ARM64, with 200 000
 measurements per operation (`DUDECT_N`); `tests/dudect/dudect_main.adb`
 lists the operations: the comparison, AES block and key expansion,
 AES-GCM and AES-CCM encryption and tag check, AES-GCM-SIV, AES-SIV,
-AES-CMAC and the key derivation, AES-KW unwrapping, CTR_DRBG.
+AES-CMAC and the key derivation, the check of a SecOC authenticator,
+AES-KW unwrapping, CTR_DRBG.
 
 It checks itself both ways. Two canaries, a comparison that stops at the
 first difference, alone and after an AES block (a few cycles in about a

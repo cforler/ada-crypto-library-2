@@ -27,7 +27,7 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM (done, unreleased); truncated AES-CMAC for AUTOSAR SecOC (next) |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC (done, unreleased) |
 | later       | PBKDF2, scrypt, Argon2id                                                         |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
@@ -53,6 +53,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_CMAC`                        | AES-CMAC tags, in one piece or in pieces   | no runtime errors proved                          |
 | `Adacrypt.AES_CMAC.Files`                  | AES-CMAC tags of files (`.acmac`)          | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.AES_CMAC.KDF`                    | Key derivation, NIST SP 800-108r1          | no runtime errors proved                          |
+| `Adacrypt.AES_CMAC.SecOC`                  | AUTOSAR SecOC: truncated authenticators, Secured I-PDUs | no runtime errors proved                |
 | `Adacrypt.Random`                          | `Random_Error`, common declarations of the random sources | in SPARK                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.Seeding`                  | Generators and AES-GCM contexts seeded from it | no runtime errors proved                      |
@@ -85,6 +86,7 @@ among the Wycheproof vectors; the table is generated from
 | AES-CCM | 129 | the Python package cryptography (an independent implementation) | [`aes_ccm_ref.txt`](tests/vectors/aes_ccm_ref.txt) |
 | AES-CCM | 24 | RFC 3610 | [`aes_ccm_rfc3610.txt`](tests/vectors/aes_ccm_rfc3610.txt) |
 | AES-CCM | 552 | Project Wycheproof | [`aes_ccm_wycheproof.txt`](tests/vectors/aes_ccm_wycheproof.txt) |
+| AES-CMAC for AUTOSAR SecOC | 160 | a reference implementation in Python, on the primitives of the package cryptography | [`aes_cmac_secoc_ref.txt`](tests/vectors/aes_cmac_secoc_ref.txt) |
 | AES-CMAC | 306 | Project Wycheproof | [`aes_cmac_wycheproof.txt`](tests/vectors/aes_cmac_wycheproof.txt) |
 | AES-GCM-SIV | 132 | the Python package cryptography (an independent implementation) | [`aes_gcm_siv_ref.txt`](tests/vectors/aes_gcm_siv_ref.txt) |
 | AES-GCM-SIV | 202 | Project Wycheproof | [`aes_gcm_siv_wycheproof.txt`](tests/vectors/aes_gcm_siv_wycheproof.txt) |
@@ -100,7 +102,7 @@ among the Wycheproof vectors; the table is generated from
 | AES-CMAC KDF (SP 800-108r1) | 26 | NIST ACVP | [`kdf_cmac_acvp.txt`](tests/vectors/kdf_cmac_acvp.txt) |
 | AES-CMAC KDF (SP 800-108r1), with K(0) | 135 | a reference implementation in Python, on the primitives of the package cryptography | [`kdf_cmac_k0.txt`](tests/vectors/kdf_cmac_k0.txt) |
 | AES-CMAC KDF (SP 800-108r1) | 135 | the Python package cryptography (an independent implementation) | [`kdf_cmac_label.txt`](tests/vectors/kdf_cmac_label.txt) |
-| **all** | 4736 | | |
+| **all** | 4896 | | |
 <!-- /vectors -->
 
 Functional correctness is not yet proved.
@@ -402,6 +404,32 @@ to the input of every block. Its output differs from `Derive`'s, so both
 sides must use the same function; `Derive` is the form that NIST ACVP
 tests and other libraries implement. A KDF based on HMAC or KMAC is the
 alternative.
+
+### In-vehicle networks: AUTOSAR SecOC
+
+`AES_CMAC.SecOC` computes the authenticators of AUTOSAR Secure Onboard
+Communication with AES-CMAC (the profiles 1 to 3 of the SWS): a MAC over
+the Data ID, the PDU and the complete freshness value, truncated to
+24 to 128 bits. It also builds and checks the Secured I-PDU: an optional
+length header, the PDU, the last bits of the freshness value and the
+authenticator, packed bit after bit as cantools does.
+
+```ada
+L : constant AES_CMAC.SecOC.Layout := AES_CMAC.SecOC.Profile_1 (Freshness_Bits => 32);
+S : Byte_Array (0 .. AES_CMAC.SecOC.Secured_Length (L, PDU'Length) - 1);
+
+AES_CMAC.SecOC.Secure (Ctx, L, Data_ID, PDU, Freshness, S);           --  sender
+if AES_CMAC.SecOC.Verify_Secured (Ctx, L, Data_ID, S, Freshness) then  --  receiver
+```
+
+The freshness value is the application's: its Freshness Value Manager
+gives the sender the next value and the receiver the complete value
+rebuilt from the bits sent (`Truncated_Freshness`), and decides on
+replays and on how many failed checks to allow. Authenticators shorter
+than 64 bits are guessed with probability 2^-24 to 2^-63 per try; SecOC
+accepts that only because a fresh freshness value goes into every MAC
+and the network limits the rate of tries. Outside SecOC, keep to
+`AES_CMAC.Verify_Truncated` (at least 32 bits).
 
 ### Random numbers
 

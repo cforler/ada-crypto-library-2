@@ -41,6 +41,14 @@ AES_CMAC.SIV.Decrypt 860355ed checked: "AES-SIV Decrypt of a valid message into 
 AES_CMAC.SIV.Decrypt_Deterministic 860355ed checked: "AES-SIV Decrypt_Deterministic of a valid message"; also "AES-SIV: Decrypt_Deterministic without a key"
 AES_CMAC.SIV.Encrypt d03a84ff checked: "AES-SIV Encrypt into a long buffer"; also "AES-SIV: Encrypt without a key"
 AES_CMAC.SIV.Encrypt_Deterministic d03a84ff checked: "AES-SIV Encrypt_Deterministic into a long buffer"
+AES_CMAC.SecOC.Authentic_Length 36ef2cb3 language: "SecOC: Authentic_Length of a Secured I-PDU shorter than its tail"; for a Secured I-PDU shorter than its header and tail, the index check on the header or the range check on the length raises Constraint_Error; Verify_Secured, the one that acts on it, checks Well_Formed first and returns False
+AES_CMAC.SecOC.Authenticate 02a680f9 checked: "SecOC: Authenticate without a key"; also "SecOC: Authenticate with a freshness value of the wrong length"
+AES_CMAC.SecOC.Bytes 2cd5e2f6 harmless: a function of the number alone; every caller passes at most 192 bits
+AES_CMAC.SecOC.Secure c7ab2c99 checked: "SecOC: Secure without a key"; also "SecOC: Secure into a buffer of the wrong length"
+AES_CMAC.SecOC.Secured_Length b8ab40fb harmless: a function of the length alone: for a length above Max_PDU_Length it returns a length that Secure then refuses (checked); near Natural'Last the arithmetic raises Constraint_Error
+AES_CMAC.SecOC.Truncated_Freshness 36ef2cb3 language: "SecOC: Truncated_Freshness of a Secured I-PDU shorter than its tail"; as Authentic_Length; reading past the end raises Constraint_Error (index check)
+AES_CMAC.SecOC.Verify 02a680f9 checked: "SecOC: Verify without a key"; an authenticator or freshness value of a wrong length gives False ("SecOC: Verify of an authenticator of the wrong length is refused")
+AES_CMAC.SecOC.Verify_Secured c9b78ba0 checked: "SecOC: Verify_Secured without a key"; also "SecOC: Verify_Secured with a freshness value of the wrong length"; a malformed Secured I-PDU gives False
 AES_CMAC.Start 0d36c21f checked: "Start without a key"
 AES_CMAC.Update 420b0754 checked: "Update before Start"; also "Update without a key"
 AES_CMAC.Verify 0d36c21f result: "Verify without a key"; Verify_Mask gives 0 for an uninitialized context, so Verify returns False
