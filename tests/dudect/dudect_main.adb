@@ -41,6 +41,7 @@ with Interfaces;              use Interfaces;
 with Adacrypt;                use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES.KW;
+with Adacrypt.AES_CCM;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_CMAC.SIV;
@@ -493,6 +494,43 @@ procedure Dudect_Main is
    procedure Measure_GCM_SIV is new Measure (Prepare_GCM, Operate_GCM_SIV);
 
    -------------
+   -- AES-CCM --
+   -------------
+
+   CCM       : AES_CCM.Context;
+   CCM_N     : constant Byte_Array (0 .. 12) := [others => 5];
+   CCM_Tag   : Byte_Array (0 .. 7);
+   CCM_Bad   : Byte_Array (0 .. 7);
+
+   procedure Operate_CCM;
+   procedure Operate_CCM is
+   begin
+      AES_CCM.Encrypt (CCM, CCM_N, No_Bytes, Message, Cipher, CCM_Tag);
+   end Operate_CCM;
+
+   procedure Measure_CCM is new Measure (Prepare_GCM, Operate_CCM);
+
+   --  Tag check of a forgery: class 0 one bit off the right tag, class 1
+   --  random. Both fail.
+   procedure Prepare_CCM_Verify (Class : Natural);
+   procedure Prepare_CCM_Verify (Class : Natural) is
+      Off : Byte_Array (CCM_Tag'Range) := CCM_Tag;
+   begin
+      Off (0) := Off (0) xor 1;
+      Choose (CCM_Bad, Off, Class);
+   end Prepare_CCM_Verify;
+
+   procedure Operate_CCM_Verify;
+   procedure Operate_CCM_Verify is
+      R : Boolean;
+   begin
+      AES_CCM.Decrypt (CCM, CCM_N, No_Bytes, Cipher, CCM_Bad, Plain, R);
+      Ok := R;
+   end Operate_CCM_Verify;
+
+   procedure Measure_CCM_Verify is new Measure (Prepare_CCM_Verify, Operate_CCM_Verify);
+
+   -------------
    -- AES-SIV --
    -------------
 
@@ -624,6 +662,11 @@ begin
 
    AES_GCM_SIV.Initialize (GCM_SIV, Key_256);
    Measure_GCM_SIV ("AES-GCM-SIV encryption, 64 bytes (data zero / random)");
+
+   AES_CCM.Initialize (CCM, Key_256);
+   Measure_CCM ("AES-CCM encryption, 64 bytes (data zero / random)");
+   AES_CCM.Encrypt (CCM, CCM_N, No_Bytes, Message, Cipher, CCM_Tag);
+   Measure_CCM_Verify ("AES-CCM tag check of a forgery (one bit off / random)");
 
    AES_CMAC.SIV.Initialize (ASIV, AES_CMAC.SIV.Key_256 (Key_256));
    Measure_SIV ("AES-SIV encryption, 64 bytes (data zero / random)");

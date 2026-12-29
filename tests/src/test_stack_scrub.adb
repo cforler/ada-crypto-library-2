@@ -33,6 +33,7 @@ with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Files;
+with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Memory.Scrub_Stack;
 with Adacrypt.Random.CTR_DRBG;
@@ -472,6 +473,60 @@ procedure Test_Stack_Scrub is
       AES_GCM_SIV.Wipe (SIV.all);
    end Operate_GCM_SIV;
 
+   type CCM_Access is access AES_CCM.Context;
+   CCM : constant CCM_Access := new AES_CCM.Context;
+   CCM_Tag : constant Bytes_Access := new Byte_Array (1 .. 8);
+
+   --  Encryption, and decryption of a forgery (rejected under either key).
+   procedure Operate_CCM;
+   procedure Operate_CCM is
+   begin
+      AES_CCM.Initialize (CCM.all, Key.all);
+      AES_CCM.Encrypt
+        (CCM.all, Byte_Array'(0 .. 12 => 7), Data (1 .. 21), Data.all,
+         Output (1 .. Data'Length), CCM_Tag.all);
+      AES_CCM.Decrypt
+        (CCM.all, Byte_Array'(0 .. 12 => 7), No_Bytes, Forged (1 .. 100),
+         Byte_Array'(0 .. 7 => 5), Output (1 .. 100), Valid);
+      AES_CCM.Wipe (CCM.all);
+   end Operate_CCM;
+
+   --  Each call alone: a later call of the sequence above scrubs what an
+   --  earlier one left (mutation testing showed it, docs/mutation.md).
+   procedure Operate_CCM_Initialize_128;
+   procedure Operate_CCM_Initialize_128 is
+   begin
+      AES_CCM.Initialize (CCM.all, AES.Key_128 (Key.all (0 .. 15)));
+      AES_CCM.Wipe (CCM.all);
+   end Operate_CCM_Initialize_128;
+
+   procedure Operate_CCM_Initialize_192;
+   procedure Operate_CCM_Initialize_192 is
+   begin
+      AES_CCM.Initialize (CCM.all, AES.Key_192 (Key.all (0 .. 23)));
+      AES_CCM.Wipe (CCM.all);
+   end Operate_CCM_Initialize_192;
+
+   procedure Operate_CCM_Initialize_256;
+   procedure Operate_CCM_Initialize_256 is
+   begin
+      AES_CCM.Initialize (CCM.all, Key.all);
+      AES_CCM.Wipe (CCM.all);
+   end Operate_CCM_Initialize_256;
+
+   --  Encryption alone (the context set up outside the comparison would
+   --  differ in the key; so set up inside, scrubbed by Initialize, which
+   --  the checks above cover).
+   procedure Operate_CCM_Encrypt;
+   procedure Operate_CCM_Encrypt is
+   begin
+      AES_CCM.Initialize (CCM.all, Key.all);
+      AES_CCM.Encrypt
+        (CCM.all, Byte_Array'(0 .. 12 => 7), Data (1 .. 21), Data.all,
+         Output (1 .. Data'Length), CCM_Tag.all);
+      AES_CCM.Wipe (CCM.all);
+   end Operate_CCM_Encrypt;
+
    type KW_Access is access AES.KW.Context;
    KW      : constant KW_Access := new AES.KW.Context;
    Wrapped : constant Bytes_Access := new Byte_Array (1 .. 40);
@@ -692,6 +747,7 @@ procedure Test_Stack_Scrub is
 
    procedure Check_Fault_GCM is new Check_Fault_Scrub (Operate_Fault_GCM);
    procedure Check_Fault_GCM_SIV is new Check_Fault_Scrub (Operate_Fault_GCM_SIV);
+   procedure Check_Fault_CCM is new Check_Fault_Scrub (Operate_CCM);
    procedure Check_Fault_SIV is new Check_Fault_Scrub (Operate_Fault_SIV);
    procedure Check_Fault_GCM_Decrypt is new Check_Fault_Scrub (Operate_GCM_Decrypt);
    procedure Check_Fault_CMAC is new Check_Fault_Scrub (Operate_CMAC_Stream);
@@ -702,6 +758,11 @@ procedure Test_Stack_Scrub is
 
    procedure Check_Canary is new Check_Scrub (Operate_Canary);
    procedure Check_GCM_SIV is new Check_Scrub (Operate_GCM_SIV);
+   procedure Check_CCM is new Check_Scrub (Operate_CCM);
+   procedure Check_CCM_Initialize_128 is new Check_Scrub (Operate_CCM_Initialize_128);
+   procedure Check_CCM_Initialize_192 is new Check_Scrub (Operate_CCM_Initialize_192);
+   procedure Check_CCM_Initialize_256 is new Check_Scrub (Operate_CCM_Initialize_256);
+   procedure Check_CCM_Encrypt is new Check_Scrub (Operate_CCM_Encrypt);
    procedure Check_KDF is new Check_Scrub (Operate_KDF);
    procedure Check_KW is new Check_Scrub (Operate_KW);
    procedure Check_KW_Initialize is new Check_Scrub (Operate_KW_Initialize);
@@ -732,6 +793,11 @@ begin
    Check_File_Decrypt ("Scrub: AES-GCM file decryption (tag check fails)");
    Check_GCM_Explicit ("Scrub: AES-GCM explicit nonce");
    Check_GCM_SIV ("Scrub: AES-GCM-SIV encryption and decryption (tag check fails)");
+   Check_CCM ("Scrub: AES-CCM encryption and decryption (tag check fails)");
+   Check_CCM_Initialize_128 ("Scrub: AES-CCM key setup, AES-128");
+   Check_CCM_Initialize_192 ("Scrub: AES-CCM key setup, AES-192");
+   Check_CCM_Initialize_256 ("Scrub: AES-CCM key setup, AES-256");
+   Check_CCM_Encrypt ("Scrub: AES-CCM encryption alone");
    Check_KDF ("Scrub: AES-CMAC key derivation");
    Check_KW ("Scrub: AES-KW and AES-KWP wrapping and unwrapping (also of a forgery)");
    Check_KW_Initialize ("Scrub: AES-KW key setup alone");
@@ -743,6 +809,7 @@ begin
    Check_RNG ("Scrub: fast-key-erasure generator");
    Check_Fault_GCM ("Scrub: AES-GCM encryption stopped by a fault");
    Check_Fault_GCM_SIV ("Scrub: AES-GCM-SIV encryption stopped by a fault");
+   Check_Fault_CCM ("Scrub: AES-CCM encryption and decryption stopped by a fault");
    Check_Fault_SIV ("Scrub: AES-SIV encryption stopped by a fault");
    Check_Fault_GCM_Decrypt ("Scrub: AES-GCM decryption stopped by a fault");
    Check_Fault_CMAC ("Scrub: AES-CMAC stopped by a fault");

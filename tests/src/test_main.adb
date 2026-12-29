@@ -13,6 +13,7 @@ with Adacrypt.Test_AES_CTR;
 with Adacrypt.Test_Random_Nonces;
 with Test_AES_CMAC;
 with Test_AES_GCM_SIV;
+with Test_AES_CCM;
 with Test_AES_SIV;
 with Test_AES_KW;
 with Test_KDF_CMAC;
@@ -43,6 +44,7 @@ begin
    Test_AES_GCM;
    Test_AES_CMAC;
    Test_AES_GCM_SIV;
+   Test_AES_CCM;
    Test_AES_SIV;
    Test_AES_KW;
    Test_KDF_CMAC;

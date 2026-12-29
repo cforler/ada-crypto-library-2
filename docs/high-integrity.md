@@ -88,6 +88,8 @@ release build (bytes; GCC 16):
 | `AES_GCM_SIV.Decrypt` | 10 184 | 2 328 |
 | `AES_GCM_SIV.Encrypt` | 10 032 | 2 176 |
 | `AES_GCM.Encrypt` | 9 832 | 1 936 |
+| `AES_CCM.Decrypt` | 9 576 | 1 680 |
+| `AES_CCM.Encrypt` | 9 392 | 1 496 |
 | `AES_GCM.Decrypt` | 9 440 | 1 544 |
 | `AES_GCM.Initialize` | 9 248 | 1 392 |
 | `AES_CMAC.KDF.Derive` | 9 024 | 1 048 |
@@ -120,7 +122,7 @@ The core never handles exceptions. It raises them in exactly these places
 | `AES_GCM.Encrypt` and `AES_GCM.Generic_Context.Encrypt` on a context copied by fork | `Program_Error` | yes: a context set up before `fork` and used in the child (only with `ADACRYPT_RANDOM=linux`); set up a new one in the child |
 | `Random_Nonces.Next` (private) on a source copied by fork | `Program_Error` | no: `AES_GCM` refuses such a context before it asks for a nonce |
 | `AES_GCM.Decrypt` and `AES_GCM.Explicit_Nonce` on an uninitialized context, or with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
-| `AES_GCM_SIV` and `AES_CMAC.SIV` (encryption and decryption) on an uninitialized context, or with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
+| `AES_GCM_SIV`, `AES_CCM` and `AES_CMAC.SIV` (encryption and decryption) on an uninitialized context, or with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_CMAC`: `Generate` and `Start` on an uninitialized context, `Update` and the `Finish` operations without a started message | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_CMAC.KDF` (every derivation) on an uninitialized context, or with an output length outside the precondition | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.Encrypt_Blocks` on data that is not a whole number of blocks | `Program_Error` | no, for callers that satisfy the precondition |
@@ -241,8 +243,8 @@ percentiles (cropping removes interrupts and cache misses). |t| above 10
 fails. In CI it runs for every variant on x86-64 and ARM64, with 200 000
 measurements per operation (`DUDECT_N`); `tests/dudect/dudect_main.adb`
 lists the operations: the comparison, AES block and key expansion,
-AES-GCM encryption and tag check, AES-GCM-SIV, AES-SIV, AES-CMAC and
-the key derivation, AES-KW unwrapping, CTR_DRBG.
+AES-GCM and AES-CCM encryption and tag check, AES-GCM-SIV, AES-SIV,
+AES-CMAC and the key derivation, AES-KW unwrapping, CTR_DRBG.
 
 It checks itself both ways. Two canaries, a comparison that stops at the
 first difference, alone and after an AES block (a few cycles in about a

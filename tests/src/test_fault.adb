@@ -30,12 +30,14 @@ with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
+with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.Memory;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
+with Adacrypt.Self_Test;
 with Fault_Simulation;
 with Test_Support;                  use Test_Support;
 
@@ -309,6 +311,60 @@ procedure Test_Fault is
       AES_GCM_SIV.Decrypt (SIV, [others => 9], AD, Siv_Cipher, SIV_Tag, Out_Data.all, Ok);
       Safe := not Ok and then (for all X of Out_Data.all => X = 0);
    end Op_SIV_Forged;
+
+   --  AES-CCM --------------------------------------------------------------
+
+   CCM        : AES_CCM.Context;
+   CCM_Nonce  : constant Byte_Array (0 .. 12) := [others => 9];
+   CCM_Tag    : Byte_Array (0 .. 9);
+   CCM_Cipher : Byte_Array (Data'Range);
+
+   procedure Set_CCM;
+   procedure Set_CCM is
+   begin
+      Use_Output (Data'Length + 10);
+      AES_CCM.Initialize (CCM, Key);
+   end Set_CCM;
+
+   procedure Op_CCM_Encrypt (Safe : out Boolean);
+   procedure Op_CCM_Encrypt (Safe : out Boolean) is
+   begin
+      AES_CCM.Encrypt
+        (CCM, CCM_Nonce, AD, Data, Out_Data (0 .. Data'Length - 1),
+         Out_Data (Data'Length .. Data'Length + 9));
+      Safe := True;
+   end Op_CCM_Encrypt;
+
+   procedure Set_CCM_Decrypt;
+   procedure Set_CCM_Decrypt is
+   begin
+      Use_Output (Data'Length);
+      AES_CCM.Initialize (CCM, Key_16);
+      AES_CCM.Encrypt (CCM, CCM_Nonce, AD, Data, CCM_Cipher, CCM_Tag);
+   end Set_CCM_Decrypt;
+
+   procedure Op_CCM_Decrypt (Safe : out Boolean);
+   procedure Op_CCM_Decrypt (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES_CCM.Decrypt (CCM, CCM_Nonce, AD, CCM_Cipher, CCM_Tag, Out_Data.all, Ok);
+      Safe := Ok or else (for all X of Out_Data.all => X = 0);
+   end Op_CCM_Decrypt;
+
+   procedure Set_CCM_Forged;
+   procedure Set_CCM_Forged is
+   begin
+      Set_CCM_Decrypt;
+      CCM_Tag (0) := CCM_Tag (0) xor 1;
+   end Set_CCM_Forged;
+
+   procedure Op_CCM_Forged (Safe : out Boolean);
+   procedure Op_CCM_Forged (Safe : out Boolean) is
+      Ok : Boolean;
+   begin
+      AES_CCM.Decrypt (CCM, CCM_Nonce, AD, CCM_Cipher, CCM_Tag, Out_Data.all, Ok);
+      Safe := not Ok and then (for all X of Out_Data.all => X = 0);
+   end Op_CCM_Forged;
 
    --  AES-SIV --------------------------------------------------------------
 
@@ -642,6 +698,9 @@ procedure Test_Fault is
    procedure C_SIV_Encrypt is new Campaign (Set_SIV, Op_SIV_Encrypt);
    procedure C_SIV_Decrypt is new Campaign (Set_SIV_Decrypt, Op_SIV_Decrypt);
    procedure C_SIV_Forged is new Campaign (Set_SIV_Forged, Op_SIV_Forged);
+   procedure C_CCM_Encrypt is new Campaign (Set_CCM, Op_CCM_Encrypt);
+   procedure C_CCM_Decrypt is new Campaign (Set_CCM_Decrypt, Op_CCM_Decrypt);
+   procedure C_CCM_Forged is new Campaign (Set_CCM_Forged, Op_CCM_Forged);
    procedure C_ASIV_Encrypt is new Campaign (Set_ASIV, Op_ASIV_Encrypt);
    procedure C_ASIV_Decrypt is new Campaign (Set_ASIV_Decrypt, Op_ASIV_Decrypt);
    procedure C_ASIV_Forged is new Campaign (Set_ASIV_Forged, Op_ASIV_Forged);
@@ -686,6 +745,9 @@ begin
    C_SIV_Encrypt ("AES-GCM-SIV encryption");
    C_SIV_Decrypt ("AES-GCM-SIV decryption", Max_Contained => 2);
    C_SIV_Forged ("AES-GCM-SIV decryption of a forgery", Max_Contained => 2);
+   C_CCM_Encrypt ("AES-CCM encryption");
+   C_CCM_Decrypt ("AES-CCM decryption", Max_Contained => 2);
+   C_CCM_Forged ("AES-CCM decryption of a forgery", Max_Contained => 2);
    C_ASIV_Encrypt ("AES-SIV encryption");
    C_ASIV_Decrypt ("AES-SIV decryption", Max_Contained => 2);
    C_ASIV_Forged ("AES-SIV decryption of a forgery", Max_Contained => 2);
@@ -705,4 +767,23 @@ begin
    C_DRBG_Wipe ("CTR_DRBG.Wipe", Points_Expected => 2);
    C_FKE_Wipe ("Fast-key-erasure RNG Wipe", Points_Expected => 2);
    C_Counter_Wipe ("Nonce_Counters.Wipe", Points_Expected => 1);
+
+   --  The known-answer tests, without a fault: every check must run. A
+   --  check that is skipped, or a step of it that is left out (the
+   --  decryption of the forgery, a Wipe), runs fewer injection points,
+   --  though the outcome stays Passed (mutation testing, docs/mutation.md).
+   declare
+      Result : Self_Test.Outcome;
+      use type Self_Test.Outcome;
+   begin
+      if Any_Points then
+         Fault_Simulation.Target := 0;
+         Fault_Simulation.Points := 0;
+         Self_Test.Known_Answers (Result);
+         --  The same in every architecture variant, like the key setup.
+         Check ("Fault: Self_Test.Known_Answers passes with 687 injection points ("
+                & Fault_Simulation.Points'Image & ")",
+                Result = Self_Test.Passed and then Fault_Simulation.Points = 687);
+      end if;
+   end;
 end Test_Fault;

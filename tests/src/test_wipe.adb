@@ -26,6 +26,7 @@ with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
+with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_GCM.Generic_Context;
 with Adacrypt.Nonce_Counters;
@@ -192,6 +193,28 @@ procedure Test_Wipe is
       AES_GCM_SIV.Initialize (Ctx, K256);
    end Use_GCM_SIV_256;
 
+   procedure Use_CCM_128 (Ctx : out AES_CCM.Context);
+   procedure Use_CCM_128 (Ctx : out AES_CCM.Context) is
+   begin
+      AES_CCM.Initialize (Ctx, K128);
+   end Use_CCM_128;
+
+   procedure Use_CCM_192 (Ctx : out AES_CCM.Context);
+   procedure Use_CCM_192 (Ctx : out AES_CCM.Context) is
+   begin
+      AES_CCM.Initialize (Ctx, K192);
+   end Use_CCM_192;
+
+   procedure Use_CCM_256 (Ctx : out AES_CCM.Context);
+   procedure Use_CCM_256 (Ctx : out AES_CCM.Context) is
+   begin
+      AES_CCM.Initialize (Ctx, K256);
+   end Use_CCM_256;
+
+   procedure Check_CCM_128 is new Check_Wipe (AES_CCM.Context, Use_CCM_128, AES_CCM.Wipe);
+   procedure Check_CCM_192 is new Check_Wipe (AES_CCM.Context, Use_CCM_192, AES_CCM.Wipe);
+   procedure Check_CCM_256 is new Check_Wipe (AES_CCM.Context, Use_CCM_256, AES_CCM.Wipe);
+
    procedure Check_GCM_SIV_128 is
      new Check_Wipe (AES_GCM_SIV.Context, Use_GCM_SIV_128, AES_GCM_SIV.Wipe);
    procedure Check_GCM_SIV_256 is
@@ -298,6 +321,9 @@ begin
    Check_GCM_Random ("Wipe AES-GCM context, random nonces");
    Check_GCM_Decrypt ("Wipe AES-GCM decrypt context");
    Check_GCM_Explicit ("Wipe AES-GCM explicit-nonce context");
+   Check_CCM_128 ("Wipe AES-CCM context, AES-128");
+   Check_CCM_192 ("Wipe AES-CCM context, AES-192");
+   Check_CCM_256 ("Wipe AES-CCM context, AES-256");
    Check_GCM_SIV_128 ("Wipe AES-GCM-SIV context, AES-128");
    Check_GCM_SIV_256 ("Wipe AES-GCM-SIV context, AES-256");
    Check_KW_192 ("Wipe AES-KW context, AES-192");

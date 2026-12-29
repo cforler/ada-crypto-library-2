@@ -10,7 +10,7 @@ of rejection. The seeds of fuzz_gcm_file are written by the target
 itself (fuzz_gcm_file --seeds DIR).
 
 Usage: tools/fuzz_seeds.py VECTORS_DIR OUT_DIR
-  writes OUT_DIR/<target>/seed-N for fuzz_aead, fuzz_cmac,
+  writes OUT_DIR/<target>/seed-N for fuzz_aead, fuzz_ccm, fuzz_cmac,
   fuzz_persistent, fuzz_kw and fuzz_canary.
 """
 
@@ -39,7 +39,7 @@ def aead_seed(alg, key_sel, nonce, aad, ct, tag, key):
 
 def main():
     vectors, out = sys.argv[1], sys.argv[2]
-    seeds = {"fuzz_aead": [], "fuzz_cmac": [], "fuzz_persistent": [], "fuzz_kw": [],
+    seeds = {"fuzz_aead": [], "fuzz_ccm": [], "fuzz_cmac": [], "fuzz_persistent": [], "fuzz_kw": [],
              "fuzz_canary": []}
 
     # AES-GCM and AES-GCM-SIV: tcId key iv aad msg ct tag result
@@ -84,6 +84,16 @@ def main():
             if len(key) in kw_sizes:
                 seeds["fuzz_kw"].append(bytes([mode, kw_sizes[len(key)], 0, 5])
                                         + key.ljust(32, b"\0") + ct)
+
+    # AES-CCM: tcId key iv aad msg ct tag result (only lengths CCM allows;
+    # the data is the ciphertext followed by the tag)
+    for r in rows(os.path.join(vectors, "aes_ccm_wycheproof.txt")):
+        key, iv, aad, ct, tag = (hexa(x) for x in r[1:4] + r[5:7])
+        if (len(key) in kw_sizes and 7 <= len(iv) <= 13 and 4 <= len(tag) <= 16
+                and len(tag) % 2 == 0 and len(aad) < 256):
+            seeds["fuzz_ccm"].append(
+                bytes([kw_sizes[len(key)], len(iv) - 7, (len(tag) - 4) // 2, len(aad), 0, 9])
+                + key.ljust(32, b"\0") + iv + aad + ct + tag)
 
     # Persistent counter: a few runs of deliver, restart, failed and torn
     # writes, from empty storage with New_Key and from damaged slots.

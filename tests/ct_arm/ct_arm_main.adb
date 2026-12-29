@@ -25,6 +25,7 @@ with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES.KW;
+with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.Constant_Time;
@@ -208,6 +209,36 @@ procedure CT_Arm_Main is
    end Check_GCM_SIV;
 
    -------------
+   -- AES-CCM --
+   -------------
+
+   procedure Check_CCM (V : Variant) is
+      K   : AES.Key_128;
+      AD  : Byte_Array (0 .. 20);
+      M   : Byte_Array (0 .. 70);
+      M2  : Byte_Array (0 .. 70);
+      C   : Byte_Array (0 .. 70);
+      T   : Byte_Array (0 .. 7);
+      N   : constant Byte_Array (0 .. 12) := [others => 1];
+      Ctx : AES_CCM.Context;
+      Ok  : Boolean;
+      Bad : Boolean;
+   begin
+      Fill (Byte_Array (K), V, 13);
+      Fill (AD, V, 14);
+      Fill (M, V, 15);
+      Mark (101);
+      AES_CCM.Initialize (Ctx, K);
+      AES_CCM.Encrypt (Ctx, N, AD, M, C, T);
+      AES_CCM.Decrypt (Ctx, N, AD, C, T, M2, Ok);
+      T (0) := T (0) xor 1;
+      AES_CCM.Decrypt (Ctx, N, AD, C, T, M2, Bad);
+      AES_CCM.Wipe (Ctx);
+      Mark (102);
+      Sink := Boolean'Pos (Ok) + Boolean'Pos (Bad);
+   end Check_CCM;
+
+   -------------
    -- AES-SIV --
    -------------
 
@@ -348,6 +379,7 @@ begin
       Check_GCM (V);
       Check_Explicit (V);
       Check_GCM_SIV (V);
+      Check_CCM (V);
       Check_AES_SIV (V);
       Check_KW (V);
       Check_CMAC (V);
