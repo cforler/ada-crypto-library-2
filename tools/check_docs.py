@@ -96,7 +96,8 @@ def table_rows(text):
 ALGORITHMS = {
     "aes_gcm": "AES-GCM", "aes_gcm_siv": "AES-GCM-SIV", "aes_siv": "AES-SIV",
     "aes_ccm": "AES-CCM",
-    "aes_cmac": "AES-CMAC", "aes_kw": "AES-KW", "aes_kwp": "AES-KWP",
+    "aes_cmac": "AES-CMAC", "aes_cmac_secoc": "AES-CMAC for AUTOSAR SecOC",
+    "aes_kw": "AES-KW", "aes_kwp": "AES-KWP",
     "ctr_drbg": "CTR_DRBG", "fast_key_erasure": "Fast-key-erasure RNG",
     "kdf_cmac": "AES-CMAC KDF (SP 800-108r1)",
 }

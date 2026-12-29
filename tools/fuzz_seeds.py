@@ -11,7 +11,7 @@ itself (fuzz_gcm_file --seeds DIR).
 
 Usage: tools/fuzz_seeds.py VECTORS_DIR OUT_DIR
   writes OUT_DIR/<target>/seed-N for fuzz_aead, fuzz_ccm, fuzz_cmac,
-  fuzz_persistent, fuzz_kw and fuzz_canary.
+  fuzz_persistent, fuzz_kw, fuzz_secoc and fuzz_canary.
 """
 
 import os
@@ -40,7 +40,7 @@ def aead_seed(alg, key_sel, nonce, aad, ct, tag, key):
 def main():
     vectors, out = sys.argv[1], sys.argv[2]
     seeds = {"fuzz_aead": [], "fuzz_ccm": [], "fuzz_cmac": [], "fuzz_persistent": [], "fuzz_kw": [],
-             "fuzz_canary": []}
+             "fuzz_secoc": [], "fuzz_canary": []}
 
     # AES-GCM and AES-GCM-SIV: tcId key iv aad msg ct tag result
     for name, alg, sizes in (("aes_gcm_wycheproof.txt", 0, {16: 0, 24: 1, 32: 2}),
@@ -94,6 +94,15 @@ def main():
             seeds["fuzz_ccm"].append(
                 bytes([kw_sizes[len(key)], len(iv) - 7, (len(tag) - 4) // 2, len(aad), 0, 9])
                 + key.ljust(32, b"\0") + iv + aad + ct + tag)
+
+    # AUTOSAR SecOC: key dataId pdu fvBits fv txBits macBits header
+    # authenticator secured (the Secured I-PDU as the data: valid ones)
+    for r in rows(os.path.join(vectors, "aes_cmac_secoc_ref.txt")):
+        key, fv, secured = hexa(r[0]), hexa(r[4]), hexa(r[9])
+        data_id, fv_bits, tx_bits, mac_bits, header = (int(r[i]) for i in (1, 3, 5, 6, 7))
+        seeds["fuzz_secoc"].append(
+            bytes([mac_bits - 24, fv_bits, tx_bits, header, data_id // 256, data_id % 256, 0, 9])
+            + key + fv.ljust(8, b"\0") + secured)
 
     # Persistent counter: a few runs of deliver, restart, failed and torn
     # writes, from empty storage with New_Key and from damaged slots.

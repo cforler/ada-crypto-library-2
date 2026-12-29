@@ -4,8 +4,9 @@ long-description = """
 Ada Crypto Library 2.0: standardised cryptographic primitives in SPARK, free
 of C dependencies, constant-time and usable on full as well as light
 runtimes: AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, the AES-CMAC KDF
-of SP 800-108r1, AES-KW and AES-KWP, CTR_DRBG and a fast-key-erasure
-generator, with self-tests, fault detection and a high-integrity profile.
+of SP 800-108r1, AES-KW and AES-KWP, AES-CMAC for AUTOSAR SecOC, CTR_DRBG
+and a fast-key-erasure generator, with self-tests, fault detection and a
+high-integrity profile.
 
 This is pre-release software. Use at your own risk; see the README.
 """

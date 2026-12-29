@@ -31,6 +31,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_CMAC.SIV;
+with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Files;
 with Adacrypt.AES_CCM;
@@ -339,6 +340,49 @@ procedure Test_Stack_Scrub is
       Valid := AES_CMAC.Verify_Truncated (CMAC.all, Data.all, Tag (0 .. 7));
       AES_CMAC.Wipe (CMAC.all);
    end Operate_CMAC_Verify;
+
+   --  AUTOSAR SecOC (profile 3: freshness value and authenticator not on
+   --  byte boundaries): secure a PDU, check it and a forgery, then the
+   --  authenticator alone. Ends with a verification.
+   type Secured_Access is access Byte_Array;
+   Secured : constant Secured_Access :=
+     new Byte_Array'(0 .. AES_CMAC.SecOC.Secured_Length (AES_CMAC.SecOC.Profile_3, 20) - 1 => 0);
+
+   procedure Operate_SecOC;
+   procedure Operate_SecOC is
+      L : constant AES_CMAC.SecOC.Layout := AES_CMAC.SecOC.Profile_3;
+   begin
+      AES_CMAC.Initialize (CMAC.all, Key.all);
+      AES_CMAC.SecOC.Secure (CMAC.all, L, 16#123#, Data (1 .. 20), Data (21 .. 28), Secured.all);
+      Valid := AES_CMAC.SecOC.Verify_Secured (CMAC.all, L, 16#123#, Secured.all, Data (21 .. 28));
+      Valid := AES_CMAC.SecOC.Verify_Secured
+        (CMAC.all, L, 16#123#, Data (1 .. 24), Data (21 .. 28));
+      AES_CMAC.SecOC.Authenticate (CMAC.all, 16#123#, Data (1 .. 20), Data (21 .. 28), 64, 28,
+                                   Tag (0 .. 3));
+      Valid := AES_CMAC.SecOC.Verify
+        (CMAC.all, 16#123#, Data (1 .. 20), Data (21 .. 28), 64, 28, Data (29 .. 32));
+      AES_CMAC.Wipe (CMAC.all);
+   end Operate_SecOC;
+
+   --  The same, ending with the authenticator alone and with the check
+   --  of a Secured I-PDU (each scrubs on its own).
+   procedure Operate_SecOC_Authenticate;
+   procedure Operate_SecOC_Authenticate is
+   begin
+      AES_CMAC.Initialize (CMAC.all, Key.all);
+      AES_CMAC.SecOC.Authenticate (CMAC.all, 16#123#, Data (1 .. 20), Data (21 .. 28), 64, 28,
+                                   Tag (0 .. 3));
+   end Operate_SecOC_Authenticate;
+
+   procedure Operate_SecOC_Verify_Secured;
+   procedure Operate_SecOC_Verify_Secured is
+   begin
+      AES_CMAC.Initialize (CMAC.all, Key.all);
+      --  Profile 2 (no freshness value): the forgery gets as far as the
+      --  MAC, which a mismatch of freshness bits would have spared it.
+      Valid := AES_CMAC.SecOC.Verify_Secured
+        (CMAC.all, AES_CMAC.SecOC.Profile_2, 16#123#, Data (1 .. 23), No_Bytes);
+   end Operate_SecOC_Verify_Secured;
 
    procedure Operate_CMAC_Stream is
    begin
@@ -755,6 +799,7 @@ procedure Test_Stack_Scrub is
    procedure Check_Fault_KW is new Check_Fault_Scrub (Operate_KW);
    procedure Check_Fault_DRBG is new Check_Fault_Scrub (Operate_DRBG);
    procedure Check_Fault_RNG is new Check_Fault_Scrub (Operate_RNG);
+   procedure Check_Fault_SecOC is new Check_Fault_Scrub (Operate_SecOC);
 
    procedure Check_Canary is new Check_Scrub (Operate_Canary);
    procedure Check_GCM_SIV is new Check_Scrub (Operate_GCM_SIV);
@@ -775,6 +820,9 @@ procedure Test_Stack_Scrub is
    procedure Check_GCM is new Check_Scrub (Operate_GCM);
    procedure Check_CMAC_Verify is new Check_Scrub (Operate_CMAC_Verify);
    procedure Check_CMAC_Stream is new Check_Scrub (Operate_CMAC_Stream);
+   procedure Check_SecOC is new Check_Scrub (Operate_SecOC);
+   procedure Check_SecOC_Authenticate is new Check_Scrub (Operate_SecOC_Authenticate);
+   procedure Check_SecOC_Verify_Secured is new Check_Scrub (Operate_SecOC_Verify_Secured);
    procedure Check_GCM_Decrypt is new Check_Scrub (Operate_GCM_Decrypt);
    procedure Check_File_Decrypt is new Check_Scrub (Operate_File_Decrypt, Noisy => True);
    procedure Check_GCM_Explicit is new Check_Scrub (Operate_GCM_Explicit);
@@ -787,6 +835,9 @@ begin
    Check_CMAC ("Scrub: AES-CMAC");
    Check_CMAC_Verify ("Scrub: AES-CMAC verification");
    Check_CMAC_Stream ("Scrub: AES-CMAC incremental");
+   Check_SecOC ("Scrub: AES-CMAC for AUTOSAR SecOC (also a forgery)");
+   Check_SecOC_Authenticate ("Scrub: SecOC authenticator last");
+   Check_SecOC_Verify_Secured ("Scrub: SecOC check of a Secured I-PDU (a forgery) last");
    Check_GCM ("Scrub: AES-GCM encryption");
    Check_GCM_Decrypt ("Scrub: AES-GCM decryption (tag check fails)");
    Prepare_Forged_File;
@@ -814,6 +865,7 @@ begin
    Check_Fault_GCM_Decrypt ("Scrub: AES-GCM decryption stopped by a fault");
    Check_Fault_CMAC ("Scrub: AES-CMAC stopped by a fault");
    Check_Fault_KDF ("Scrub: AES-CMAC key derivation stopped by a fault");
+   Check_Fault_SecOC ("Scrub: AES-CMAC for AUTOSAR SecOC stopped by a fault");
    Check_Fault_KW ("Scrub: AES-KW and AES-KWP stopped by a fault");
    Check_Fault_DRBG ("Scrub: CTR_DRBG stopped by a fault");
    Check_Fault_RNG ("Scrub: fast-key-erasure generator stopped by a fault");

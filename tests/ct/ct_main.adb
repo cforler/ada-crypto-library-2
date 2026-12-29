@@ -27,6 +27,7 @@ with Adacrypt.AES.KW;
 with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
+with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.Constant_Time;
@@ -234,6 +235,38 @@ procedure CT_Main is
       Public_Flag (Valid);
       Wipe (Ctx);
    end Check_CMAC;
+
+   --  AES-CMAC for AUTOSAR SecOC: secret key and PDU; Data ID, freshness
+   --  value, layout and the Secured I-PDU (sent) are public; so is the
+   --  result of the check. Profile 3: bits not on byte boundaries.
+   procedure Check_SecOC;
+   procedure Check_SecOC is
+      use AES_CMAC;
+      L     : constant SecOC.Layout := SecOC.Profile_3;
+      Ctx   : Context;
+      PDU   : Byte_Array (0 .. 19) := [others => 16#5A#];
+      FV    : constant Byte_Array (0 .. 7) := [1, 2, 3, 4, 5, 6, 7, 8];
+      S     : Byte_Array (0 .. SecOC.Secured_Length (L, 20) - 1);
+      A     : Byte_Array (0 .. 3);
+      Valid : Boolean;
+   begin
+      Secret (PDU);
+      Initialize (Ctx, K128);
+      SecOC.Secure (Ctx, L, 16#123#, PDU, FV, S);
+      Public (S);
+      Valid := SecOC.Verify_Secured (Ctx, L, 16#123#, S, FV);
+      Public_Flag (Valid);
+      S (S'Last) := S (S'Last) xor 16#10#;
+      Valid := SecOC.Verify_Secured (Ctx, L, 16#123#, S, FV);
+      Public_Flag (Valid);
+      SecOC.Authenticate (Ctx, 16#123#, PDU, FV, 64, 28, A);
+      Public (A);
+      Valid := SecOC.Verify (Ctx, 16#123#, PDU, FV, 64, 28, A);
+      Public_Flag (Valid);
+      SecOC.Secure (Ctx, SecOC.Profile_1 (16), 7, PDU, FV (0 .. 1),
+                    S (0 .. SecOC.Secured_Length (SecOC.Profile_1 (16), 20) - 1));
+      Wipe (Ctx);
+   end Check_SecOC;
 
    --  AES-GCM-SIV: secret key and message; ciphertext and tag are sent,
    --  the result of the check is public. Messages across a chunk.
@@ -446,6 +479,7 @@ begin
    Check_GCM;
    Check_Explicit;
    Check_CMAC;
+   Check_SecOC;
    Check_Random;
    Check_Compare;
    Check_Health;

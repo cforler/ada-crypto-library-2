@@ -21,6 +21,9 @@ the release workflow puts it into the release notes (docs/releases.md).
   NIST ACVP and an independent implementation; in the self-test (new
   outcome `CCM_Failed`), the constant-time checks, the fault campaign,
   the stack tests, `make dudect`, fuzz target `fuzz_ccm` and `make bench`.
+- `AES_CMAC.SecOC`: authenticators and Secured I-PDUs of AUTOSAR SecOC
+  (profiles 1 to 3): AES-CMAC truncated to 24 to 128 bits, truncated
+  freshness values, the optional length header.
 
 ## [2.0.0-alpha.3] - 2026-12-29
 

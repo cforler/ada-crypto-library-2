@@ -45,6 +45,7 @@ with Adacrypt.AES_CCM;
 with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_CMAC.SIV;
+with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
@@ -578,6 +579,29 @@ procedure Dudect_Main is
 
    procedure Measure_KDF is new Measure (Prepare_KDF, Operate_KDF);
 
+   --  AUTOSAR SecOC: check of a forged 28-bit authenticator (profile 3),
+   --  one bit off / random. Both fail.
+   SecOC_FV   : constant Byte_Array (0 .. 7) := [1, 2, 3, 4, 5, 6, 7, 8];
+   SecOC_Auth : Byte_Array (0 .. 3);
+   SecOC_Bad  : Byte_Array (0 .. 3);
+
+   procedure Prepare_SecOC (Class : Natural);
+   procedure Prepare_SecOC (Class : Natural) is
+      Off : Byte_Array (0 .. 3);
+   begin
+      Off := SecOC_Auth;
+      Off (0) := Off (0) xor 1;
+      Choose (SecOC_Bad, Off, Class);
+   end Prepare_SecOC;
+
+   procedure Operate_SecOC;
+   procedure Operate_SecOC is
+   begin
+      Ok := AES_CMAC.SecOC.Verify (CMAC, 16#123#, Message (0 .. 19), SecOC_FV, 64, 28, SecOC_Bad);
+   end Operate_SecOC;
+
+   procedure Measure_SecOC is new Measure (Prepare_SecOC, Operate_SecOC);
+
    ------------
    -- AES-KW --
    ------------
@@ -674,6 +698,11 @@ begin
    AES_CMAC.Initialize (CMAC, Key_256);
    Measure_CMAC ("AES-CMAC, 64 bytes (data zero / random)");
    Measure_KDF ("AES-CMAC key derivation (key zero / random)");
+   AES_CMAC.Initialize (CMAC, Key_256);
+   Fill (Message);
+   AES_CMAC.SecOC.Authenticate (CMAC, 16#123#, Message (0 .. 19), SecOC_FV, 64, 28, SecOC_Auth);
+   Measure_SecOC ("AES-CMAC for AUTOSAR SecOC, check of a forged 28-bit authenticator"
+                  & " (one bit off / random)");
 
    AES.KW.Initialize (KW, Key_256);
    Fill (Unwrapped);

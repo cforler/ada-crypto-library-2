@@ -28,6 +28,7 @@ with Adacrypt.AES.KW;
 with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
+with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.Constant_Time;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
@@ -294,6 +295,36 @@ procedure CT_Arm_Main is
       Sink := Boolean'Pos (Valid) + Unsigned_32 (Out_1 (0));
    end Check_CMAC;
 
+   ----------------------------
+   -- AES-CMAC, AUTOSAR SecOC --
+   ----------------------------
+
+   --  Profile 3 (bits not on byte boundaries): secure, verify, verify a
+   --  forgery. Key and PDU vary.
+   procedure Check_SecOC (V : Variant) is
+      use AES_CMAC;
+      L    : constant SecOC.Layout := SecOC.Profile_3;
+      K    : AES.Key_128;
+      PDU  : Byte_Array (0 .. 19);
+      FV   : constant Byte_Array (0 .. 7) := [1, 2, 3, 4, 5, 6, 7, 8];
+      S    : Byte_Array (0 .. SecOC.Secured_Length (L, 20) - 1);
+      Ctx  : Context;
+      Ok   : Boolean;
+      Bad  : Boolean;
+   begin
+      Fill (Byte_Array (K), V, 15);
+      Fill (PDU, V, 16);
+      Mark (111);
+      Initialize (Ctx, K);
+      SecOC.Secure (Ctx, L, 16#123#, PDU, FV, S);
+      Ok := SecOC.Verify_Secured (Ctx, L, 16#123#, S, FV);
+      S (S'Last) := S (S'Last) xor 16#10#;
+      Bad := SecOC.Verify_Secured (Ctx, L, 16#123#, S, FV);
+      Wipe (Ctx);
+      Mark (112);
+      Sink := Boolean'Pos (Ok) + Boolean'Pos (Bad);
+   end Check_SecOC;
+
    ----------------
    -- Generators --
    ----------------
@@ -382,6 +413,7 @@ begin
       Check_CCM (V);
       Check_AES_SIV (V);
       Check_KW (V);
+      Check_SecOC (V);
       Check_CMAC (V);
       Check_Random (V);
       Check_Compare (V);
