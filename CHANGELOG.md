@@ -18,24 +18,26 @@ Release 2.0.0-alpha.2 receives no more security updates.
 ### Security
 
 Two vulnerabilities of 2.0.0-alpha.1 and 2.0.0-alpha.2, found by an
-external source audit, are fixed; each gets a GitHub security advisory.
+external source audit, are fixed; each has a GitHub security advisory.
 
-- **Entropy source failures went unnoticed** (finding F2): the health
-  tests of `Random.Entropy` started anew with every request, so a source
+- **Entropy source failures went unnoticed** (finding F2,
+  [GHSA-r7gw-73xj-4xgm](https://github.com/cforler/ada-crypto-library-2/security/advisories/GHSA-r7gw-73xj-4xgm)):
+  the health tests of `Random.Entropy` started anew with every request, so a source
   that returned the same bytes on every call passed them, and keys,
   seeds and nonces came from it without an error. Now the tests run
   continuously over all requests, every request draws 16 bytes more that
   must differ from those of the request before, and a failure stays
   until the program starts again (see "Fixed").
-- **Misuse was not refused in release builds** (findings F4, F7, F8):
+- **Misuse was not refused in release builds** (findings F4, F7, F8,
+  [GHSA-f7cg-p7fh-x9wr](https://github.com/cforler/ada-crypto-library-2/security/advisories/GHSA-f7cg-p7fh-x9wr)):
   without assertions, the preconditions were not checked, against what
   docs/build-options.md promised. `Nonce_Counters.Next` on an
   uninitialized or used-up counter handed out zero or repeated nonces
   (with AES-GCM: nonce reuse); `AES.Encrypt_Blocks` left a partial block
   unencrypted; encryption and decryption into a buffer of a wrong length
   left bytes as they were; `Constant_Time.Equal` of arrays of different
-  lengths compared only as far as the first argument went. Now every such call raises
-  `Program_Error` or is refused (see "Fixed").
+  lengths compared only as far as the first argument went. Now every
+  such call raises `Program_Error` or is refused (see "Fixed").
 
 ### Added
 
