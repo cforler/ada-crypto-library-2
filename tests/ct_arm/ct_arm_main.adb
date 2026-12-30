@@ -29,6 +29,7 @@ with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
+with Adacrypt.BLAKE2b;
 with Adacrypt.Constant_Time;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
@@ -325,6 +326,31 @@ procedure CT_Arm_Main is
       Sink := Boolean'Pos (Ok) + Boolean'Pos (Bad);
    end Check_SecOC;
 
+   -------------
+   -- BLAKE2b --
+   -------------
+
+   --  Keyed digest of three blocks, a check of it and of a forgery, and
+   --  an unkeyed digest. Key and message vary.
+   procedure Check_BLAKE2b (V : Variant) is
+      Key : Byte_Array (0 .. 31);
+      Msg : Byte_Array (0 .. 300);
+      D   : Byte_Array (0 .. 63);
+      Ok  : Boolean;
+      Bad : Boolean;
+   begin
+      Fill (Key, V, 17);
+      Fill (Msg, V, 18);
+      Mark (121);
+      BLAKE2b.Hash (Key, Msg, D);
+      Ok := BLAKE2b.Verify (Key, Msg, D);
+      D (0) := D (0) xor 1;
+      Bad := BLAKE2b.Verify (Key, Msg, D);
+      BLAKE2b.Hash (Msg, D);
+      Mark (122);
+      Sink := Boolean'Pos (Ok) + Boolean'Pos (Bad);
+   end Check_BLAKE2b;
+
    ----------------
    -- Generators --
    ----------------
@@ -414,6 +440,7 @@ begin
       Check_AES_SIV (V);
       Check_KW (V);
       Check_SecOC (V);
+      Check_BLAKE2b (V);
       Check_CMAC (V);
       Check_Random (V);
       Check_Compare (V);

@@ -51,6 +51,8 @@ GROUPS = [
      ["AES.KW"]),
     ("MAC and KDF", "#eef3e2",
      ["AES_CMAC", "AES_CMAC.KDF", "AES_CMAC.SecOC"]),
+    ("Hash", "#e6f2f5",
+     ["BLAKE2b"]),
     ("AEAD", "#fbeee6",
      ["AES_GCM", "AES_GCM.Engine", "AES_GCM.Explicit_Nonce",
       "AES_GCM.Generic_Context", "AES_GCM_SIV", "AES_CCM", "AES_CMAC.SIV"]),

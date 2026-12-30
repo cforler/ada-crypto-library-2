@@ -11,7 +11,7 @@ itself (fuzz_gcm_file --seeds DIR).
 
 Usage: tools/fuzz_seeds.py VECTORS_DIR OUT_DIR
   writes OUT_DIR/<target>/seed-N for fuzz_aead, fuzz_ccm, fuzz_cmac,
-  fuzz_persistent, fuzz_kw, fuzz_secoc and fuzz_canary.
+  fuzz_persistent, fuzz_kw, fuzz_secoc, fuzz_blake2b and fuzz_canary.
 """
 
 import os
@@ -40,7 +40,7 @@ def aead_seed(alg, key_sel, nonce, aad, ct, tag, key):
 def main():
     vectors, out = sys.argv[1], sys.argv[2]
     seeds = {"fuzz_aead": [], "fuzz_ccm": [], "fuzz_cmac": [], "fuzz_persistent": [], "fuzz_kw": [],
-             "fuzz_secoc": [], "fuzz_canary": []}
+             "fuzz_secoc": [], "fuzz_blake2b": [], "fuzz_canary": []}
 
     # AES-GCM and AES-GCM-SIV: tcId key iv aad msg ct tag result
     for name, alg, sizes in (("aes_gcm_wycheproof.txt", 0, {16: 0, 24: 1, 32: 2}),
@@ -103,6 +103,14 @@ def main():
         seeds["fuzz_secoc"].append(
             bytes([mac_bits - 24, fv_bits, tx_bits, header, data_id // 256, data_id % 256, 0, 9])
             + key + fv.ljust(8, b"\0") + secured)
+
+    # BLAKE2b: key msg digest (hashlib vectors: every digest and key
+    # length; split in the middle, flip bit 3)
+    for r in rows(os.path.join(vectors, "blake2b_ref.txt")):
+        key, msg, digest = hexa(r[0]), hexa(r[1]), hexa(r[2])
+        split = len(msg) // 2
+        seeds["fuzz_blake2b"].append(
+            bytes([len(digest) - 1, len(key), split // 256, split % 256, 3]) + key + msg)
 
     # Persistent counter: a few runs of deliver, restart, failed and torn
     # writes, from empty storage with New_Key and from damaged slots.

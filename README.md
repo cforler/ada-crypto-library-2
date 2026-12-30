@@ -27,8 +27,8 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC (done, unreleased) |
-| later       | PBKDF2, scrypt, Argon2id                                                         |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b (done, unreleased) |
+| later       | Argon2id (next, on BLAKE2b), PBKDF2                                              |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
 ## Status
@@ -54,6 +54,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_CMAC.Files`                  | AES-CMAC tags of files (`.acmac`)          | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.AES_CMAC.KDF`                    | Key derivation, NIST SP 800-108r1          | no runtime errors proved                          |
 | `Adacrypt.AES_CMAC.SecOC`                  | AUTOSAR SecOC: truncated authenticators, Secured I-PDUs | no runtime errors proved                |
+| `Adacrypt.BLAKE2b`                         | BLAKE2b (RFC 7693), unkeyed and keyed      | no runtime errors proved                          |
 | `Adacrypt.Random`                          | `Random_Error`, common declarations of the random sources | in SPARK                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.Seeding`                  | Generators and AES-GCM contexts seeded from it | no runtime errors proved                      |
@@ -97,12 +98,15 @@ among the Wycheproof vectors; the table is generated from
 | AES-KWP | 254 | Project Wycheproof | [`aes_kwp_wycheproof.txt`](tests/vectors/aes_kwp_wycheproof.txt) |
 | AES-SIV | 273 | the Python package cryptography (an independent implementation) | [`aes_siv_ref.txt`](tests/vectors/aes_siv_ref.txt) |
 | AES-SIV | 442 | Project Wycheproof | [`aes_siv_wycheproof.txt`](tests/vectors/aes_siv_wycheproof.txt) |
+| BLAKE2b | 512 | the BLAKE2 reference test vectors | [`blake2b_kat.txt`](tests/vectors/blake2b_kat.txt) |
+| BLAKE2b | 240 | hashlib of the Python standard library (an independent implementation) | [`blake2b_ref.txt`](tests/vectors/blake2b_ref.txt) |
+| BLAKE2b | 2 | RFC 7693 | [`blake2b_rfc7693.txt`](tests/vectors/blake2b_rfc7693.txt) |
 | CTR_DRBG | 90 | NIST ACVP | [`ctr_drbg_acvp.txt`](tests/vectors/ctr_drbg_acvp.txt) |
 | Fast-key-erasure RNG | 4 | a reference implementation in Python | [`fast_key_erasure.txt`](tests/vectors/fast_key_erasure.txt) |
 | AES-CMAC KDF (SP 800-108r1) | 26 | NIST ACVP | [`kdf_cmac_acvp.txt`](tests/vectors/kdf_cmac_acvp.txt) |
 | AES-CMAC KDF (SP 800-108r1), with K(0) | 135 | a reference implementation in Python, on the primitives of the package cryptography | [`kdf_cmac_k0.txt`](tests/vectors/kdf_cmac_k0.txt) |
 | AES-CMAC KDF (SP 800-108r1) | 135 | the Python package cryptography (an independent implementation) | [`kdf_cmac_label.txt`](tests/vectors/kdf_cmac_label.txt) |
-| **all** | 4896 | | |
+| **all** | 5650 | | |
 <!-- /vectors -->
 
 Functional correctness is not yet proved.
@@ -431,6 +435,24 @@ accepts that only because a fresh freshness value goes into every MAC
 and the network limits the rate of tries. Outside SecOC, keep to
 `AES_CMAC.Verify_Truncated` (at least 32 bits).
 
+### Hashing: BLAKE2b
+
+`Adacrypt.BLAKE2b` (RFC 7693) is here as the hash function of Argon2id,
+the password hashing that BSI TR-02102-1 recommends. It gives digests of
+1 to 64 bytes, and with a key of 1 to 64 bytes a MAC. The digest length
+is a parameter, not a truncation: the 32-byte digest is not the start of
+the 64-byte one.
+
+```ada
+BLAKE2b.Hash (Message, Digest);                      --  Digest'Length bytes
+BLAKE2b.Hash (Key, Message, Auth_Tag);               --  keyed
+if BLAKE2b.Verify (Key, Message, Auth_Tag) then      --  16 to 64 bytes, constant time
+```
+
+Data in pieces: `Start`, `Update`, `Finish`. BLAKE2b is not a hash
+function of FIPS 180-4 or FIPS 202 and not in TR-02102-1 on its own;
+where a standard asks for SHA-2 or SHA-3, use those (not yet in ACL).
+
 ### Random numbers
 
 The usual case: one generator, set up once from the platform's entropy
@@ -509,8 +531,9 @@ protected object.
 `Adacrypt.Self_Test.Run` checks the library once at start, before it
 uses keys: every primitive computes a test vector of its standard (FIPS
 197, the GCM specification, RFC 8452, RFC 5297, RFC 4493, SP 800-108r1,
-NIST ACVP, the fast-key-erasure reference), AES-GCM, AES-GCM-SIV, AES-SIV
-and AES-CMAC must reject a changed tag, and 1024
+RFC 7693, NIST ACVP, the fast-key-erasure reference), AES-GCM,
+AES-GCM-SIV, AES-SIV, AES-CMAC and keyed BLAKE2b must reject a changed
+tag, and 1024
 bytes from `Random.Entropy` must pass the health tests. This detects
 damaged code and faulty hardware before they produce wrong keys or accept
 forged messages, as FIPS 140-3 and certification of high-integrity

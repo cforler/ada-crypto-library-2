@@ -7,7 +7,7 @@
 --
 --    Known_Answers: every primitive computes a test vector of its standard
 --    (FIPS 197, the GCM specification, RFC 8452, RFC 5297, RFC 3394,
---    RFC 5649, RFC 4493, SP 800-108r1, NIST ACVP) and
+--    RFC 5649, RFC 4493, SP 800-108r1, RFC 7693, NIST ACVP) and
 --    must give the published answer; AES-GCM, AES-GCM-SIV and AES-SIV
 --    must also reject a changed tag, AES-KW a changed wrapped key. This
 --    detects damaged code and faulty hardware (a defective AES unit, a
@@ -48,6 +48,7 @@ is
       CCM_Failed,         --  AES-CCM (RFC 3610), encryption, decryption, tag check
       CMAC_Failed,        --  RFC 4493
       KDF_Failed,         --  SP 800-108r1 counter mode with AES-CMAC
+      BLAKE2b_Failed,     --  BLAKE2b (RFC 7693, reference vectors), unkeyed and keyed
       CTR_DRBG_Failed,    --  NIST ACVP
       Generator_Failed,   --  fast-key-erasure generator
       Entropy_Failed);    --  entropy source unavailable or failed its health tests

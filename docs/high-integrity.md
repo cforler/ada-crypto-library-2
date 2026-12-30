@@ -83,7 +83,7 @@ release build (bytes; GCC 16):
 
 | Operation | Defaults (`STACK_SCRUB=on`, `STRUB=all`, `FAULT=detect`) | `ADACRYPT_STACK_SCRUB=off` |
 |---|---|---|
-| `Self_Test.Run` | 11 672 | 3 816 |
+| `Self_Test.Run` | 11 824 | 3 968 |
 | `Random.CTR_DRBG.Get_Random` | 10 616 | 2 760 |
 | `AES_GCM_SIV.Decrypt` | 10 184 | 2 328 |
 | `AES_GCM_SIV.Encrypt` | 10 032 | 2 176 |
@@ -95,6 +95,8 @@ release build (bytes; GCC 16):
 | `AES_CMAC.SecOC.Verify_Secured` | 9 120 | 1 144 |
 | `AES_CMAC.SecOC.Secure` | 9 096 | 1 120 |
 | `AES_CMAC.KDF.Derive` | 9 024 | 1 048 |
+| `BLAKE2b.Verify` | 8 944 | 1 120 |
+| `BLAKE2b.Hash` | 8 800 | 1 048 |
 | `AES_CMAC.Generate` | 8 776 | 800 |
 | `AES.KW.Unwrap_Padded` | 8 664 | 952 |
 
@@ -128,6 +130,7 @@ The core never handles exceptions. It raises them in exactly these places
 | `AES_CMAC`: `Generate` and `Start` on an uninitialized context, `Update` and the `Finish` operations without a started message | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_CMAC.KDF` (every derivation) on an uninitialized context, or with an output length outside the precondition | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_CMAC.SecOC`: `Authenticate`, `Verify`, `Secure` and `Verify_Secured` on an uninitialized context, or with lengths outside the precondition (`Verify` returns `False` for an authenticator of a wrong length) | `Program_Error` | no, for callers that satisfy the precondition |
+| `BLAKE2b`: `Update` or `Finish` without `Start`, `Finish` into a digest of another length (erases the context), `Hash` or `Start` with a key or digest length outside the precondition (`Verify` returns `False` instead) | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.Encrypt_Blocks` on data that is not a whole number of blocks | `Program_Error` | no, for callers that satisfy the precondition |
 | `Nonce_Counters.Next` and `Nonce_Counters.Persistent.Next` without `Can_Next` (not set up, or used up), or into a nonce of a wrong length | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.KW` on an uninitialized context, or with lengths outside the preconditions (key data, output buffers) | `Program_Error` | no, for callers that satisfy the precondition (a wrapped key of a wrong length fails with `Success` False) |

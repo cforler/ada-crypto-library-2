@@ -11,6 +11,10 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
+- `BLAKE2b` (RFC 7693): digests of 1 to 64 bytes, keyed (MAC) with
+  `Verify` in constant time, in one piece or in pieces; part of the
+  self-tests. The hash function for Argon2id, which follows.
+
 - AES-CCM (NIST SP 800-38C, RFC 3610) in `Adacrypt.AES_CCM`: the
   authenticated encryption of Bluetooth LE, IEEE 802.15.4 (Zigbee,
   Thread), Wi-Fi (CCMP), TLS and DTLS CCM suites, IPsec and OSCORE. AES-128,
