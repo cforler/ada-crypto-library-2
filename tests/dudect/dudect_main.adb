@@ -46,6 +46,7 @@ with Adacrypt.AES_CMAC;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
+with Adacrypt.BLAKE2b;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
@@ -602,6 +603,46 @@ procedure Dudect_Main is
 
    procedure Measure_SecOC is new Measure (Prepare_SecOC, Operate_SecOC);
 
+   --  BLAKE2b, keyed, 300 bytes: class 0 zero key, class 1 random; and the
+   --  check of a forged 32-byte tag, one bit off / random.
+   B2_Key    : Byte_Array (0 .. 31);
+   B2_Data   : Byte_Array (0 .. 299);
+   B2_Digest : Byte_Array (0 .. 31);
+   B2_Tag    : Byte_Array (0 .. 31);
+   B2_Bad    : Byte_Array (0 .. 31);
+
+   procedure Prepare_BLAKE2b (Class : Natural);
+   procedure Prepare_BLAKE2b (Class : Natural) is
+   begin
+      Fill_Class (B2_Key, Class);
+   end Prepare_BLAKE2b;
+
+   procedure Operate_BLAKE2b;
+   procedure Operate_BLAKE2b is
+   begin
+      BLAKE2b.Hash (B2_Key, B2_Data, B2_Digest);
+   end Operate_BLAKE2b;
+
+   procedure Measure_BLAKE2b is new Measure (Prepare_BLAKE2b, Operate_BLAKE2b);
+
+   procedure Prepare_BLAKE2b_Verify (Class : Natural);
+   procedure Prepare_BLAKE2b_Verify (Class : Natural) is
+      Off : Byte_Array (0 .. 31);
+   begin
+      Off := B2_Tag;
+      Off (0) := Off (0) xor 1;
+      Choose (B2_Bad, Off, Class);
+   end Prepare_BLAKE2b_Verify;
+
+   procedure Operate_BLAKE2b_Verify;
+   procedure Operate_BLAKE2b_Verify is
+   begin
+      Ok := BLAKE2b.Verify (B2_Key, B2_Data (0 .. 99), B2_Bad);
+   end Operate_BLAKE2b_Verify;
+
+   procedure Measure_BLAKE2b_Verify is new Measure
+     (Prepare_BLAKE2b_Verify, Operate_BLAKE2b_Verify);
+
    ------------
    -- AES-KW --
    ------------
@@ -703,6 +744,12 @@ begin
    AES_CMAC.SecOC.Authenticate (CMAC, 16#123#, Message (0 .. 19), SecOC_FV, 64, 28, SecOC_Auth);
    Measure_SecOC ("AES-CMAC for AUTOSAR SecOC, check of a forged 28-bit authenticator"
                   & " (one bit off / random)");
+
+   Fill (B2_Data);
+   Measure_BLAKE2b ("BLAKE2b, keyed, 300 bytes (key zero / random)");
+   Fill (B2_Key);
+   BLAKE2b.Hash (B2_Key, B2_Data (0 .. 99), B2_Tag);
+   Measure_BLAKE2b_Verify ("BLAKE2b check of a forged 32-byte tag (one bit off / random)");
 
    AES.KW.Initialize (KW, Key_256);
    Fill (Unwrapped);

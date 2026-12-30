@@ -32,6 +32,7 @@ with Adacrypt.AES_GCM;
 with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
+with Adacrypt.BLAKE2b;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Files;
 with Adacrypt.AES_CCM;
@@ -383,6 +384,49 @@ procedure Test_Stack_Scrub is
       Valid := AES_CMAC.SecOC.Verify_Secured
         (CMAC.all, AES_CMAC.SecOC.Profile_2, 16#123#, Data (1 .. 23), No_Bytes);
    end Operate_SecOC_Verify_Secured;
+
+   --  BLAKE2b keyed with the key under test: one call, Verify (a
+   --  forgery), and in pieces. Each ends with the operation named.
+   type B2_Access is access BLAKE2b.Context;
+   B2_Ctx    : constant B2_Access := new BLAKE2b.Context;
+   B2_Digest : constant Bytes_Access := new Byte_Array'(0 .. 63 => 16#55#);
+
+   procedure Operate_BLAKE2b_Hash;
+   procedure Operate_BLAKE2b_Hash is
+   begin
+      BLAKE2b.Hash (Byte_Array (Key.all), Data.all, B2_Digest.all);
+   end Operate_BLAKE2b_Hash;
+
+   --  Unkeyed, of a secret (as Argon2 hashes the password).
+   procedure Operate_BLAKE2b_Unkeyed;
+   procedure Operate_BLAKE2b_Unkeyed is
+   begin
+      BLAKE2b.Hash (Byte_Array (Key.all), B2_Digest.all);
+   end Operate_BLAKE2b_Unkeyed;
+
+   procedure Operate_BLAKE2b_Verify;
+   procedure Operate_BLAKE2b_Verify is
+   begin
+      Valid := BLAKE2b.Verify (Byte_Array (Key.all), Data.all, Data (1 .. 32));
+   end Operate_BLAKE2b_Verify;
+
+   procedure Operate_BLAKE2b_Stream;
+   procedure Operate_BLAKE2b_Stream is
+   begin
+      BLAKE2b.Start (B2_Ctx.all, Byte_Array (Key.all), 64);
+      BLAKE2b.Update (B2_Ctx.all, Data (1 .. 60));
+      BLAKE2b.Update (B2_Ctx.all, Data (61 .. 100));
+      BLAKE2b.Finish (B2_Ctx.all, B2_Digest.all);
+   end Operate_BLAKE2b_Stream;
+
+   procedure Operate_BLAKE2b_Update;
+   procedure Operate_BLAKE2b_Update is
+   begin
+      BLAKE2b.Start (B2_Ctx.all, Byte_Array (Key.all), 64);
+      BLAKE2b.Update (B2_Ctx.all, Data.all);
+      BLAKE2b.Update (B2_Ctx.all, Data.all);
+      BLAKE2b.Wipe (B2_Ctx.all);
+   end Operate_BLAKE2b_Update;
 
    procedure Operate_CMAC_Stream is
    begin
@@ -823,6 +867,11 @@ procedure Test_Stack_Scrub is
    procedure Check_SecOC is new Check_Scrub (Operate_SecOC);
    procedure Check_SecOC_Authenticate is new Check_Scrub (Operate_SecOC_Authenticate);
    procedure Check_SecOC_Verify_Secured is new Check_Scrub (Operate_SecOC_Verify_Secured);
+   procedure Check_BLAKE2b_Hash is new Check_Scrub (Operate_BLAKE2b_Hash);
+   procedure Check_BLAKE2b_Unkeyed is new Check_Scrub (Operate_BLAKE2b_Unkeyed);
+   procedure Check_BLAKE2b_Verify is new Check_Scrub (Operate_BLAKE2b_Verify);
+   procedure Check_BLAKE2b_Stream is new Check_Scrub (Operate_BLAKE2b_Stream);
+   procedure Check_BLAKE2b_Update is new Check_Scrub (Operate_BLAKE2b_Update);
    procedure Check_GCM_Decrypt is new Check_Scrub (Operate_GCM_Decrypt);
    procedure Check_File_Decrypt is new Check_Scrub (Operate_File_Decrypt, Noisy => True);
    procedure Check_GCM_Explicit is new Check_Scrub (Operate_GCM_Explicit);
@@ -838,6 +887,11 @@ begin
    Check_SecOC ("Scrub: AES-CMAC for AUTOSAR SecOC (also a forgery)");
    Check_SecOC_Authenticate ("Scrub: SecOC authenticator last");
    Check_SecOC_Verify_Secured ("Scrub: SecOC check of a Secured I-PDU (a forgery) last");
+   Check_BLAKE2b_Hash ("Scrub: BLAKE2b keyed, one call");
+   Check_BLAKE2b_Unkeyed ("Scrub: BLAKE2b unkeyed digest of a secret");
+   Check_BLAKE2b_Verify ("Scrub: BLAKE2b Verify of a forgery");
+   Check_BLAKE2b_Stream ("Scrub: BLAKE2b keyed, in pieces, Finish last");
+   Check_BLAKE2b_Update ("Scrub: BLAKE2b keyed, Update then Wipe");
    Check_GCM ("Scrub: AES-GCM encryption");
    Check_GCM_Decrypt ("Scrub: AES-GCM decryption (tag check fails)");
    Prepare_Forged_File;

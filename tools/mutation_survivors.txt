@@ -15,6 +15,12 @@
 # src/adacrypt-aes_cmac-secoc.adb (AUTOSAR SecOC)
 5429e9f0d22b AES_CMAC.SecOC.Secure: defensive check P > Max_PDU_Length -> >=: differs only for a PDU of exactly 16 MiB, which Secure would authenticate (seconds per run in the bitsliced builds with fault detection). The same bound in Well_Formed and Authentic_Length is tested at 16 MiB (no MAC there).
 #
+# src/adacrypt-blake2b.adb (BLAKE2b)
+6775165db3c3 BLAKE2b.Compress, G: Rotate_Right (X, 32) -> Rotate_Left (X, 32): equivalent; rotating a 64-bit word by 32 bits is the same in both directions.
+1e22b951b898 BLAKE2b.Compress: V (13) xor T_High -> or: equivalent while T_High = 0, the high half of the byte counter; it becomes 1 only after 2**64 bytes.
+4c7440d491d5 BLAKE2b.Compress: V (13) := V (13) xor T_High deleted: as 1e22b951b898 (T_High = 0 below 2**64 bytes).
+9041863ddb48 BLAKE2b.Add_Counter: the carry into T_High, + 1 -> - 1: reached only after 2**64 bytes.
+#
 # src/full/adacrypt-aes_gcm-files.adb (File_Decrypt, audit fix F3, #88)
 f401bfb276af AES_GCM.Files.File_Decrypt: Scrub_Stack after a file too short for a header: equivalent, nothing secret has been computed in this call yet (the key schedule was set up and scrubbed by Initialize). Kept so that every exit scrubs.
 13f9f777f089 AES_GCM.Files.File_Decrypt: Scrub_Stack after an invalid header: equivalent, as above (no segment decrypted yet).

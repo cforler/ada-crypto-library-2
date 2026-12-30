@@ -15,6 +15,7 @@ with Test_AES_CMAC;
 with Test_AES_CMAC_SecOC;
 with Test_AES_GCM_SIV;
 with Test_AES_CCM;
+with Test_BLAKE2b;
 with Test_AES_SIV;
 with Test_AES_KW;
 with Test_KDF_CMAC;
@@ -47,6 +48,7 @@ begin
    Test_AES_CMAC_SecOC;
    Test_AES_GCM_SIV;
    Test_AES_CCM;
+   Test_BLAKE2b;
    Test_AES_SIV;
    Test_AES_KW;
    Test_KDF_CMAC;

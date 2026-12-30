@@ -19,6 +19,7 @@ with Adacrypt.AES.KW;
 with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
+with Adacrypt.BLAKE2b;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
 with Adacrypt.Self_Test;
@@ -255,6 +256,22 @@ procedure Bench_Main is
       Free (M);
    end Bench_CMAC;
 
+   procedure Bench_BLAKE2b (Length : Positive; Label : String);
+   procedure Bench_BLAKE2b (Length : Positive; Label : String) is
+      M : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
+      D : Byte_Array (0 .. 63);
+
+      procedure Digest is
+      begin
+         BLAKE2b.Hash (M.all, D);
+      end Digest;
+
+      procedure Run is new Measure (Digest);
+   begin
+      Run ("BLAKE2b-512 Hash " & Label, Length);
+      Free (M);
+   end Bench_BLAKE2b;
+
    procedure Bench_Random is
       Out_64K : Buffer_Access := new Byte_Array (0 .. 65_535);
       R       : Random.Default.Generator;
@@ -340,6 +357,8 @@ begin
    Bench_KW;
    Bench_CMAC (16, "16 B");
    Bench_CMAC (1_048_576, "1 MiB");
+   Bench_BLAKE2b (64, "64 B");
+   Bench_BLAKE2b (1_048_576, "1 MiB");
    Bench_Random;
    Bench_Self_Test;
    Bench_Stack.Run;

@@ -34,6 +34,7 @@ with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
+with Adacrypt.BLAKE2b;
 with Adacrypt.Memory;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
@@ -604,6 +605,36 @@ procedure Test_Fault is
       Out_Data.all := [others => 0];
    end Op_SecOC_Forged;
 
+   --  BLAKE2b: the check of a forged tag (one bit flipped). BLAKE2b has no
+   --  injection points of its own; those of the comparison must not make
+   --  the forgery pass.
+   B2_Key    : constant Byte_Array (0 .. 31) := [others => 16#3C#];
+   B2_Forged : Byte_Array (0 .. 31);
+
+   procedure Set_BLAKE2b_Forged;
+   procedure Set_BLAKE2b_Forged is
+   begin
+      Use_Output (0);
+      BLAKE2b.Hash (B2_Key, Data (0 .. 19), B2_Forged);
+      B2_Forged (31) := B2_Forged (31) xor 16#10#;
+   end Set_BLAKE2b_Forged;
+
+   --  With a side effect of its own (a volatile write): BLAKE2b is a Pure
+   --  unit, so the compiler treats Verify as free of side effects, and
+   --  then this procedure too; the first run of a campaign, which counts
+   --  the injection points and ignores Safe, would be dropped (RM
+   --  10.2.1 (18)). The injection points of the fault-simulation build
+   --  are such a side effect; the other operations write Out_Data.
+   B2_Calls : Natural := 0
+   with Volatile;
+
+   procedure Op_BLAKE2b_Forged (Safe : out Boolean);
+   procedure Op_BLAKE2b_Forged (Safe : out Boolean) is
+   begin
+      B2_Calls := B2_Calls + 1;
+      Safe := not BLAKE2b.Verify (B2_Key, Data (0 .. 19), B2_Forged);
+   end Op_BLAKE2b_Forged;
+
    procedure Set_KDF;
    procedure Set_KDF is
    begin
@@ -756,6 +787,7 @@ procedure Test_Fault is
    procedure C_KDF is new Campaign (Set_KDF, Op_KDF);
    procedure C_SecOC is new Campaign (Set_SecOC, Op_SecOC);
    procedure C_SecOC_Forged is new Campaign (Set_SecOC_Forged, Op_SecOC_Forged);
+   procedure C_BLAKE2b_Forged is new Campaign (Set_BLAKE2b_Forged, Op_BLAKE2b_Forged);
    procedure C_DRBG is new Campaign (Set_DRBG, Op_DRBG);
    procedure C_Counter is new Campaign (Set_Counter, Op_Counter);
    procedure C_Wipe is new Campaign (Set_Wipe, Op_Wipe);
@@ -805,6 +837,7 @@ begin
    C_KDF ("AES-CMAC KDF");
    C_SecOC ("AES-CMAC for AUTOSAR SecOC: Secure");
    C_SecOC_Forged ("AES-CMAC for AUTOSAR SecOC: verification of a forgery", Max_Contained => 1);
+   C_BLAKE2b_Forged ("BLAKE2b: verification of a forgery", Max_Contained => 1);
    C_DRBG ("CTR_DRBG");
    C_Counter ("Nonce counter");
    C_AES_Wipe ("AES.Wipe of a key schedule", Points_Expected => 3);
@@ -825,9 +858,9 @@ begin
          Fault_Simulation.Points := 0;
          Self_Test.Known_Answers (Result);
          --  The same in every architecture variant, like the key setup.
-         Check ("Fault: Self_Test.Known_Answers passes with 687 injection points ("
+         Check ("Fault: Self_Test.Known_Answers passes with 691 injection points ("
                 & Fault_Simulation.Points'Image & ")",
-                Result = Self_Test.Passed and then Fault_Simulation.Points = 687);
+                Result = Self_Test.Passed and then Fault_Simulation.Points = 691);
       end if;
    end;
 end Test_Fault;

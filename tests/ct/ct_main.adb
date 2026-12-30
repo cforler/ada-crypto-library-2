@@ -28,6 +28,7 @@ with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
+with Adacrypt.BLAKE2b;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.Constant_Time;
@@ -268,6 +269,37 @@ procedure CT_Main is
       Wipe (Ctx);
    end Check_SecOC;
 
+   --  BLAKE2b: secret key and message (a password in Argon2); digests
+   --  and the result of a check are public. Messages of one block, of
+   --  less and of several.
+   procedure Check_BLAKE2b;
+   procedure Check_BLAKE2b is
+      Key   : Byte_Array (0 .. 31) := [others => 16#3C#];
+      Msg   : Byte_Array (0 .. 300) := [others => 16#A5#];
+      D     : Byte_Array (0 .. 63);
+      Ctx   : BLAKE2b.Context;
+      Valid : Boolean;
+   begin
+      Secret (Key);
+      Secret (Msg);
+      BLAKE2b.Hash (Msg, D);
+      Public (D);
+      BLAKE2b.Hash (Msg (0 .. 99), D (0 .. 31));
+      Public (D);
+      BLAKE2b.Hash (Key, Msg, D);
+      Public (D);
+      Valid := BLAKE2b.Verify (Key, Msg, D);
+      Public_Flag (Valid);
+      D (5) := D (5) xor 1;
+      Valid := BLAKE2b.Verify (Key, Msg, D (0 .. 15));
+      Public_Flag (Valid);
+      BLAKE2b.Start (Ctx, Key, 48);
+      BLAKE2b.Update (Ctx, Msg (0 .. 127));
+      BLAKE2b.Update (Ctx, Msg (128 .. 300));
+      BLAKE2b.Finish (Ctx, D (0 .. 47));
+      Public (D);
+   end Check_BLAKE2b;
+
    --  AES-GCM-SIV: secret key and message; ciphertext and tag are sent,
    --  the result of the check is public. Messages across a chunk.
    procedure Check_GCM_SIV;
@@ -480,6 +512,7 @@ begin
    Check_Explicit;
    Check_CMAC;
    Check_SecOC;
+   Check_BLAKE2b;
    Check_Random;
    Check_Compare;
    Check_Health;

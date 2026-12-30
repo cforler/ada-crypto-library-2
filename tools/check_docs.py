@@ -98,6 +98,7 @@ ALGORITHMS = {
     "aes_ccm": "AES-CCM",
     "aes_cmac": "AES-CMAC", "aes_cmac_secoc": "AES-CMAC for AUTOSAR SecOC",
     "aes_kw": "AES-KW", "aes_kwp": "AES-KWP",
+    "blake2b": "BLAKE2b",
     "ctr_drbg": "CTR_DRBG", "fast_key_erasure": "Fast-key-erasure RNG",
     "kdf_cmac": "AES-CMAC KDF (SP 800-108r1)",
 }
@@ -119,6 +120,10 @@ def vector_rows():
             source = "Project Wycheproof"
         elif "ACVP" in header:
             source = "NIST ACVP"
+        elif "BLAKE2 reference test vectors" in header:
+            source = "the BLAKE2 reference test vectors"
+        elif "hashlib" in header:
+            source = "hashlib of the Python standard library (an independent implementation)"
         elif "(cryptography " in header:
             source = "the Python package cryptography (an independent implementation)"
         elif "cryptography" in header:
