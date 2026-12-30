@@ -35,6 +35,7 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.BLAKE2b.Files;
+with Adacrypt.Argon2;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Files;
 with Adacrypt.AES_CCM;
@@ -429,6 +430,37 @@ procedure Test_Stack_Scrub is
       BLAKE2b.Update (B2_Ctx.all, Data.all);
       BLAKE2b.Wipe (B2_Ctx.all);
    end Operate_BLAKE2b_Update;
+
+   --  Argon2id with the key under test as the password, and as the secret
+   --  K: two lanes of 8 blocks, so every kind of block (the first two of a
+   --  lane, the data-independent and the data-dependent ones) is made.
+   A2_Params : constant Argon2.Parameters := (Passes => 2, Memory_KiB => 16, Lanes => 2);
+   type A2_Access is access Argon2.Context;
+   A2_Ctx    : constant A2_Access := new Argon2.Context (Argon2.Blocks (A2_Params));
+   A2_Salt   : constant Bytes_Access := new Byte_Array'(0 .. 15 => 16#5C#);
+   A2_Tag    : constant Bytes_Access := new Byte_Array'(0 .. 31 => 16#33#);
+
+   procedure Operate_Argon2_Derive;
+   procedure Operate_Argon2_Derive is
+   begin
+      Argon2.Initialize (A2_Ctx.all, A2_Params);
+      Argon2.Derive (A2_Ctx.all, Byte_Array (Key.all), A2_Salt.all, A2_Tag.all);
+   end Operate_Argon2_Derive;
+
+   procedure Operate_Argon2_Secret;
+   procedure Operate_Argon2_Secret is
+   begin
+      Argon2.Initialize (A2_Ctx.all, A2_Params, Byte_Array (Key.all));
+      Argon2.Derive (A2_Ctx.all, Data (1 .. 8), A2_Salt.all, Data (1 .. 20), A2_Tag.all);
+      Argon2.Wipe (A2_Ctx.all);
+   end Operate_Argon2_Secret;
+
+   procedure Operate_Argon2_Verify;
+   procedure Operate_Argon2_Verify is
+   begin
+      Argon2.Initialize (A2_Ctx.all, A2_Params);
+      Argon2.Verify (A2_Ctx.all, Byte_Array (Key.all), A2_Salt.all, Data (1 .. 32), Valid);
+   end Operate_Argon2_Verify;
 
    procedure Operate_CMAC_Stream is
    begin
@@ -907,6 +939,9 @@ procedure Test_Stack_Scrub is
    procedure Check_BLAKE2b_Verify is new Check_Scrub (Operate_BLAKE2b_Verify);
    procedure Check_BLAKE2b_Stream is new Check_Scrub (Operate_BLAKE2b_Stream);
    procedure Check_BLAKE2b_Update is new Check_Scrub (Operate_BLAKE2b_Update);
+   procedure Check_Argon2_Derive is new Check_Scrub (Operate_Argon2_Derive);
+   procedure Check_Argon2_Secret is new Check_Scrub (Operate_Argon2_Secret);
+   procedure Check_Argon2_Verify is new Check_Scrub (Operate_Argon2_Verify);
    procedure Check_B2_File is new Check_Scrub (Operate_B2_File);
    procedure Check_B2_File_Verify is new Check_Scrub (Operate_B2_File_Verify);
    procedure Check_B2_File_Error is new Check_Scrub (Operate_B2_File_Error);
@@ -931,6 +966,9 @@ begin
    Check_BLAKE2b_Verify ("Scrub: BLAKE2b Verify of a forgery");
    Check_BLAKE2b_Stream ("Scrub: BLAKE2b keyed, in pieces, Finish last");
    Check_BLAKE2b_Update ("Scrub: BLAKE2b keyed, Update then Wipe");
+   Check_Argon2_Derive ("Scrub: Argon2id Derive of a secret password");
+   Check_Argon2_Secret ("Scrub: Argon2id with a secret K, then Wipe");
+   Check_Argon2_Verify ("Scrub: Argon2id Verify of a forgery");
    Check_GCM ("Scrub: AES-GCM encryption");
    Check_GCM_Decrypt ("Scrub: AES-GCM decryption (tag check fails)");
    Prepare_Forged_File;

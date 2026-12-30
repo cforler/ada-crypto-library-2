@@ -20,6 +20,7 @@ with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.BLAKE2b;
+with Adacrypt.Argon2;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
 with Adacrypt.Self_Test;
@@ -256,6 +257,34 @@ procedure Bench_Main is
       Free (M);
    end Bench_CMAC;
 
+   --  One Argon2id derivation (seconds, best of Rounds): the second
+   --  recommendation of RFC 9106 (t = 3, 64 MiB, p = 4), and the same
+   --  with one lane. Compare with the reference implementation on the
+   --  same machine (docs/argon2.md).
+   procedure Bench_Argon2 (Params : Argon2.Parameters; Label : String);
+   procedure Bench_Argon2 (Params : Argon2.Parameters; Label : String) is
+      type Context_Access is access Argon2.Context;
+      procedure Free is new Ada.Unchecked_Deallocation (Argon2.Context, Context_Access);
+      Ctx  : Context_Access := new Argon2.Context (Blocks => Argon2.Blocks (Params));
+      Salt : constant Byte_Array (0 .. 15) := [others => 2];
+      Key  : Byte_Array (0 .. 31);
+      Best : Duration := Duration'Last;
+   begin
+      Argon2.Initialize (Ctx.all, Params);
+      for R in 1 .. Rounds loop
+         declare
+            Start : constant Time := Clock;
+         begin
+            Argon2.Derive (Ctx.all, [1, 2, 3, 4, 5, 6, 7, 8], Salt, Key);
+            Best := Duration'Min (Best, To_Duration (Clock - Start));
+         end;
+      end loop;
+      Put_Line (Label & [1 .. 34 - Label'Length => ' ']
+                & Integer'Image (Integer (Float (Best) * 1000.0)) & " ms");
+      Argon2.Wipe (Ctx.all);
+      Free (Ctx);
+   end Bench_Argon2;
+
    procedure Bench_BLAKE2b (Length : Positive; Label : String);
    procedure Bench_BLAKE2b (Length : Positive; Label : String) is
       M : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
@@ -357,6 +386,8 @@ begin
    Bench_KW;
    Bench_CMAC (16, "16 B");
    Bench_CMAC (1_048_576, "1 MiB");
+   Bench_Argon2 (Argon2.RFC_9106_Second, "Argon2id t=3 64 MiB p=4");
+   Bench_Argon2 ((Passes => 3, Memory_KiB => 2**16, Lanes => 1), "Argon2id t=3 64 MiB p=1");
    Bench_BLAKE2b (64, "64 B");
    Bench_BLAKE2b (1_048_576, "1 MiB");
    Bench_Random;

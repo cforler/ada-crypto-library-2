@@ -98,6 +98,7 @@ ALGORITHMS = {
     "aes_ccm": "AES-CCM",
     "aes_cmac": "AES-CMAC", "aes_cmac_secoc": "AES-CMAC for AUTOSAR SecOC",
     "aes_kw": "AES-KW", "aes_kwp": "AES-KWP",
+    "argon2id": "Argon2id",
     "blake2b": "BLAKE2b",
     "ctr_drbg": "CTR_DRBG", "fast_key_erasure": "Fast-key-erasure RNG",
     "kdf_cmac": "AES-CMAC KDF (SP 800-108r1)",
@@ -120,6 +121,8 @@ def vector_rows():
             source = "Project Wycheproof"
         elif "ACVP" in header:
             source = "NIST ACVP"
+        elif "reference implementation of Argon2" in header:
+            source = "the reference implementation of Argon2 (C, through argon2-cffi-bindings)"
         elif "BLAKE2 reference test vectors" in header:
             source = "the BLAKE2 reference test vectors"
         elif "hashlib" in header:
@@ -547,11 +550,22 @@ def check_fault_twins():
                   % (FAULT_TWINS + (name,)))
 
 
+def check_makefile_pipes():
+    """A pipe in a recipe returns the status of its last command alone,
+    unless the shell runs with pipefail (L-15)."""
+    text = read("Makefile")
+    if "-o pipefail" not in text:
+        for n, line in enumerate(text.splitlines(), 1):
+            if line.startswith("\t") and re.search(r"[^|]\|[^|]", line):
+                error("Makefile:%d: a pipe in a recipe, but the shell runs without "
+                      "pipefail (.SHELLFLAGS); its failures go unnoticed" % n)
+
+
 # ---------------------------------------------------------------- main
 
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
           check_variables, check_paths, check_links, check_preconditions,
-          check_fault_twins]
+          check_fault_twins, check_makefile_pipes]
 
 
 def main(argv):
