@@ -14,9 +14,11 @@ the release workflow puts it into the release notes (docs/releases.md).
 - `Argon2` (Argon2id, RFC 9106): password hashing and key derivation
   from passwords, with a secret (pepper) and associated data, `Verify`
   of stored tags in constant time. The work memory lives in the context
-  (its size a discriminant) and is erased after every call. This version
-  computes the lanes one after the other; see docs/argon2.md for what
-  that costs and how to choose the parameters. Not in the self-tests.
+  (its size a discriminant) and is erased after every call. `Argon2`
+  computes the lanes one after the other; `Argon2.Parallel` (profile
+  `full`) computes them in tasks, with the same contexts and tags. See
+  docs/argon2.md for the speed and how to choose the parameters. Not in
+  the self-tests.
 
 - `make stack-check` and every other target now fail when a command
   inside a pipe fails (bash with `pipefail`); before, a stack bound above

@@ -27,8 +27,8 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b, Argon2id (sequential) (done, unreleased) |
-| later       | Argon2id with parallel lanes (next, profile `full`), PBKDF2                     |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b, Argon2id, also with parallel lanes (done, unreleased) |
+| later       | PBKDF2                                                                           |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
 ## Status
@@ -57,6 +57,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.BLAKE2b`                         | BLAKE2b (RFC 7693), unkeyed and keyed      | no runtime errors proved                          |
 | `Adacrypt.BLAKE2b.Files`                   | BLAKE2b digests of files of any size       | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.Argon2`                          | Argon2id password hashing (RFC 9106), sequential | no runtime errors proved; memory zero after every call proved |
+| `Adacrypt.Argon2.Parallel`                 | Argon2id with the lanes in tasks (profile `full`) | not in SPARK (tasks); runs the proved steps     |
 | `Adacrypt.Random`                          | `Random_Error`, common declarations of the random sources | in SPARK                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.Seeding`                  | Generators and AES-GCM contexts seeded from it | no runtime errors proved                      |
@@ -485,11 +486,18 @@ Argon2.Verify (Ctx.all, Password, Salt, Stored, Ok); --  16 to 64 bytes, constan
 ```
 
 The salt is random and new for every password (16 bytes from
-`Random`). The memory is erased after every call. This version computes
-the lanes one after the other: with `p` > 1 it gives the same tags as
-other implementations, but takes `p` times the time a parallel one would.
-How much slower it is than the implementations an attacker would use, and
-how to choose the parameters: [docs/argon2.md](docs/argon2.md).
+`Random`). The memory is erased after every call. `Argon2` computes the
+lanes one after the other (any runtime, proved). In profile `full`,
+`Argon2.Parallel` computes them in tasks, with the same contexts and
+tags, `p` times as fast with `p` cores:
+
+```ada
+Argon2.Parallel.Derive (Ctx.all, Password, Salt, Key);        --  one task per CPU, at most p
+Argon2.Parallel.Verify (Ctx.all, Password, Salt, Stored, Ok);
+```
+
+How fast both are against the implementations an attacker would use,
+and how to choose the parameters: [docs/argon2.md](docs/argon2.md).
 
 ### Random numbers
 

@@ -4,9 +4,16 @@
 --  Restriction_Warnings (not Restrictions) checks only the library's own
 --  units and imposes nothing on the programs that use it. In dev mode
 --  (-gnatwe) every violation is a compile error.
+--
+--  No_Tasking is not here: Adacrypt.Argon2.Parallel (src/full) has tasks,
+--  and GNAT 16 compiles a block with tasks under Restriction_Warnings
+--  (No_Tasking) as if the restriction held: the block does not wait for
+--  its tasks to end (it left them working on a stack frame that was
+--  gone; L-16). tools/check_docs.py checks instead that no other unit
+--  declares a task or a protected object. high_integrity.adc keeps it
+--  (src/full is not part of that profile).
 pragma Restriction_Warnings (No_Allocators);
 pragma Restriction_Warnings (No_Implicit_Heap_Allocations);
-pragma Restriction_Warnings (No_Tasking);
 pragma Restriction_Warnings (No_Exception_Handlers);
 pragma Restriction_Warnings (No_Secondary_Stack);
 pragma Restriction_Warnings (No_Finalization);

@@ -52,7 +52,7 @@ GROUPS = [
     ("MAC and KDF", "#eef3e2",
      ["AES_CMAC", "AES_CMAC.KDF", "AES_CMAC.SecOC"]),
     ("Hash and password hashing", "#e6f2f5",
-     ["BLAKE2b", "Argon2"]),
+     ["BLAKE2b", "Argon2", "Argon2.Engine"]),
     ("AEAD", "#fbeee6",
      ["AES_GCM", "AES_GCM.Engine", "AES_GCM.Explicit_Nonce",
       "AES_GCM.Generic_Context", "AES_GCM_SIV", "AES_CCM", "AES_CMAC.SIV"]),
@@ -65,7 +65,7 @@ GROUPS = [
       "Random.Default", "Random.Entropy", "Random.Entropy.Platform",
       "Random.Seeding", "Random.Health"]),
     ("Profile full only (SPARK_Mode Off)", "#fff6dd",
-     ["File_IO", "AES_CMAC.Files", "AES_GCM.Files", "BLAKE2b.Files"]),
+     ["File_IO", "AES_CMAC.Files", "AES_GCM.Files", "BLAKE2b.Files", "Argon2.Parallel"]),
     ("Power-on self test", "#fbeaf0",
      ["Self_Test"]),
 ]

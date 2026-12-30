@@ -36,6 +36,7 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.Argon2;
+with Adacrypt.Argon2.Parallel;
 with Adacrypt.Memory;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
@@ -665,6 +666,15 @@ procedure Test_Fault is
       Safe := not Valid;
    end Op_Argon2_Forged;
 
+   procedure Op_Argon2_Parallel_Forged (Safe : out Boolean);
+   procedure Op_Argon2_Parallel_Forged (Safe : out Boolean) is
+      Valid : Boolean;
+   begin
+      A2_Calls := A2_Calls + 1;
+      Argon2.Parallel.Verify (A2_Ctx, Data (0 .. 7), A2_Salt, A2_Forged, Valid);
+      Safe := not Valid;
+   end Op_Argon2_Parallel_Forged;
+
    procedure Set_KDF;
    procedure Set_KDF is
    begin
@@ -819,6 +829,8 @@ procedure Test_Fault is
    procedure C_SecOC_Forged is new Campaign (Set_SecOC_Forged, Op_SecOC_Forged);
    procedure C_BLAKE2b_Forged is new Campaign (Set_BLAKE2b_Forged, Op_BLAKE2b_Forged);
    procedure C_Argon2_Forged is new Campaign (Set_Argon2_Forged, Op_Argon2_Forged);
+   procedure C_Argon2_Parallel_Forged is
+     new Campaign (Set_Argon2_Forged, Op_Argon2_Parallel_Forged);
    procedure C_DRBG is new Campaign (Set_DRBG, Op_DRBG);
    procedure C_Counter is new Campaign (Set_Counter, Op_Counter);
    procedure C_Wipe is new Campaign (Set_Wipe, Op_Wipe);
@@ -870,6 +882,7 @@ begin
    C_SecOC_Forged ("AES-CMAC for AUTOSAR SecOC: verification of a forgery", Max_Contained => 1);
    C_BLAKE2b_Forged ("BLAKE2b: verification of a forgery", Max_Contained => 1);
    C_Argon2_Forged ("Argon2id: verification of a forgery", Max_Contained => 1);
+   C_Argon2_Parallel_Forged ("Argon2id parallel: verification of a forgery", Max_Contained => 1);
    C_DRBG ("CTR_DRBG");
    C_Counter ("Nonce counter");
    C_AES_Wipe ("AES.Wipe of a key schedule", Points_Expected => 3);

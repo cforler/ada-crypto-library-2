@@ -14,10 +14,10 @@ what the application or the platform supplies.
 ```
  application ──calls──▶ public packages (README, "Status")
                          │  AES_GCM, AES_GCM_SIV, AES_CMAC.SIV, AES.KW, AES_CMAC,
-                         │  AES_CMAC.KDF, AES_CMAC.SecOC, BLAKE2b, Argon2, Random.*, Nonce_Counters.*,
+                         │  AES_CMAC.KDF, AES_CMAC.SecOC, BLAKE2b, Argon2(.Parallel), Random.*, Nonce_Counters.*,
                          │  Self_Test, Memory
                          ▼
-                        core (proved with SPARK): AES_Core, AES_CTR, GF128,
+                        core (proved with SPARK): AES_Core, AES_CTR, GF128, Argon2.Engine,
                          │  Random_Nonces, Constant_Time, Fault, Memory.Scrub_Stack
                          ▼
  platform ◀──calls──── Random.Entropy (getrandom), Fork (fork detection),
@@ -95,6 +95,7 @@ vectors, fuzzed and checked for constant time.
 | `BLAKE2b.Verify` | message and tag of any contents; key and tag length | keyed BLAKE2b, comparison | lengths outside 1 .. 64 (key) and 16 .. 64 (tag) give `False`; tag compared in constant time (`Tag_Compare`); fuzzed (`fuzz_blake2b`) |
 | `BLAKE2b.Files.File_Hash`, `File_Verify` | file contents of any length, file names | read loop to the end of the file | no length of the file computed with; buffers and context erased also when the file system fails; tags compared in constant time |
 | `Argon2.Verify`, `Argon2.Derive` | password, salt, associated data and stored tag of any contents; their lengths; the parameters | H0 (BLAKE2b), the memory (reference indices computed from block contents), the comparison | parameters checked by `Initialize` (`Valid`, the size of the context); every index into the memory proved in range for all contents; salt and tag lengths outside the minimum give `False` (`Verify`) or `Program_Error` (`Derive`); tag compared in constant time; the memory erased after every call (proved). Not fuzzed: the contents only enter BLAKE2b, whose input handling `fuzz_blake2b` covers |
+| `Argon2.Parallel.Verify`, `Derive` | as `Argon2`; the number of tasks | the proved steps of `Argon2`, in tasks that meet after each slice | as `Argon2`; at most one task per lane; a task that fails or cannot be created lets the others go (no task waits forever), and the memory is erased before the exception propagates |
 | `AES_GCM.Files.File_Decrypt`, `AES_CMAC.Files.File_Verify` | file contents, file names | header parsing, segment loop, temporary files | every header field authenticated; output only after full verification; private temporary files; fuzzed (`fuzz_gcm_file`) |
 | `Nonce_Counters.Persistent.Start` | the two stored slots (from flash, EEPROM, files) | state decoding, choice of the newest slot | checksums, sequence numbers, `Damaged_State` and `No_State` instead of a restart at the initial value; fuzzed with torn writes (`fuzz_persistent`) |
 | `Random.Entropy` | bytes from the kernel | health tests, seeding of generators | SP 800-90B repetition and proportion tests, continuous over all requests, and a comparison of bytes drawn after each request; failure is reported, never ignored, and stays |

@@ -550,6 +550,23 @@ def check_fault_twins():
                   % (FAULT_TWINS + (name,)))
 
 
+# The one unit that may have tasks and protected objects; restrictions.adc
+# cannot say so (L-16).
+TASKING_UNITS = ("src/full/adacrypt-argon2-parallel.adb", "src/full/adacrypt-argon2-parallel.ads")
+
+
+def check_tasking():
+    """No task or protected object outside TASKING_UNITS."""
+    for path in sorted(glob.glob("src/**/*.ad[sb]", recursive=True)):
+        if path in TASKING_UNITS:
+            continue
+        for n, line in enumerate(read(path).splitlines(), 1):
+            code = line.split("--")[0]
+            if re.search(r"^\s*(task|protected)\b", code, re.IGNORECASE):
+                error("%s:%d: a task or protected object; only %s may have them "
+                      "(restrictions.adc, L-16)" % (path, n, TASKING_UNITS[0]))
+
+
 def check_makefile_pipes():
     """A pipe in a recipe returns the status of its last command alone,
     unless the shell runs with pipefail (L-15)."""
@@ -565,7 +582,7 @@ def check_makefile_pipes():
 
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
           check_variables, check_paths, check_links, check_preconditions,
-          check_fault_twins, check_makefile_pipes]
+          check_fault_twins, check_makefile_pipes, check_tasking]
 
 
 def main(argv):

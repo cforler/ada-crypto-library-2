@@ -36,6 +36,7 @@ with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.BLAKE2b.Files;
 with Adacrypt.Argon2;
+with Adacrypt.Argon2.Parallel;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Files;
 with Adacrypt.AES_CCM;
@@ -454,6 +455,25 @@ procedure Test_Stack_Scrub is
       Argon2.Derive (A2_Ctx.all, Data (1 .. 8), A2_Salt.all, Data (1 .. 20), A2_Tag.all);
       Argon2.Wipe (A2_Ctx.all);
    end Operate_Argon2_Secret;
+
+   --  The same with the lanes in tasks: the stack of the calling task.
+   --  (The workers scrub their own stacks before they end; this test
+   --  cannot see those.)
+   procedure Operate_Argon2_Parallel;
+   procedure Operate_Argon2_Parallel is
+   begin
+      Argon2.Initialize (A2_Ctx.all, A2_Params);
+      Argon2.Parallel.Derive
+        (A2_Ctx.all, Byte_Array (Key.all), A2_Salt.all, A2_Tag.all, Tasks => 2);
+   end Operate_Argon2_Parallel;
+
+   procedure Operate_Argon2_Parallel_Verify;
+   procedure Operate_Argon2_Parallel_Verify is
+   begin
+      Argon2.Initialize (A2_Ctx.all, A2_Params);
+      Argon2.Parallel.Verify (A2_Ctx.all, Byte_Array (Key.all), A2_Salt.all, Data (1 .. 32), Valid,
+                              Tasks => 2);
+   end Operate_Argon2_Parallel_Verify;
 
    procedure Operate_Argon2_Verify;
    procedure Operate_Argon2_Verify is
@@ -942,6 +962,8 @@ procedure Test_Stack_Scrub is
    procedure Check_Argon2_Derive is new Check_Scrub (Operate_Argon2_Derive);
    procedure Check_Argon2_Secret is new Check_Scrub (Operate_Argon2_Secret);
    procedure Check_Argon2_Verify is new Check_Scrub (Operate_Argon2_Verify);
+   procedure Check_Argon2_Parallel is new Check_Scrub (Operate_Argon2_Parallel);
+   procedure Check_Argon2_Parallel_Verify is new Check_Scrub (Operate_Argon2_Parallel_Verify);
    procedure Check_B2_File is new Check_Scrub (Operate_B2_File);
    procedure Check_B2_File_Verify is new Check_Scrub (Operate_B2_File_Verify);
    procedure Check_B2_File_Error is new Check_Scrub (Operate_B2_File_Error);
@@ -969,6 +991,8 @@ begin
    Check_Argon2_Derive ("Scrub: Argon2id Derive of a secret password");
    Check_Argon2_Secret ("Scrub: Argon2id with a secret K, then Wipe");
    Check_Argon2_Verify ("Scrub: Argon2id Verify of a forgery");
+   Check_Argon2_Parallel ("Scrub: Argon2id parallel Derive, the calling task");
+   Check_Argon2_Parallel_Verify ("Scrub: Argon2id parallel Verify of a forgery, the calling task");
    Check_GCM ("Scrub: AES-GCM encryption");
    Check_GCM_Decrypt ("Scrub: AES-GCM decryption (tag check fails)");
    Prepare_Forged_File;
