@@ -2,8 +2,9 @@
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  File helpers shared by the file interfaces of the profile "full"
---  (AES_GCM.Files, AES_CMAC.Files): bytes to and from stream files, and
---  the replacement of an output file through a temporary one.
+--  (AES_GCM.Files, AES_CMAC.Files, BLAKE2b.Files): bytes to and from
+--  stream files, and the replacement of an output file through a
+--  temporary one.
 
 with Ada.Streams.Stream_IO;
 
@@ -38,6 +39,12 @@ is
    --  Reads exactly Data'Length bytes; End_Error if the file ends early
    --  (it changed while being processed).
    procedure Read_Bytes (File : SIO.File_Type; Data : out Byte_Array);
+
+   --  Reads up to Data'Length bytes into Data (Data'First ..
+   --  Data'First + Count - 1); Count = 0 only at the end of the file. Reads
+   --  pipes and devices too, which have no size.
+   procedure Read_Some (File : SIO.File_Type; Data : out Byte_Array; Count : out Natural)
+   with Pre => Data'Length > 0, Post => Count <= Data'Length;
 
    --  Closes File if it is open.
    procedure Close (File : in out SIO.File_Type);

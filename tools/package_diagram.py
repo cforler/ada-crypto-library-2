@@ -65,7 +65,7 @@ GROUPS = [
       "Random.Default", "Random.Entropy", "Random.Entropy.Platform",
       "Random.Seeding", "Random.Health"]),
     ("Profile full only (SPARK_Mode Off)", "#fff6dd",
-     ["File_IO", "AES_CMAC.Files", "AES_GCM.Files"]),
+     ["File_IO", "AES_CMAC.Files", "AES_GCM.Files", "BLAKE2b.Files"]),
     ("Power-on self test", "#fbeaf0",
      ["Self_Test"]),
 ]

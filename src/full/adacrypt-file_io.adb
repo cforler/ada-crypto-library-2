@@ -97,6 +97,19 @@ is
       end if;
    end Read_Bytes;
 
+   ---------------
+   -- Read_Some --
+   ---------------
+
+   procedure Read_Some (File : SIO.File_Type; Data : out Byte_Array; Count : out Natural) is
+      Elements : Ada.Streams.Stream_Element_Array (1 .. Data'Length)
+      with Import, Address => Data'Address;
+      Last : Ada.Streams.Stream_Element_Offset;
+   begin
+      SIO.Read (File, Elements, Last);
+      Count := Natural (Last);   --  Last = 0 at the end of the file
+   end Read_Some;
+
    -----------
    -- Close --
    -----------

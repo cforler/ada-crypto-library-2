@@ -21,6 +21,12 @@
 4c7440d491d5 BLAKE2b.Compress: V (13) := V (13) xor T_High deleted: as 1e22b951b898 (T_High = 0 below 2**64 bytes).
 9041863ddb48 BLAKE2b.Add_Counter: the carry into T_High, + 1 -> - 1: reached only after 2**64 bytes.
 #
+# src/full/adacrypt-blake2b-files.adb (BLAKE2b.Files)
+6f33c70bb85d BLAKE2b.Files.Digest_Of_File: Memory.Wipe (Buffer) deleted: the read window holds the contents of the file, secret only for files with secret contents; Test_Stack_Scrub compares runs that differ in the key, and cannot give the file other contents per run. Kept for such files.
+00cfead62c01 BLAKE2b.Files.Digest_Of_File: Memory.Wipe (Buffer) on an error of the file system deleted: as 6f33c70bb85d.
+f2637a810623 BLAKE2b.Files.File_Verify: Memory.Scrub_Stack after the comparison deleted: Finish has scrubbed the stack below; this one clears the call-used registers after Tag_Compare.Mask (checklist Z5), which the stack test cannot see.
+8afe50670b7a BLAKE2b.Files.File_Verify: Memory.Scrub_Stack on an error of the file system deleted: as f2637a810623 (Digest_Of_File has erased the context and its buffer).
+#
 # src/full/adacrypt-aes_gcm-files.adb (File_Decrypt, audit fix F3, #88)
 f401bfb276af AES_GCM.Files.File_Decrypt: Scrub_Stack after a file too short for a header: equivalent, nothing secret has been computed in this call yet (the key schedule was set up and scrubbed by Initialize). Kept so that every exit scrubs.
 13f9f777f089 AES_GCM.Files.File_Decrypt: Scrub_Stack after an invalid header: equivalent, as above (no segment decrypted yet).

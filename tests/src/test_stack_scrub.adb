@@ -22,6 +22,7 @@
 
 with Ada.Directories;
 with Ada.Environment_Variables;
+with Ada.IO_Exceptions;
 with Ada.Text_IO;
 
 with Adacrypt;                         use Adacrypt;
@@ -33,6 +34,7 @@ with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
+with Adacrypt.BLAKE2b.Files;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM.Files;
 with Adacrypt.AES_CCM;
@@ -491,6 +493,39 @@ procedure Test_Stack_Scrub is
       Memory.Scrub_Stack;
    end Prepare_Forged_File;
 
+   --  BLAKE2b of files, keyed with the key under test: a file
+   --  (tmp/scrub_plain.bin, written by Prepare_Forged_File), its check,
+   --  and a directory, whose reading fails after the key is in the
+   --  context (Device_Error), in File_Hash and in File_Verify.
+   procedure Operate_B2_File;
+   procedure Operate_B2_File is
+   begin
+      BLAKE2b.Files.File_Hash (Byte_Array (Key.all), "tmp/scrub_plain.bin", B2_Digest.all);
+   end Operate_B2_File;
+
+   procedure Operate_B2_File_Verify;
+   procedure Operate_B2_File_Verify is
+   begin
+      Valid := BLAKE2b.Files.File_Verify
+        (Byte_Array (Key.all), "tmp/scrub_plain.bin", Data (1 .. 32));
+   end Operate_B2_File_Verify;
+
+   procedure Operate_B2_File_Error;
+   procedure Operate_B2_File_Error is
+   begin
+      BLAKE2b.Files.File_Hash (Byte_Array (Key.all), "tmp", B2_Digest.all);
+   exception
+      when Ada.IO_Exceptions.Device_Error => null;
+   end Operate_B2_File_Error;
+
+   procedure Operate_B2_File_Verify_Error;
+   procedure Operate_B2_File_Verify_Error is
+   begin
+      Valid := BLAKE2b.Files.File_Verify (Byte_Array (Key.all), "tmp", Data (1 .. 32));
+   exception
+      when Ada.IO_Exceptions.Device_Error => null;
+   end Operate_B2_File_Verify_Error;
+
    procedure Operate_File_Decrypt;
 
    procedure Operate_File_Decrypt is
@@ -872,6 +907,10 @@ procedure Test_Stack_Scrub is
    procedure Check_BLAKE2b_Verify is new Check_Scrub (Operate_BLAKE2b_Verify);
    procedure Check_BLAKE2b_Stream is new Check_Scrub (Operate_BLAKE2b_Stream);
    procedure Check_BLAKE2b_Update is new Check_Scrub (Operate_BLAKE2b_Update);
+   procedure Check_B2_File is new Check_Scrub (Operate_B2_File);
+   procedure Check_B2_File_Verify is new Check_Scrub (Operate_B2_File_Verify);
+   procedure Check_B2_File_Error is new Check_Scrub (Operate_B2_File_Error);
+   procedure Check_B2_File_Verify_Error is new Check_Scrub (Operate_B2_File_Verify_Error);
    procedure Check_GCM_Decrypt is new Check_Scrub (Operate_GCM_Decrypt);
    procedure Check_File_Decrypt is new Check_Scrub (Operate_File_Decrypt, Noisy => True);
    procedure Check_GCM_Explicit is new Check_Scrub (Operate_GCM_Explicit);
@@ -896,6 +935,10 @@ begin
    Check_GCM_Decrypt ("Scrub: AES-GCM decryption (tag check fails)");
    Prepare_Forged_File;
    Check_File_Decrypt ("Scrub: AES-GCM file decryption (tag check fails)");
+   Check_B2_File ("Scrub: BLAKE2b keyed digest of a file");
+   Check_B2_File_Verify ("Scrub: BLAKE2b check of a file (a forgery)");
+   Check_B2_File_Error ("Scrub: BLAKE2b keyed digest of a directory (Device_Error)");
+   Check_B2_File_Verify_Error ("Scrub: BLAKE2b check of a directory (Device_Error)");
    Check_GCM_Explicit ("Scrub: AES-GCM explicit nonce");
    Check_GCM_SIV ("Scrub: AES-GCM-SIV encryption and decryption (tag check fails)");
    Check_CCM ("Scrub: AES-CCM encryption and decryption (tag check fails)");

@@ -147,7 +147,6 @@ ea5ad915ed24 src/full/adacrypt-aes_gcm-files.adb:74 SHR (Shift_Right -> Shift_Le
 702d301c0a0e src/full/adacrypt-aes_gcm-files.adb:184 SDL (statement deleted): Close (Output);
 1385eeea12d2 src/full/adacrypt-aes_gcm-files.adb:192 SDL (statement deleted): Memory.Wipe (Plain);
 85aa97aa895b src/full/adacrypt-aes_gcm-files.adb:193 SDL (statement deleted): Memory.Scrub_Stack;
-0b915bf2b66e src/full/adacrypt-aes_gcm-files.adb:231 SDL (statement deleted): Close (Output);
 a0040bb32f54 src/full/adacrypt-aes_gcm-files.adb:264 AOR (- -> +): or else AD_Length > Remaining - Overhead (0)
 e538071416a1 src/full/adacrypt-aes_gcm-files.adb:273 ROR (> -> >=): if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
 518c4e2a748f src/full/adacrypt-aes_gcm-files.adb:273 AOR (- -> +): if AD_Length > Engine.Max_GCM_Length - Header_Length - 16 then
