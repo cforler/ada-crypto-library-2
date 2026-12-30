@@ -21,6 +21,18 @@
 4c7440d491d5 BLAKE2b.Compress: V (13) := V (13) xor T_High deleted: as 1e22b951b898 (T_High = 0 below 2**64 bytes).
 9041863ddb48 BLAKE2b.Add_Counter: the carry into T_High, + 1 -> - 1: reached only after 2**64 bytes.
 #
+# src/adacrypt-argon2.adb (Argon2id)
+d4f191d4a8b0 Argon2.Permute, GB: Rotate_Right (X, 32) -> Rotate_Left (X, 32): equivalent, as 6775165db3c3 for BLAKE2b.
+84b13c036da1 Argon2.First_Blocks: Lemma_Lane deleted: a ghost procedure (proof only); no code is generated for it.
+0bdc624643ca Argon2.Fill_Memory: Lemma_Lane (L, P, Q) deleted: ghost, as 84b13c036da1.
+32f813f9b42d Argon2.Fill_Memory: Lemma_Lane (Lane, P, Q) deleted: ghost, as 84b13c036da1.
+7f04a249f647 Argon2.Compute: Lemma_Lane deleted: ghost, as 84b13c036da1.
+7acca9300e0c Argon2.Next_Addresses: Step (0) := Word (Pass) deleted: equivalent; addresses are generated only in pass 0, and Step starts as zeros.
+a8f20136aa67 Argon2.Fill_Memory: Add => Pass > 0 -> Pass >= 0: equivalent; in pass 0 the block XORed into is still zero, because the memory is zero before every computation (it is zero from the declaration on and erased after every call, proved: Memory_Is_Zero).
+fcab0b1dd29e Argon2.Wipe: Ctx.Memory (I) := Zero_Block deleted: the memory is already zero after every call (Memory_Is_Zero, proved); Wipe clears it again so that its postcondition holds without that argument, and for memory left by a computation that an exception stopped (Storage_Error, say). Kept.
+240e33ed6a1c Argon2.H_Prime: Memory.Wipe (V) deleted: the frame of H_Prime lies below the caller of Scrub_Stack (Derive, Verify), which clears it; Test_Stack_Scrub cannot tell. Kept for builds with ADACRYPT_STACK_SCRUB=off.
+7d51edc4749a Argon2.H_Prime: Memory.Wipe (W) deleted: as 240e33ed6a1c.
+#
 # src/full/adacrypt-blake2b-files.adb (BLAKE2b.Files)
 6f33c70bb85d BLAKE2b.Files.Digest_Of_File: Memory.Wipe (Buffer) deleted: the read window holds the contents of the file, secret only for files with secret contents; Test_Stack_Scrub compares runs that differ in the key, and cannot give the file other contents per run. Kept for such files.
 00cfead62c01 BLAKE2b.Files.Digest_Of_File: Memory.Wipe (Buffer) on an error of the file system deleted: as 6f33c70bb85d.
