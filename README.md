@@ -55,6 +55,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_CMAC.KDF`                    | Key derivation, NIST SP 800-108r1          | no runtime errors proved                          |
 | `Adacrypt.AES_CMAC.SecOC`                  | AUTOSAR SecOC: truncated authenticators, Secured I-PDUs | no runtime errors proved                |
 | `Adacrypt.BLAKE2b`                         | BLAKE2b (RFC 7693), unkeyed and keyed      | no runtime errors proved                          |
+| `Adacrypt.BLAKE2b.Files`                   | BLAKE2b digests of files of any size       | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.Random`                          | `Random_Error`, common declarations of the random sources | in SPARK                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.Seeding`                  | Generators and AES-GCM contexts seeded from it | no runtime errors proved                      |
@@ -449,7 +450,16 @@ BLAKE2b.Hash (Key, Message, Auth_Tag);               --  keyed
 if BLAKE2b.Verify (Key, Message, Auth_Tag) then      --  16 to 64 bytes, constant time
 ```
 
-Data in pieces: `Start`, `Update`, `Finish`. BLAKE2b is not a hash
+Data in pieces: `Start`, `Update`, `Finish`. `BLAKE2b.Files` (profile
+`full`) hashes files of any size, read to their end as `b2sum` does,
+pipes and devices too; a 64-byte digest is what `b2sum` prints:
+
+```ada
+BLAKE2b.Files.File_Hash ("image.iso", Digest);
+if BLAKE2b.Files.File_Verify (Key, "firmware.bin", Auth_Tag) then
+```
+
+BLAKE2b is not a hash
 function of FIPS 180-4 or FIPS 202 and not in TR-02102-1 on its own;
 where a standard asks for SHA-2 or SHA-3, use those (not yet in ACL).
 

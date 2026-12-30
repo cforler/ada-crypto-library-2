@@ -63,6 +63,8 @@ AES_GCM.Generic_Context.Encrypt 96eab488 checked: "Encrypt refused when the sour
 AES_GCM.Initialize 1d54d8d3 language: "AES-GCM Initialize with more counter bytes than the nonce"; Nonce_Counters.Initialize computes the first counting byte as a Positive: range check
 AES_GCM_SIV.Decrypt 860355ed checked: "AES-GCM-SIV Decrypt of a valid message into a long buffer"; also "GCM-SIV: Decrypt without a key"
 AES_GCM_SIV.Encrypt d03a84ff checked: "AES-GCM-SIV Encrypt into a long buffer"; also "GCM-SIV: Encrypt without a key"
+BLAKE2b.Files.File_Hash 61c92e57 checked: "BLAKE2b files: File_Hash into a digest of 65 bytes"; also "BLAKE2b files: File_Hash into an empty digest", "BLAKE2b files: keyed File_Hash with a key of 65 bytes", "BLAKE2b files: keyed File_Hash into a tag of 65 bytes"
+BLAKE2b.Files.File_Verify b47883e4 result: "BLAKE2b files: File_Verify of a (correct) tag of 15 bytes is refused" (False); also "BLAKE2b files: File_Verify with a key of 65 bytes"
 BLAKE2b.Finish 7afc96df checked: "BLAKE2b: Finish without Start"; also "BLAKE2b: Finish into a digest of another length" (erases the context)
 BLAKE2b.Hash 61c92e57 checked: "BLAKE2b: Hash into an empty digest"; also "BLAKE2b: Hash into a digest of 65 bytes", "BLAKE2b: keyed Hash with a key of 65 bytes", "BLAKE2b: keyed Hash with an empty key", "BLAKE2b: keyed Hash into a tag of 65 bytes"
 BLAKE2b.Start bfacca46 checked: "BLAKE2b: Start with a key of 65 bytes" (erases the context)

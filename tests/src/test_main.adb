@@ -25,6 +25,7 @@ with Test_CTR_DRBG;
 with Test_Fast_Key_Erasure;
 with Test_GCM_Context;
 with Test_CMAC_Files;
+with Test_BLAKE2b_Files;
 with Test_GCM_Files;
 with Test_Preconditions;
 with Test_Health_Monitor;
@@ -59,6 +60,7 @@ begin
    Test_Preconditions;
    Test_Health_Monitor;
    Test_CMAC_Files;
+   Test_BLAKE2b_Files;
    Test_Nonce_Counters;
    Adacrypt.Test_Random_Nonces;
    Test_Fork;

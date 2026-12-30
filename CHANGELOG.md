@@ -11,6 +11,10 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
+- `BLAKE2b.Files` (profile `full`): digests and keyed tags of files of
+  any size, read to their end (pipes and devices too), as `b2sum`
+  prints them; `File_Verify` in constant time.
+
 - `BLAKE2b` (RFC 7693): digests of 1 to 64 bytes, keyed (MAC) with
   `Verify` in constant time, in one piece or in pieces; part of the
   self-tests. The hash function for Argon2id, which follows.
