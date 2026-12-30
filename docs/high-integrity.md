@@ -251,7 +251,7 @@ measurements per operation (`DUDECT_N`); `tests/dudect/dudect_main.adb`
 lists the operations: the comparison, AES block and key expansion,
 AES-GCM and AES-CCM encryption and tag check, AES-GCM-SIV, AES-SIV,
 AES-CMAC and the key derivation, the check of a SecOC authenticator,
-AES-KW unwrapping, CTR_DRBG.
+keyed BLAKE2b and its tag check, AES-KW unwrapping, CTR_DRBG.
 
 It checks itself both ways. Two canaries, a comparison that stops at the
 first difference, alone and after an AES block (a few cycles in about a
