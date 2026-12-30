@@ -35,6 +35,7 @@ with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
+with Adacrypt.Argon2;
 with Adacrypt.Memory;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
@@ -635,6 +636,35 @@ procedure Test_Fault is
       Safe := not BLAKE2b.Verify (B2_Key, Data (0 .. 19), B2_Forged);
    end Op_BLAKE2b_Forged;
 
+   --  Argon2id: the check of a forged tag, with the smallest parameters
+   --  (8 blocks). Like BLAKE2b, only the comparison has injection
+   --  points; the context is at library level (its memory). A volatile
+   --  write keeps the call, as for BLAKE2b.
+   A2_Params : constant Argon2.Parameters := (Passes => 1, Memory_KiB => 8, Lanes => 1);
+   A2_Ctx    : Argon2.Context (Argon2.Blocks (A2_Params));
+   A2_Salt   : constant Byte_Array (0 .. 15) := [others => 16#5C#];
+   A2_Forged : Byte_Array (0 .. 31);
+   A2_Calls  : Natural := 0
+   with Volatile;
+
+   procedure Set_Argon2_Forged;
+   procedure Set_Argon2_Forged is
+   begin
+      Use_Output (0);
+      Argon2.Initialize (A2_Ctx, A2_Params);
+      Argon2.Derive (A2_Ctx, Data (0 .. 7), A2_Salt, A2_Forged);
+      A2_Forged (31) := A2_Forged (31) xor 16#10#;
+   end Set_Argon2_Forged;
+
+   procedure Op_Argon2_Forged (Safe : out Boolean);
+   procedure Op_Argon2_Forged (Safe : out Boolean) is
+      Valid : Boolean;
+   begin
+      A2_Calls := A2_Calls + 1;
+      Argon2.Verify (A2_Ctx, Data (0 .. 7), A2_Salt, A2_Forged, Valid);
+      Safe := not Valid;
+   end Op_Argon2_Forged;
+
    procedure Set_KDF;
    procedure Set_KDF is
    begin
@@ -788,6 +818,7 @@ procedure Test_Fault is
    procedure C_SecOC is new Campaign (Set_SecOC, Op_SecOC);
    procedure C_SecOC_Forged is new Campaign (Set_SecOC_Forged, Op_SecOC_Forged);
    procedure C_BLAKE2b_Forged is new Campaign (Set_BLAKE2b_Forged, Op_BLAKE2b_Forged);
+   procedure C_Argon2_Forged is new Campaign (Set_Argon2_Forged, Op_Argon2_Forged);
    procedure C_DRBG is new Campaign (Set_DRBG, Op_DRBG);
    procedure C_Counter is new Campaign (Set_Counter, Op_Counter);
    procedure C_Wipe is new Campaign (Set_Wipe, Op_Wipe);
@@ -838,6 +869,7 @@ begin
    C_SecOC ("AES-CMAC for AUTOSAR SecOC: Secure");
    C_SecOC_Forged ("AES-CMAC for AUTOSAR SecOC: verification of a forgery", Max_Contained => 1);
    C_BLAKE2b_Forged ("BLAKE2b: verification of a forgery", Max_Contained => 1);
+   C_Argon2_Forged ("Argon2id: verification of a forgery", Max_Contained => 1);
    C_DRBG ("CTR_DRBG");
    C_Counter ("Nonce counter");
    C_AES_Wipe ("AES.Wipe of a key schedule", Points_Expected => 3);

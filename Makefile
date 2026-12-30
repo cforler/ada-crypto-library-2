@@ -2,6 +2,12 @@
 
 ALR ?= alr -n
 
+# Recipes run in bash with pipefail: a command that fails inside a pipe
+# (such as stack_bound.py | tee) fails the recipe, not only the last
+# command of the pipe (docs/lessons-learned.md, L-15).
+SHELL := /bin/bash
+.SHELLFLAGS := -o pipefail -c
+
 # Architecture variant (ADACRYPT_ARCH, see adacrypt.gpr): portable | 32 | 64 | aesni
 ARCH ?= portable
 # Stack scrubbing by the compiler (ADACRYPT_STRUB in adacrypt.gpr): off or all.

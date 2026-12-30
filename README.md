@@ -27,8 +27,8 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b (done, unreleased) |
-| later       | Argon2id (next, on BLAKE2b), PBKDF2                                              |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b, Argon2id (sequential) (done, unreleased) |
+| later       | Argon2id with parallel lanes (next, profile `full`), PBKDF2                     |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
 ## Status
@@ -56,6 +56,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_CMAC.SecOC`                  | AUTOSAR SecOC: truncated authenticators, Secured I-PDUs | no runtime errors proved                |
 | `Adacrypt.BLAKE2b`                         | BLAKE2b (RFC 7693), unkeyed and keyed      | no runtime errors proved                          |
 | `Adacrypt.BLAKE2b.Files`                   | BLAKE2b digests of files of any size       | not in SPARK (file I/O); uses the proved steps    |
+| `Adacrypt.Argon2`                          | Argon2id password hashing (RFC 9106), sequential | no runtime errors proved; memory zero after every call proved |
 | `Adacrypt.Random`                          | `Random_Error`, common declarations of the random sources | in SPARK                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.Seeding`                  | Generators and AES-GCM contexts seeded from it | no runtime errors proved                      |
@@ -99,6 +100,8 @@ among the Wycheproof vectors; the table is generated from
 | AES-KWP | 254 | Project Wycheproof | [`aes_kwp_wycheproof.txt`](tests/vectors/aes_kwp_wycheproof.txt) |
 | AES-SIV | 273 | the Python package cryptography (an independent implementation) | [`aes_siv_ref.txt`](tests/vectors/aes_siv_ref.txt) |
 | AES-SIV | 442 | Project Wycheproof | [`aes_siv_wycheproof.txt`](tests/vectors/aes_siv_wycheproof.txt) |
+| Argon2id | 43 | the reference implementation of Argon2 (C, through argon2-cffi-bindings) | [`argon2id_ref.txt`](tests/vectors/argon2id_ref.txt) |
+| Argon2id | 1 | RFC 9106 | [`argon2id_rfc9106.txt`](tests/vectors/argon2id_rfc9106.txt) |
 | BLAKE2b | 512 | the BLAKE2 reference test vectors | [`blake2b_kat.txt`](tests/vectors/blake2b_kat.txt) |
 | BLAKE2b | 240 | hashlib of the Python standard library (an independent implementation) | [`blake2b_ref.txt`](tests/vectors/blake2b_ref.txt) |
 | BLAKE2b | 2 | RFC 7693 | [`blake2b_rfc7693.txt`](tests/vectors/blake2b_rfc7693.txt) |
@@ -107,7 +110,7 @@ among the Wycheproof vectors; the table is generated from
 | AES-CMAC KDF (SP 800-108r1) | 26 | NIST ACVP | [`kdf_cmac_acvp.txt`](tests/vectors/kdf_cmac_acvp.txt) |
 | AES-CMAC KDF (SP 800-108r1), with K(0) | 135 | a reference implementation in Python, on the primitives of the package cryptography | [`kdf_cmac_k0.txt`](tests/vectors/kdf_cmac_k0.txt) |
 | AES-CMAC KDF (SP 800-108r1) | 135 | the Python package cryptography (an independent implementation) | [`kdf_cmac_label.txt`](tests/vectors/kdf_cmac_label.txt) |
-| **all** | 5650 | | |
+| **all** | 5694 | | |
 <!-- /vectors -->
 
 Functional correctness is not yet proved.
@@ -462,6 +465,31 @@ if BLAKE2b.Files.File_Verify (Key, "firmware.bin", Auth_Tag) then
 BLAKE2b is not a hash
 function of FIPS 180-4 or FIPS 202 and not in TR-02102-1 on its own;
 where a standard asks for SHA-2 or SHA-3, use those (not yet in ACL).
+
+### Password hashing: Argon2id
+
+`Adacrypt.Argon2` is Argon2id (RFC 9106), the password hashing that BSI
+TR-02102-1 recommends: it turns a password into a key, or checks a
+password against a stored tag. Its work memory (`m` KiB) lives in the
+context, whose size is a discriminant; put the context on the heap or at
+library level, not on a task's stack:
+
+```ada
+type Context_Access is access Argon2.Context;
+Params : constant Argon2.Parameters := Argon2.RFC_9106_Second;   --  t = 3, 64 MiB, p = 4
+Ctx    : Context_Access := new Argon2.Context (Argon2.Blocks (Params));
+
+Argon2.Initialize (Ctx.all, Params);                 --  or with a secret (pepper), 1 to 64 bytes
+Argon2.Derive (Ctx.all, Password, Salt, Key);        --  salt and key: at least 16 bytes
+Argon2.Verify (Ctx.all, Password, Salt, Stored, Ok); --  16 to 64 bytes, constant-time compare
+```
+
+The salt is random and new for every password (16 bytes from
+`Random`). The memory is erased after every call. This version computes
+the lanes one after the other: with `p` > 1 it gives the same tags as
+other implementations, but takes `p` times the time a parallel one would.
+How much slower it is than the implementations an attacker would use, and
+how to choose the parameters: [docs/argon2.md](docs/argon2.md).
 
 ### Random numbers
 

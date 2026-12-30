@@ -11,6 +11,17 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
+- `Argon2` (Argon2id, RFC 9106): password hashing and key derivation
+  from passwords, with a secret (pepper) and associated data, `Verify`
+  of stored tags in constant time. The work memory lives in the context
+  (its size a discriminant) and is erased after every call. This version
+  computes the lanes one after the other; see docs/argon2.md for what
+  that costs and how to choose the parameters. Not in the self-tests.
+
+- `make stack-check` and every other target now fail when a command
+  inside a pipe fails (bash with `pipefail`); before, a stack bound above
+  the limit could pass (L-15).
+
 - `BLAKE2b.Files` (profile `full`): digests and keyed tags of files of
   any size, read to their end (pipes and devices too), as `b2sum`
   prints them; `File_Verify` in constant time.

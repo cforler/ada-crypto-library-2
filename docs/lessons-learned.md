@@ -357,3 +357,33 @@ same step as the description.
 
 **How we know it works.** It is a rule, not a check: a title cannot be
 compared with code. The box asks at every merge.
+
+## L-15: A stack bound over the limit, and make stack-check passed (2026-12-30)
+
+**What happened.** The first version of `Argon2.Derive` needed 16 096
+bytes of stack (8 448 without scrubbing): three blocks of 1 KiB on the
+stack at once in the address generator, two in `G`, one more each for
+H0, H' and the last block. `tools/stack_bound.py` marked it "> limit"
+(12 288) and exited with status 1, but `make stack-check` went on: the
+recipe piped its output through `tee`, and a shell without `pipefail`
+returns the status of the last command of a pipe, `tee`'s. Only the
+next step (the stack table in the documents) failed, for another reason.
+Had the documents been updated first, the target would have passed. It
+would also have hidden a real gap: `Scrub_Stack` clears 8 KiB, less
+than the operation used.
+
+**Why the process allowed it.** The limit was checked by a program
+whose status the Makefile threw away; no one reads the "> limit" mark
+in a log that ends in success.
+
+**What changed** (#104): the Makefile runs every recipe in bash with
+`-o pipefail`, so any failing command in a pipe fails the target, and
+`tools/check_docs.py` (`check_makefile_pipes`) reports a pipe in a
+recipe if `pipefail` is ever removed. Argon2 now keeps one block on the
+stack per frame (`G`, `Next_Addresses`, `First_Blocks` and `Final_Hash`
+are not inlined and never on the stack together): 3 120 bytes without
+scrubbing.
+
+**How we know it works.** With `.SHELLFLAGS` set back to `-c`,
+`check_docs` reports the three pipes of the Makefile; with the old
+Argon2, `make stack-check` stops at the bound.

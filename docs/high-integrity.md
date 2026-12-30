@@ -84,6 +84,8 @@ release build (bytes; GCC 16):
 | Operation | Defaults (`STACK_SCRUB=on`, `STRUB=all`, `FAULT=detect`) | `ADACRYPT_STACK_SCRUB=off` |
 |---|---|---|
 | `Self_Test.Run` | 11 824 | 3 968 |
+| `Argon2.Derive` | 10 720 | 3 112 |
+| `Argon2.Verify` | 10 712 | 3 104 |
 | `Random.CTR_DRBG.Get_Random` | 10 616 | 2 760 |
 | `AES_GCM_SIV.Decrypt` | 10 184 | 2 328 |
 | `AES_GCM_SIV.Encrypt` | 10 032 | 2 176 |
@@ -131,6 +133,7 @@ The core never handles exceptions. It raises them in exactly these places
 | `AES_CMAC.KDF` (every derivation) on an uninitialized context, or with an output length outside the precondition | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_CMAC.SecOC`: `Authenticate`, `Verify`, `Secure` and `Verify_Secured` on an uninitialized context, or with lengths outside the precondition (`Verify` returns `False` for an authenticator of a wrong length) | `Program_Error` | no, for callers that satisfy the precondition |
 | `BLAKE2b`: `Update` or `Finish` without `Start`, `Finish` into a digest of another length (erases the context), `Hash` or `Start` with a key or digest length outside the precondition (`Verify` returns `False` instead) | `Program_Error` | no, for callers that satisfy the precondition |
+| `Argon2`: `Initialize` with parameters that are not `Valid` or do not fit the context, or a secret of a length outside 1 .. 64; `Derive` on an uninitialized context, or with a salt or key shorter than 16 bytes (zeroes the key first); `Verify` on an uninitialized context (`Verify` returns `False` for a short salt or a stored tag outside 16 .. 64 bytes) | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.Encrypt_Blocks` on data that is not a whole number of blocks | `Program_Error` | no, for callers that satisfy the precondition |
 | `Nonce_Counters.Next` and `Nonce_Counters.Persistent.Next` without `Can_Next` (not set up, or used up), or into a nonce of a wrong length | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.KW` on an uninitialized context, or with lengths outside the preconditions (key data, output buffers) | `Program_Error` | no, for callers that satisfy the precondition (a wrapped key of a wrong length fails with `Success` False) |
@@ -187,6 +190,16 @@ check (it is the answer the caller gets). The check found that GNAT's
 validity checks (`-gnatVa`) compare a `Boolean` parameter with a branch;
 the tag check therefore works with a byte mask (`Constant_Time.Equal_Mask`,
 `Apply_Mask`) until the very end.
+
+Not checked: Argon2id. From the second half of its first pass on it
+chooses the blocks it reads by their contents, which depend on the
+password (RFC 9106, 3.4): memory addresses that depend on a secret, by
+design of the algorithm, not of the implementation. It needs no check to
+report them, and they would hide every other report. Its parts are
+checked where they are used elsewhere (BLAKE2b, the tag comparison of
+`Verify`); [docs/argon2.md](argon2.md#side-channels) says what this
+means for its use. For the same reason it is not in `make dudect` and
+`make ct-arm`.
 
 The check runs at every optimization level (`-O0` to `-O3`) and with
 link-time optimization (`make opt-check`, in CI): code that is constant
