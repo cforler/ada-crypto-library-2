@@ -619,9 +619,19 @@ procedure Test_Fault is
       B2_Forged (31) := B2_Forged (31) xor 16#10#;
    end Set_BLAKE2b_Forged;
 
+   --  With a side effect of its own (a volatile write): BLAKE2b is a Pure
+   --  unit, so the compiler treats Verify as free of side effects, and
+   --  then this procedure too; the first run of a campaign, which counts
+   --  the injection points and ignores Safe, would be dropped (RM
+   --  10.2.1 (18)). The injection points of the fault-simulation build
+   --  are such a side effect; the other operations write Out_Data.
+   B2_Calls : Natural := 0
+   with Volatile;
+
    procedure Op_BLAKE2b_Forged (Safe : out Boolean);
    procedure Op_BLAKE2b_Forged (Safe : out Boolean) is
    begin
+      B2_Calls := B2_Calls + 1;
       Safe := not BLAKE2b.Verify (B2_Key, Data (0 .. 19), B2_Forged);
    end Op_BLAKE2b_Forged;
 
