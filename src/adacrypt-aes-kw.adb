@@ -310,9 +310,10 @@ is
          raise Program_Error with "AES.KW.Wrap_Padded: invalid length";
       end if;
 
+      --  Byte'Mod keeps the low 8 bits: no mask needed.
       A := [ICV2 (0), ICV2 (1), ICV2 (2), ICV2 (3),
-            Byte'Mod (Shift_Right (MLI, 24)), Byte'Mod (Shift_Right (MLI, 16) and 16#FF#),
-            Byte'Mod (Shift_Right (MLI, 8) and 16#FF#), Byte'Mod (MLI and 16#FF#)];
+            Byte'Mod (Shift_Right (MLI, 24)), Byte'Mod (Shift_Right (MLI, 16)),
+            Byte'Mod (Shift_Right (MLI, 8)), Byte'Mod (MLI)];
       Wrapped := [others => 0];   --  the padding
       Wrapped (Wrapped'First + 8 .. Wrapped'First + 7 + Key_Data'Length) := Key_Data;
 

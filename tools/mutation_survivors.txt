@@ -9,7 +9,8 @@
 #
 # src/adacrypt-aes-kw.adb
 4279f60e7bcd AES.KW.Unwrap: upper bound Max_Length + Overhead -> Max_Length - Overhead only differs for wrapped inputs above 2**28 - 8 bytes (256 MiB); a test would unwrap 2**25 semiblocks six times (minutes).
-2b714398fd11 AES.KW.Wrap_Padded: MLI byte 0, Shift_Right (MLI, 24) -> Shift_Left: equal (0) for every length below 2**24 bytes; testing the top byte needs a 16 MiB input (seconds per run in the bitsliced builds). The encoding of the other bytes is covered by the ACVP and Wycheproof vectors.
+021d1d2eb574 AES.KW.Wrap_Padded: MLI byte 0, Shift_Right (MLI, 24) -> Shift_Left: equal (0) for every length below 2**24 bytes; testing the top byte needs a 16 MiB input (seconds per run in the bitsliced builds). The other bytes are covered: bytes 2 and 3 by the ACVP and Wycheproof vectors (up to 520 bytes), byte 1 by the 64 KiB round trip in test_aes_kw.
+68f9af4bdfc3 AES.KW.Unwrap_Padded: upper bound Max_Length + Overhead -> Max_Length - Overhead, as 4279f60e7bcd for Unwrap: differs only for wrapped inputs between 2**28 - 8 and 2**28 + 8 bytes (256 MiB); a test would unwrap 2**25 semiblocks six times (minutes).
 #
 # src/adacrypt-aes_cmac-secoc.adb (AUTOSAR SecOC)
 5429e9f0d22b AES_CMAC.SecOC.Secure: defensive check P > Max_PDU_Length -> >=: differs only for a PDU of exactly 16 MiB, which Secure would authenticate (seconds per run in the bitsliced builds with fault detection). The same bound in Well_Formed and Authentic_Length is tested at 16 MiB (no MAC there).

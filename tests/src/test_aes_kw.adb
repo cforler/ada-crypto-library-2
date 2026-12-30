@@ -21,6 +21,7 @@
 with Ada.Assertions;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with Ada.Unchecked_Deallocation;
 with Interfaces;
 
 with Adacrypt;           use Adacrypt;
@@ -370,6 +371,34 @@ begin
         and then Rejects (Ctx, Reference_KWP (24, Data (0 .. 23)), False);
       Check ("AES-KWP: wrong length, padding or check value rejected", Ok_Bad);
       KW.Wipe (Ctx);
+   end;
+
+   --  KWP with 64 KiB of key data: MLI 16#0001_0000#, the first length
+   --  whose byte 1 is not 0 (the longest key data in the RFC, ACVP and
+   --  Wycheproof vectors has 520 bytes). Unwrap_Padded reads the MLI back
+   --  on its own, so a wrong encoding in Wrap_Padded fails the round trip.
+   declare
+      type Data_Access is access Byte_Array;
+      procedure Free is new Ada.Unchecked_Deallocation (Byte_Array, Data_Access);
+      Ctx     : KW.Context;
+      Data    : Data_Access := new Byte_Array (0 .. 65_535);
+      Wrapped : Data_Access := new Byte_Array (0 .. 65_535 + KW.Overhead);
+      Opened  : Data_Access := new Byte_Array (0 .. 65_535);
+      Length  : Natural;
+      Ok      : Boolean;
+   begin
+      KW.Initialize (Ctx, AES.Key_128 (KEK_Bytes));
+      for I in Data'Range loop
+         Data (I) := Byte ((7 * I + 3) mod 256);
+      end loop;
+      KW.Wrap_Padded (Ctx, Data.all, Wrapped.all);
+      KW.Unwrap_Padded (Ctx, Wrapped.all, Opened.all, Length, Ok);
+      Check ("AES-KWP: 64 KiB of key data (MLI byte 1 is 1)",
+             Ok and then Length = Data'Length and then Opened.all = Data.all);
+      KW.Wipe (Ctx);
+      Free (Data);
+      Free (Wrapped);
+      Free (Opened);
    end;
 
    --  5. Every bit flip; lengths that are never valid.
