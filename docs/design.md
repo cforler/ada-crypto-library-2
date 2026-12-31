@@ -5,6 +5,18 @@ likely to go wrong. The details are in the documents linked from each
 section; the security checklist ([security-checklist.md](security-checklist.md))
 records how every risk is guarded and what has been found.
 
+<!-- toc -->
+**Contents**
+
+- [The library in one picture](#the-library-in-one-picture)
+- [Actors and actions](#actors-and-actions)
+  - [Main flows](#main-flows)
+- [External interfaces](#external-interfaces)
+- [Attack surface](#attack-surface)
+- [Threat model and security assessment](#threat-model-and-security-assessment)
+
+<!-- /toc -->
+
 ## The library in one picture
 
 ACL 2.0 is a library: it has no process, network connection, daemon or

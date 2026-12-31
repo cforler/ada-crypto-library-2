@@ -35,6 +35,12 @@ Checks:
               workflow or a comment exists
   links       every relative Markdown link points to a file, and its
               anchor to a heading, that exist
+  toc         every Markdown file of about three A4 pages or more
+              (TOC_WORDS words of prose, code blocks not counted) has a
+              table of contents between <!-- toc --> and <!-- /toc -->,
+              and every such block lists the headings (## and ###) of its
+              file with their GitHub anchors; render writes them, and
+              puts a missing one before the first ## heading
   preconditions
               tools/preconditions.txt names every public subprogram with a
               precondition, with the fingerprint of its precondition, and
@@ -371,12 +377,21 @@ def check_paths():
 # ---------------------------------------------------------------- links
 
 def anchors(path):
+    # GitHub's anchors: one per heading outside code blocks, a repeated
+    # one numbered (-1, -2, ...), and <a name> or <a id>.
     out = set()
+    seen = {}
+    fenced = False
     for line in read(path).splitlines():
-        m = re.match(r"#+\s+(.*)", line)
-        if m:
-            h = re.sub(r"[^\w\- ]", "", m.group(1).strip().lower()).replace(" ", "-")
-            out.add(h)
+        if FENCE.match(line):
+            fenced = not fenced
+            continue
+        m = re.match(r"#+\s+(.*?)\s*#*\s*$", line)
+        if m and not fenced:
+            base = slug(m.group(1))
+            n = seen.get(base, 0)
+            seen[base] = n + 1
+            out.add(base if n == 0 else "%s-%d" % (base, n))
         out |= set(re.findall(r'<a (?:name|id)="([^"]+)"', line))
     return out
 
@@ -393,6 +408,102 @@ def check_links():
                 error("%s: link to %s, which does not exist" % (f, target))
             elif anchor and dest.endswith(".md") and anchor.lower() not in anchors(dest):
                 error("%s: link to %s, no such heading" % (f, target))
+
+
+# -------------------------------------------------------- tables of contents
+
+# About three A4 pages of prose (some 500 words a page).
+TOC_WORDS = 1500
+FENCE = re.compile(r"^\s*(```|~~~)")
+
+
+def prose_words(text):
+    return len(re.sub(r"```.*?```", "", text, flags=re.S).split())
+
+
+def toc_headings(text):
+    """(level, title) of the ## and ### headings outside code blocks and
+    outside the table of contents."""
+    text = re.sub(r"^<!-- toc -->\n.*?^<!-- /toc -->", "", text, flags=re.S | re.M)
+    fenced = False
+    for line in text.splitlines():
+        if FENCE.match(line):
+            fenced = not fenced
+            continue
+        m = re.match(r"(#{2,3})\s+(.*?)\s*#*\s*$", line)
+        if m and not fenced:
+            yield len(m.group(1)), m.group(2)
+
+
+def plain(title):
+    # The text GitHub shows: links as their text, no HTML tags.
+    title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title)
+    return re.sub(r"<[^>]+>", "", title)
+
+
+def slug(title):
+    # GitHub's anchor of a heading, before numbering repeated ones.
+    return re.sub(r"[^\w\- ]", "", plain(title).strip().lower()).replace(" ", "-")
+
+
+def toc_of(text):
+    seen = {}
+    lines = []
+    for level, title in toc_headings(text):
+        base = slug(title)
+        n = seen.get(base, 0)
+        seen[base] = n + 1
+        anchor = base if n == 0 else "%s-%d" % (base, n)
+        # Brackets escaped: "## [1.0.0]" is a reference link, which a
+        # link may not contain.
+        text = plain(title).replace("[", "\\[").replace("]", "\\]")
+        lines.append("%s- [%s](#%s)" % ("  " * (level - 2), text, anchor))
+    return "**Contents**\n\n" + "\n".join(lines) + "\n\n"
+
+
+def has_toc(text):
+    # The marker alone on a line: a document may name it in its text.
+    return re.search(r"^<!-- toc -->$", text, re.M) is not None
+
+
+def needs_toc(text):
+    return has_toc(text) or prose_words(text) >= TOC_WORDS
+
+
+def with_toc(text):
+    if has_toc(text):
+        return replace_block(text, "toc", toc_of(text))
+    lines = text.split("\n")
+    fenced = False
+    for i, line in enumerate(lines):
+        if FENCE.match(line):
+            fenced = not fenced
+        elif not fenced and line.startswith("## "):
+            block = "<!-- toc -->\n" + toc_of(text) + "<!-- /toc -->\n"
+            return "\n".join(lines[:i]) + "\n" + block + "\n" + "\n".join(lines[i:])
+    return text
+
+
+def render_tocs():
+    for f in tracked("*.md"):
+        text = read(f)
+        if needs_toc(text):
+            new = with_toc(text)
+            if new != text:
+                with open(f, "w", encoding="utf-8") as out:
+                    out.write(new)
+                print("%s: table of contents written" % f)
+
+
+def check_toc():
+    for f in tracked("*.md"):
+        text = read(f)
+        if has_toc(text):
+            if block(text, "toc") != toc_of(text):
+                error("%s: the table of contents is out of date (tools/check_docs.py render)" % f)
+        elif prose_words(text) >= TOC_WORDS:
+            error("%s: %d words, about %d A4 pages, and no table of contents "
+                  "(tools/check_docs.py render)" % (f, prose_words(text), prose_words(text) // 500))
 
 
 # -------------------------------------------------------- preconditions
@@ -604,7 +715,8 @@ def check_makefile_pipes():
 
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
           check_variables, check_paths, check_links, check_preconditions,
-          check_fault_twins, check_makefile_pipes, check_tasking, check_bytes_subtypes]
+          check_fault_twins, check_makefile_pipes, check_tasking, check_bytes_subtypes,
+          check_toc]
 
 
 def main(argv):
@@ -616,6 +728,7 @@ def main(argv):
             with open("README.md", "w", encoding="utf-8") as f:
                 f.write(new)
             print("README.md: test vectors written")
+        render_tocs()
         cmd = "check"
     if cmd == "check":
         for c in CHECKS:

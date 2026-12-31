@@ -5,6 +5,28 @@ ACL 2.0 is configured when it is compiled, by scenario variables of
 against, and what it costs in time and memory, measured. The defaults
 are safe: change an option only for a reason this page names.
 
+<!-- toc -->
+**Contents**
+
+- [The short version](#the-short-version)
+- [Setting an option](#setting-an-option)
+- [The options](#the-options)
+  - [`ADACRYPT_PROFILE`](#adacrypt_profile)
+  - [`ADACRYPT_STACK_SCRUB`](#adacrypt_stack_scrub)
+  - [`ADACRYPT_STRUB`](#adacrypt_strub)
+  - [`ADACRYPT_HARDENING`](#adacrypt_hardening)
+  - [`ADACRYPT_FAULT`](#adacrypt_fault)
+  - [`ADACRYPT_BUILD_MODE`](#adacrypt_build_mode)
+  - [`ADACRYPT_ARCH` and `ADACRYPT_RANDOM`](#adacrypt_arch-and-adacrypt_random)
+- [Measurements](#measurements)
+  - [x86-64, variant `portable`](#x86-64-variant-portable)
+  - [x86-64, variant `aesni`](#x86-64-variant-aesni)
+  - [Cortex-M4 (variant `32`, light runtime, profile `high_integrity`)](#cortex-m4-variant-32-light-runtime-profile-high_integrity)
+  - [Objects](#objects)
+- [Recommendations](#recommendations)
+
+<!-- /toc -->
+
 ## The short version
 
 | Option                 | Values                                   | Default: profile `full` | Default: profile `high_integrity` | Protects against | Costs |

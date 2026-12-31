@@ -19,7 +19,8 @@ what is covered, and what is not and why.
 | scenario variables and their values | README, docs/build-options.md, alire.toml | `adacrypt.gpr` | checked: `tools/check_docs.py` |
 | worst-case stack per operation | docs/high-integrity.md (table), docs/build-options.md | the call graph (`tools/stack_bound.py`) | checked in `make stack-check`: `tools/check_docs.py stack` |
 | paths named in documents, workflows and comments | everywhere | the repository | must exist (build results excepted, by `.gitignore`): `tools/check_docs.py` |
-| relative links and their anchors | every `.md` file | the repository | must exist: `tools/check_docs.py` |
+| relative links and their anchors | every `.md` file | the repository | must exist (GitHub's anchors, repeated headings numbered): `tools/check_docs.py` |
+| tables of contents | every `.md` file of about three A4 pages or more (1500 words of prose), and any with `<!-- toc -->` | its `##` and `###` headings | generated: `tools/check_docs.py render`; checked: a long file without one, or one out of date, fails |
 | how a broken precondition is refused without assertions | docs/build-options.md (promise), `tools/preconditions.txt` (per subprogram) | the specs, the bodies, the tests | every public subprogram with a precondition has a line with the fingerprint of its precondition; "checked" needs a raise in the body; every kind but "harmless" a test that breaks the precondition (it runs in the release build too): `tools/check_docs.py` |
 | units and dependencies | docs/architecture/packages.pdf | `src/` | generated and checked: `tools/package_diagram.py` (`make diagram`) |
 | answers of the OpenSSF badge | docs/openssf.md | `.bestpractices.json` | generated and checked: `tools/openssf_answers.py` |

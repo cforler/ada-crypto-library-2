@@ -7,6 +7,26 @@ change users notice adds a line under "Unreleased"; the version pull
 request of a release turns that section into the release's section, and
 the release workflow puts it into the release notes (docs/releases.md).
 
+<!-- toc -->
+**Contents**
+
+- [\[Unreleased\]](#unreleased)
+  - [Added](#added)
+- [\[2.0.0-alpha.3\] - 2026-12-29](#200-alpha3---2026-12-29)
+  - [Security](#security)
+  - [Added](#added-1)
+  - [Changed](#changed)
+  - [Fixed](#fixed)
+- [\[2.0.0-alpha.2\] - 2026-12-25](#200-alpha2---2026-12-25)
+  - [Security](#security-1)
+  - [Fixed](#fixed-1)
+  - [Added](#added-2)
+- [\[2.0.0-alpha.1\] - 2026-12-25](#200-alpha1---2026-12-25)
+  - [Added](#added-3)
+  - [Security](#security-2)
+
+<!-- /toc -->
+
 ## [Unreleased]
 
 ### Added
