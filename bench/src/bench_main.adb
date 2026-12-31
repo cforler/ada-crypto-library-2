@@ -67,8 +67,8 @@ procedure Bench_Main is
 
    procedure Bench_AES is
       S : AES.Key_Schedule;
-      A : Byte_Array (0 .. 15) := [others => 0];
-      B : Byte_Array (0 .. 15);
+      A : Bytes_16 := [others => 0];
+      B : Bytes_16;
 
       --  Chained, so every block depends on the one before.
       procedure Block is
@@ -157,7 +157,7 @@ procedure Bench_Main is
       M   : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
       C   : Buffer_Access := new Byte_Array (0 .. Length - 1);
       N   : constant Byte_Array (0 .. 11) := [others => 1];
-      T   : Byte_Array (0 .. 15);
+      T   : Bytes_16;
       Ok  : Boolean;
 
       procedure Seal is
@@ -189,7 +189,7 @@ procedure Bench_Main is
       C   : Buffer_Access := new Byte_Array (0 .. Length - 1);
       T   : Tag;
       Ok  : Boolean;
-      N   : constant Byte_Array (0 .. 15) := [others => 1];
+      N   : constant Bytes_16 := [others => 1];
 
       procedure Seal is
       begin
@@ -216,7 +216,7 @@ procedure Bench_Main is
    procedure Bench_KW;
    procedure Bench_KW is
       Ctx : AES.KW.Context;
-      K   : Byte_Array (0 .. 31) := [others => 16#5A#];
+      K   : Bytes_32 := [others => 16#5A#];
       W   : Byte_Array (0 .. 39);
       Ok  : Boolean;
 
@@ -260,8 +260,9 @@ procedure Bench_Main is
 
    --  One Argon2id derivation (seconds, best of Rounds): the second
    --  recommendation of RFC 9106 (t = 3, 64 MiB, p = 4), the same with
-   --  one lane, and with the lanes in tasks (Argon2.Parallel). Compare with the reference implementation on the
-   --  same machine (docs/argon2.md).
+   --  one lane, and with the lanes in tasks (Argon2.Parallel). Compare
+   --  with the reference implementation on the same machine
+   --  (docs/argon2.md).
    procedure Bench_Argon2
      (Params : Argon2.Parameters; Label : String; Parallel : Boolean := False);
    procedure Bench_Argon2
@@ -269,8 +270,8 @@ procedure Bench_Main is
       type Context_Access is access Argon2.Context;
       procedure Free is new Ada.Unchecked_Deallocation (Argon2.Context, Context_Access);
       Ctx  : Context_Access := new Argon2.Context (Blocks => Argon2.Blocks (Params));
-      Salt : constant Byte_Array (0 .. 15) := [others => 2];
-      Key  : Byte_Array (0 .. 31);
+      Salt : constant Bytes_16 := [others => 2];
+      Key  : Bytes_32;
       Best : Duration := Duration'Last;
    begin
       Argon2.Initialize (Ctx.all, Params);
@@ -295,7 +296,7 @@ procedure Bench_Main is
    procedure Bench_BLAKE2b (Length : Positive; Label : String);
    procedure Bench_BLAKE2b (Length : Positive; Label : String) is
       M : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
-      D : Byte_Array (0 .. 63);
+      D : Bytes_64;
 
       procedure Digest is
       begin

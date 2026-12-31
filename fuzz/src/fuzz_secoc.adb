@@ -42,8 +42,8 @@ procedure Fuzz_SecOC is
 
    R : Reader := Make (Input);
    MAC_Sel, FV_Sel, Tx_Sel, Header_Sel, ID_Hi, ID_Lo, Flip_Hi, Flip_Lo : Byte;
-   Key  : Byte_Array (0 .. 15);
-   FV_8 : Byte_Array (0 .. 7);
+   Key  : Bytes_16;
+   FV_8 : Bytes_8;
    Ctx  : AES_CMAC.Context;
    L    : SecOC.Layout;
 

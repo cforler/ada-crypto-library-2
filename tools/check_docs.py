@@ -567,6 +567,25 @@ def check_tasking():
                       "(restrictions.adc, L-16)" % (path, n, TASKING_UNITS[0]))
 
 
+# Sizes with a subtype in the root package (Adacrypt.Bytes_N).
+BYTES_SUBTYPES = {"3": "Bytes_4", "7": "Bytes_8", "15": "Bytes_16", "31": "Bytes_32", "63": "Bytes_64"}
+
+
+def check_bytes_subtypes():
+    """Fixed sizes that Adacrypt has a subtype for are written with it,
+    not as Byte_Array (0 .. 15): one place for each size."""
+    pattern = re.compile(r"\bByte_Array\s*\(\s*0\s*\.\.\s*(%s)\s*\)" % "|".join(BYTES_SUBTYPES))
+    for top in ("src", "tests", "bench", "fuzz"):
+        for path in sorted(glob.glob(top + "/**/*.ad[sb]", recursive=True)):
+            if "/obj/" in path or path == "src/adacrypt.ads":
+                continue
+            for n, line in enumerate(read(path).splitlines(), 1):
+                m = pattern.search(line.split("--")[0])
+                if m:
+                    error("%s:%d: Byte_Array (0 .. %s): write %s (src/adacrypt.ads)"
+                          % (path, n, m.group(1), BYTES_SUBTYPES[m.group(1)]))
+
+
 def check_makefile_pipes():
     """A pipe in a recipe returns the status of its last command alone,
     unless the shell runs with pipefail (L-15)."""
@@ -582,7 +601,7 @@ def check_makefile_pipes():
 
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
           check_variables, check_paths, check_links, check_preconditions,
-          check_fault_twins, check_makefile_pipes, check_tasking]
+          check_fault_twins, check_makefile_pipes, check_tasking, check_bytes_subtypes]
 
 
 def main(argv):

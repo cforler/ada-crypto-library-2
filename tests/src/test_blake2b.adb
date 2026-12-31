@@ -178,7 +178,7 @@ procedure Test_BLAKE2b is
       Out_Lengths : constant array (1 .. 4) of B2.Digest_Length_Type := [20, 32, 48, 64];
       In_Lengths  : constant array (1 .. 6) of Natural := [0, 3, 128, 129, 255, 1024];
       Ctx         : B2.Context;
-      Result      : Byte_Array (0 .. 31);
+      Result      : Bytes_32;
    begin
       B2.Start (Ctx, 32);
       for O of Out_Lengths loop
@@ -239,11 +239,11 @@ begin
    declare
       Msg     : constant Byte_Array (0 .. 299) := [for I in 0 .. 299 => Byte (I mod 256)];
       Shifted : constant Byte_Array (1000 .. 1299) := Msg;
-      Key     : constant Byte_Array (0 .. 31) := [others => 7];
+      Key     : constant Bytes_32 := [others => 7];
       Key_Off : constant Byte_Array (50 .. 81) := Key;
-      D1, D2  : Byte_Array (0 .. 63);
+      D1, D2  : Bytes_64;
       Off     : Byte_Array (10 .. 73);
-      Short   : Byte_Array (0 .. 31);
+      Short   : Bytes_32;
    begin
       B2.Hash (Msg, D1);
       B2.Hash (Shifted, Off);
@@ -268,7 +268,7 @@ begin
       Raised : Boolean;
       Sink   : Boolean
       with Volatile;
-      D      : Byte_Array (0 .. 63);
+      D      : Bytes_64;
       Key    : constant Byte_Array (0 .. 64) := [others => 1];
    begin
       Check ("BLAKE2b: a context is not started before Start",

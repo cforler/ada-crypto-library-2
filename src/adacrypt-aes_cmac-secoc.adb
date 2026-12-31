@@ -153,7 +153,7 @@ is
       N        : constant Natural := Bytes (MAC_Bits);
       --  Of static size (the stack bound of the library has no dynamic
       --  frames); the first N bytes are used.
-      Received : Byte_Array (0 .. 15) := [others => 0];
+      Received : Bytes_16 := [others => 0];
       Mask     : Byte;
    begin
       Received (0 .. N - 1) := Authenticator;
@@ -225,7 +225,7 @@ is
       H    : constant Natural := L.Header_Bytes;
       P    : constant Natural := Authentic_PDU'Length;
       N    : constant Positive := Bytes (L.MAC_Bits);
-      Auth : Byte_Array (0 .. 15) := [others => 0];   --  static size; N bytes used
+      Auth : Bytes_16 := [others => 0];   --  static size; N bytes used
       Pos  : Natural;
    begin
       if not Ctx.Initialized then
@@ -331,7 +331,7 @@ is
          First : constant Natural := Secured_PDU'First + H;
          Start : constant Natural := 8 * (H + P);
          N     : constant Positive := Bytes (L.MAC_Bits);
-         Auth  : Byte_Array (0 .. 15) := [others => 0];   --  static size; N bytes used
+         Auth  : Bytes_16 := [others => 0];   --  static size; N bytes used
          Sent  : Unsigned_64 := 0;
       begin
          --  The truncated freshness value must be the end of the complete

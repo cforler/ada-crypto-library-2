@@ -35,8 +35,8 @@ procedure Adacrypt.Test_AES_CTR is
         ("874d6191b620e3261bef6864990db6ce9806f66b7970fdff8617187bb9fffdff"
          & "5ae4df3edbd5d35e5b4f09020db03eab1e031dda2fbe03d1792170a0f3009cee");
       Schedule  : AES.Key_Schedule;
-      Output    : Byte_Array (0 .. 63);
-      Half      : Byte_Array (0 .. 31);
+      Output    : Bytes_64;
+      Half      : Bytes_32;
    begin
       Initialize (Schedule, Key);
       Xor_Keystream (Schedule, Initial, Big_Endian_128, 0, Plaintext, Output);

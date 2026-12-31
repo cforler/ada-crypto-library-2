@@ -11,6 +11,13 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
+- `Adacrypt.Bytes_4`, `Bytes_8`, `Bytes_16`, `Bytes_32`, `Bytes_64`:
+  byte strings of the sizes that recur across the library. The named
+  subtypes and key types of the packages (`AES.Block`, `AES_GCM.Tag`,
+  `AES.Key_128`, ...) are now declared from them; they stay compatible as
+  before (keys remain types of their own). `make bench-build` builds the
+  benchmark, also in CI.
+
 - `Argon2` (Argon2id, RFC 9106): password hashing and key derivation
   from passwords, with a secret (pepper) and associated data, `Verify`
   of stored tags in constant time. The work memory lives in the context

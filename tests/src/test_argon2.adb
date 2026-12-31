@@ -147,8 +147,8 @@ begin
    declare
       Small  : constant A2.Parameters := (Passes => 1, Memory_KiB => 8, Lanes => 1);
       Ctx    : Context_Access := new A2.Context (Blocks => 8);
-      Salt   : constant Byte_Array (0 .. 15) := [others => 2];
-      Key    : Byte_Array (0 .. 31);
+      Salt   : constant Bytes_16 := [others => 2];
+      Key    : Bytes_32;
       Raised : Boolean;
       Valid  : Boolean;
    begin
@@ -231,7 +231,7 @@ begin
       Check ("Argon2: Verify with a salt of 15 bytes is refused", Raised);
 
       declare
-         T15 : Byte_Array (0 .. 15);
+         T15 : Bytes_16;
          T65 : constant Byte_Array (0 .. 64) := [others => 0];
       begin
          A2.Derive (Ctx.all, [1], Salt, T15);

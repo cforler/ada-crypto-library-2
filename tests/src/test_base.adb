@@ -24,14 +24,14 @@ procedure Test_Base is
 
    --  Adacrypt.Constant_Time.Equal
    procedure Test_Equal is
-      A : constant Byte_Array (0 .. 3) := [16#DE#, 16#AD#, 16#BE#, 16#EF#];
-      B : constant Byte_Array (0 .. 3) := [16#DE#, 16#AD#, 16#BE#, 16#EF#];
+      A : constant Bytes_4 := [16#DE#, 16#AD#, 16#BE#, 16#EF#];
+      B : constant Bytes_4 := [16#DE#, 16#AD#, 16#BE#, 16#EF#];
 
       --  Same contents as A, but a different index range.
       Shifted : constant Byte_Array (10 .. 13) := [16#DE#, 16#AD#, 16#BE#, 16#EF#];
 
-      First_Differs : constant Byte_Array (0 .. 3) := [16#DF#, 16#AD#, 16#BE#, 16#EF#];
-      Last_Differs  : constant Byte_Array (0 .. 3) := [16#DE#, 16#AD#, 16#BE#, 16#EE#];
+      First_Differs : constant Bytes_4 := [16#DF#, 16#AD#, 16#BE#, 16#EF#];
+      Last_Differs  : constant Bytes_4 := [16#DE#, 16#AD#, 16#BE#, 16#EE#];
 
       Empty : constant Byte_Array (1 .. 0) := [];
    begin
@@ -91,7 +91,7 @@ procedure Test_Base is
 
    --  Adacrypt.Random.Entropy
    procedure Test_Random is
-      Buffer  : Byte_Array (0 .. 63);
+      Buffer  : Bytes_64;
       K1, K2  : AES.Key_256;
       Success : Boolean;
    begin

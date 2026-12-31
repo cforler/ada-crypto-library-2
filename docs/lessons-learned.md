@@ -417,3 +417,21 @@ per CPU, so a block that does not wait fails at once.
 
 **How we know it works.** With the pragma back, the vectors fail; a
 task type added to another unit makes `check_docs` fail.
+
+## L-17: make bench did not compile on main (2026-12-31)
+
+**What happened.** In #105 a comment in `bench/src/bench_main.adb` was
+changed after the last run of `make bench`; the new line was 112
+characters long, and the style check (`-gnatyM`) made it a compile
+error. The PR merged with every check green: CI never builds the
+benchmark. Found while building everything for the `Bytes_N` change.
+
+**Why the process allowed it.** The benchmark is run by hand only, and
+nothing builds it after a change.
+
+**What changed** (#106): a target `make bench-build` builds the
+benchmark without running it, `make bench` uses it, and the CI job of
+each architecture runs it.
+
+**How we know it works.** With the long line back, `make bench-build`
+fails.

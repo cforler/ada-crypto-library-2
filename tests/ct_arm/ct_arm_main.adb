@@ -156,9 +156,9 @@ procedure CT_Arm_Main is
 
    procedure Check_KW (V : Variant) is
       K   : AES.Key_128;
-      D   : Byte_Array (0 .. 31);
+      D   : Bytes_32;
       W   : Byte_Array (0 .. 39);
-      O   : Byte_Array (0 .. 31);
+      O   : Bytes_32;
       Ctx : AES.KW.Context;
       Len : Natural;
       Ok  : Boolean;
@@ -220,7 +220,7 @@ procedure CT_Arm_Main is
       M   : Byte_Array (0 .. 70);
       M2  : Byte_Array (0 .. 70);
       C   : Byte_Array (0 .. 70);
-      T   : Byte_Array (0 .. 7);
+      T   : Bytes_8;
       N   : constant Byte_Array (0 .. 12) := [others => 1];
       Ctx : AES_CCM.Context;
       Ok  : Boolean;
@@ -307,7 +307,7 @@ procedure CT_Arm_Main is
       L    : constant SecOC.Layout := SecOC.Profile_3;
       K    : AES.Key_128;
       PDU  : Byte_Array (0 .. 19);
-      FV   : constant Byte_Array (0 .. 7) := [1, 2, 3, 4, 5, 6, 7, 8];
+      FV   : constant Bytes_8 := [1, 2, 3, 4, 5, 6, 7, 8];
       S    : Byte_Array (0 .. SecOC.Secured_Length (L, 20) - 1);
       Ctx  : Context;
       Ok   : Boolean;
@@ -333,9 +333,9 @@ procedure CT_Arm_Main is
    --  Keyed digest of three blocks, a check of it and of a forgery, and
    --  an unkeyed digest. Key and message vary.
    procedure Check_BLAKE2b (V : Variant) is
-      Key : Byte_Array (0 .. 31);
+      Key : Bytes_32;
       Msg : Byte_Array (0 .. 300);
-      D   : Byte_Array (0 .. 63);
+      D   : Bytes_64;
       Ok  : Boolean;
       Bad : Boolean;
    begin
@@ -356,8 +356,8 @@ procedure CT_Arm_Main is
    ----------------
 
    procedure Check_Random (V : Variant) is
-      Entropy : Byte_Array (0 .. 31);
-      Nonce   : Byte_Array (0 .. 15);
+      Entropy : Bytes_32;
+      Nonce   : Bytes_16;
       Seed    : AES.Key_256;
       Out_1   : Byte_Array (0 .. 100);
       D       : Random.CTR_DRBG.State;
@@ -383,8 +383,8 @@ procedure CT_Arm_Main is
    ---------------------------------
 
    procedure Check_Compare (V : Variant) is
-      A     : Byte_Array (0 .. 15);
-      B     : Byte_Array (0 .. 15);
+      A     : Bytes_16;
+      B     : Bytes_16;
       S     : Byte_Array (0 .. 511);
       Equal : Boolean;
       Pass  : Boolean;

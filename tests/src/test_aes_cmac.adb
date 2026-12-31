@@ -205,9 +205,9 @@ procedure Test_AES_CMAC is
       Ctx   : Context;
       M     : constant Byte_Array := From_Hex ("6bc1bee22e409f96e93d7e117393172a");
       Full  : Tag;
-      T8    : Byte_Array (0 .. 7);
+      T8    : Bytes_8;
       T12   : Byte_Array (1 .. 12);
-      T4    : Byte_Array (0 .. 3);
+      T4    : Bytes_4;
       Valid : Boolean;
    begin
       Initialize (Ctx, AES.Key_128'(AES.Key_128 (From_Hex ("2b7e151628aed2a6abf7158809cf4f3c"))));

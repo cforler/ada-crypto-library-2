@@ -376,7 +376,7 @@ procedure Test_Fault is
    ASIV_Tag : AES_CMAC.SIV.Tag;
    ASIV_Key : constant AES_CMAC.SIV.Key_256 := [for I in 0 .. 31 => Byte (I * 5 + 1)];
    ASIV_Cipher : Byte_Array (Data'Range);
-   ASIV_Nonce  : constant Byte_Array (0 .. 15) := [others => 9];
+   ASIV_Nonce  : constant Bytes_16 := [others => 9];
 
    procedure Set_ASIV;
    procedure Set_ASIV is
@@ -429,8 +429,8 @@ procedure Test_Fault is
 
    KW_Ctx     : AES.KW.Context;
    KW_Wrapped : Byte_Array (0 .. 39);    --  32 bytes of key data, KW
-   KWP_Long   : Byte_Array (0 .. 31);    --  21 bytes, KWP with W
-   KWP_Short  : Byte_Array (0 .. 15);    --  7 bytes, KWP in one block
+   KWP_Long   : Bytes_32;    --  21 bytes, KWP with W
+   KWP_Short  : Bytes_16;    --  7 bytes, KWP in one block
    KW_Length  : Natural;
 
    procedure Set_KW (Length : Natural);
@@ -610,8 +610,8 @@ procedure Test_Fault is
    --  BLAKE2b: the check of a forged tag (one bit flipped). BLAKE2b has no
    --  injection points of its own; those of the comparison must not make
    --  the forgery pass.
-   B2_Key    : constant Byte_Array (0 .. 31) := [others => 16#3C#];
-   B2_Forged : Byte_Array (0 .. 31);
+   B2_Key    : constant Bytes_32 := [others => 16#3C#];
+   B2_Forged : Bytes_32;
 
    procedure Set_BLAKE2b_Forged;
    procedure Set_BLAKE2b_Forged is
@@ -643,8 +643,8 @@ procedure Test_Fault is
    --  write keeps the call, as for BLAKE2b.
    A2_Params : constant Argon2.Parameters := (Passes => 1, Memory_KiB => 8, Lanes => 1);
    A2_Ctx    : Argon2.Context (Argon2.Blocks (A2_Params));
-   A2_Salt   : constant Byte_Array (0 .. 15) := [others => 16#5C#];
-   A2_Forged : Byte_Array (0 .. 31);
+   A2_Salt   : constant Bytes_16 := [others => 16#5C#];
+   A2_Forged : Bytes_32;
    A2_Calls  : Natural := 0
    with Volatile;
 

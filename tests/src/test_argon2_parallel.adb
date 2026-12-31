@@ -133,9 +133,9 @@ procedure Test_Argon2_Parallel is
    function Same (Params : A2.Parameters; Tasks : Positive) return Boolean;
    function Same (Params : A2.Parameters; Tasks : Positive) return Boolean is
       Ctx  : Context_Access := new A2.Context (Blocks => A2.Blocks (Params));
-      Salt : constant Byte_Array (0 .. 15) := [for I in 0 .. 15 => Byte (I)];
-      T1   : Byte_Array (0 .. 31);
-      T2   : Byte_Array (0 .. 31);
+      Salt : constant Bytes_16 := [for I in 0 .. 15 => Byte (I)];
+      T1   : Bytes_32;
+      T2   : Bytes_32;
    begin
       A2.Initialize (Ctx.all, Params, [1, 2, 3]);
       A2.Derive (Ctx.all, [16#70#, 16#77#], Salt, T1);
@@ -192,8 +192,8 @@ begin
    declare
       Small  : constant A2.Parameters := (Passes => 1, Memory_KiB => 8, Lanes => 1);
       Ctx    : Context_Access := new A2.Context (Blocks => 8);
-      Salt   : constant Byte_Array (0 .. 15) := [others => 2];
-      Key    : Byte_Array (0 .. 31);
+      Salt   : constant Bytes_16 := [others => 2];
+      Key    : Bytes_32;
       Valid  : Boolean;
       Raised : Boolean;
    begin

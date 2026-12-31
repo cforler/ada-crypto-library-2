@@ -16,6 +16,7 @@
 --  constant amounts: no table lookups and no branches on data.
 
 with Interfaces;
+with Adacrypt.AES;
 with Adacrypt.Arch;
 
 private package Adacrypt.AES_Core
@@ -28,7 +29,7 @@ is
 
    subtype Planes is Arch.Planes;
 
-   subtype Block is Byte_Array (0 .. 15);
+   subtype Block is AES.Block;
 
    procedure Sub_Bytes (Q : in out Planes);
 

@@ -17,8 +17,6 @@ private package Adacrypt.Argon2.Engine
   with SPARK_Mode, Pure
 is
 
-   subtype Bytes_64 is Byte_Array (0 .. 63);
-
    --  H0 (3.2 steps 1 and 2) for a tag of Tag_Length bytes. Not inlined,
    --  so the BLAKE2b context is not on the stack while the memory is
    --  filled.

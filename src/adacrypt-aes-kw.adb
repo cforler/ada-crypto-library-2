@@ -28,10 +28,10 @@ is
 
    use Interfaces;
 
-   subtype Semiblock is Byte_Array (0 .. 7);
+   subtype Semiblock is Bytes_8;
 
    ICV1 : constant Semiblock := [others => 16#A6#];
-   ICV2 : constant Byte_Array (0 .. 3) := [16#A6#, 16#59#, 16#59#, 16#A6#];
+   ICV2 : constant Bytes_4 := [16#A6#, 16#59#, 16#59#, 16#A6#];
 
    Max_Semiblocks : constant := Max_Length / 8 + 1;
 

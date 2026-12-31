@@ -33,7 +33,7 @@ procedure Fuzz_KW is
 
    R : Reader := Make (Input);
    Mode_Sel, Key_Sel, Flip_Hi, Flip_Lo : Byte;
-   Key_Material : Byte_Array (0 .. 31);
+   Key_Material : Bytes_32;
    Ctx          : KW.Context;
 
    --  Unwraps W; Ok tells whether it was accepted. Key_Data (First ..

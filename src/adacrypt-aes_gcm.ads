@@ -84,7 +84,7 @@ is
    subtype Tag is Byte_Array (0 .. Tag_Length - 1);
 
    --  The fixed field of counter nonces; unique per key and sender.
-   subtype Fixed_Field is Byte_Array (0 .. 3);
+   subtype Fixed_Field is Bytes_4;
 
    --  Largest message that Encrypt accepts.
    Max_Message_Length : constant := Natural'Last - Overhead;

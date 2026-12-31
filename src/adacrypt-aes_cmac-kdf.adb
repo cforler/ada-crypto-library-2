@@ -10,7 +10,7 @@ is
 
    use Interfaces;
 
-   subtype Word is Byte_Array (0 .. 3);
+   subtype Word is Bytes_4;
 
    --  The 32-bit big-endian encoding of X.
    function Encode_32 (X : Unsigned_32) return Word is

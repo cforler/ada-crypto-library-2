@@ -158,13 +158,13 @@ begin
    declare
       Ctx  : AES_CMAC.Context;
       L    : constant SecOC.Layout := SecOC.Profile_3;
-      PDU  : constant Byte_Array (0 .. 3) := [1, 2, 3, 4];
-      FV   : constant Byte_Array (0 .. 7) := [0, 0, 0, 0, 0, 0, 1, 16#25#];
+      PDU  : constant Bytes_4 := [1, 2, 3, 4];
+      FV   : constant Bytes_8 := [0, 0, 0, 0, 0, 0, 1, 16#25#];
       High : Byte_Array := FV;   --  differs above the 4 bits sent
       Low  : Byte_Array := FV;   --  differs in them
       S    : Byte_Array (0 .. SecOC.Secured_Length (L, 4) - 1);
-      A    : Byte_Array (0 .. 3);
-      A2   : Byte_Array (0 .. 3);
+      A    : Bytes_4;
+      A2   : Bytes_4;
       F10  : constant Byte_Array (0 .. 1) := [16#35#, 16#80#];
       F10x : constant Byte_Array (0 .. 1) := [16#35#, 16#BF#];   --  unused bits set
    begin
@@ -288,7 +288,7 @@ begin
       A      : Byte_Array (0 .. 2);
       S      : Byte_Array (0 .. 6) := [others => 0];
       Raised : Boolean;
-      PDU    : constant Byte_Array (0 .. 3) := [others => 1];
+      PDU    : constant Bytes_4 := [others => 1];
       Sink   : Boolean
       with Volatile;
    begin

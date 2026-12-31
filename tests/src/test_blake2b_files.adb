@@ -32,7 +32,7 @@ procedure Test_BLAKE2b_Files is
    Dir    : constant String := "tmp";
    Data_F : constant String := Dir & "/blake2b.bin";
    FIFO   : constant String := Dir & "/blake2b.fifo";
-   Key    : constant Byte_Array (0 .. 31) := [for I in 0 .. 31 => Byte (I * 7 + 1)];
+   Key    : constant Bytes_32 := [for I in 0 .. 31 => Byte (I * 7 + 1)];
 
    Window : constant := 16_384;
    Sizes  : constant array (Positive range <>) of Natural :=
@@ -59,8 +59,8 @@ begin
    for N of Sizes loop
       declare
          Data   : constant Byte_Array := Pattern (N);
-         D, F   : Byte_Array (0 .. 63);
-         T, FT  : Byte_Array (0 .. 31);
+         D, F   : Bytes_64;
+         T, FT  : Bytes_32;
          Short  : Byte_Array (0 .. 19);
          FShort : Byte_Array (0 .. 19);
       begin
@@ -85,7 +85,7 @@ begin
    else
       declare
          Data : constant Byte_Array := Pattern (3 * Window + 129);
-         D, F : Byte_Array (0 .. 63);
+         D, F : Bytes_64;
       begin
          declare
             task Writer;
@@ -110,7 +110,7 @@ begin
    --  A changed file, a changed tag.
    declare
       Data : constant Byte_Array := [for I in 0 .. 9_999 => Byte (I mod 251)];
-      T    : Byte_Array (0 .. 63);
+      T    : Bytes_64;
    begin
       Write_File (Data_F, Data);
       B2.Files.File_Hash (Key, Data_F, T);
@@ -128,7 +128,7 @@ begin
 
    --  A missing file.
    declare
-      D    : Byte_Array (0 .. 63);
+      D    : Bytes_64;
       Sink : Boolean
       with Volatile;
    begin
@@ -150,7 +150,7 @@ begin
 
    --  Misuse.
    declare
-      D    : Byte_Array (0 .. 63);
+      D    : Bytes_64;
       Long : Byte_Array (0 .. 64);
       Big  : constant Byte_Array (0 .. 64) := [others => 1];
    begin

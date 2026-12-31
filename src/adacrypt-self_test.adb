@@ -41,7 +41,7 @@ is
 
    --  The GCM specification (McGrew, Viega), test case 2: zero key, zero
    --  nonce, one zero block.
-   GCM_Ciphertext : constant Byte_Array (0 .. 15) :=
+   GCM_Ciphertext : constant Bytes_16 :=
      [16#03#, 16#88#, 16#DA#, 16#CE#, 16#60#, 16#B6#, 16#A3#, 16#92#,
       16#F3#, 16#28#, 16#C2#, 16#B9#, 16#71#, 16#B2#, 16#FE#, 16#78#];
    GCM_Tag : constant AES_GCM.Tag :=
@@ -53,7 +53,7 @@ is
    KW_KEK : constant AES.Key_128 :=
      [16#00#, 16#01#, 16#02#, 16#03#, 16#04#, 16#05#, 16#06#, 16#07#,
       16#08#, 16#09#, 16#0A#, 16#0B#, 16#0C#, 16#0D#, 16#0E#, 16#0F#];
-   KW_Data : constant Byte_Array (0 .. 15) := AES_Plaintext;
+   KW_Data : constant Bytes_16 := AES_Plaintext;
    KW_Wrapped : constant Byte_Array (0 .. 23) :=
      [16#1F#, 16#A6#, 16#8B#, 16#0A#, 16#81#, 16#12#, 16#B4#, 16#47#,
       16#AE#, 16#F3#, 16#4B#, 16#D8#, 16#FB#, 16#5A#, 16#7B#, 16#82#,
@@ -66,7 +66,7 @@ is
       16#AE#, 16#83#, 16#38#, 16#F4#, 16#DC#, 16#C1#, 16#76#, 16#A8#];
    KWP_Data : constant Byte_Array (0 .. 6) :=
      [16#46#, 16#6F#, 16#72#, 16#50#, 16#61#, 16#73#, 16#69#];
-   KWP_Wrapped : constant Byte_Array (0 .. 15) :=
+   KWP_Wrapped : constant Bytes_16 :=
      [16#AF#, 16#BE#, 16#B0#, 16#F0#, 16#7D#, 16#FB#, 16#F5#, 16#41#,
       16#92#, 16#00#, 16#F2#, 16#CC#, 16#B5#, 16#0B#, 16#B2#, 16#4F#];
 
@@ -76,20 +76,20 @@ is
    CCM_Nonce : constant Byte_Array (0 .. 12) :=
      [16#00#, 16#00#, 16#00#, 16#03#, 16#02#, 16#01#, 16#00#, 16#A0#,
       16#A1#, 16#A2#, 16#A3#, 16#A4#, 16#A5#];
-   CCM_AD : constant Byte_Array (0 .. 7) := [for I in 0 .. 7 => Byte (I)];
+   CCM_AD : constant Bytes_8 := [for I in 0 .. 7 => Byte (I)];
    CCM_Message : constant Byte_Array (0 .. 22) := [for I in 0 .. 22 => Byte (I + 8)];
    CCM_Ciphertext : constant Byte_Array (0 .. 22) :=
      [16#58#, 16#8C#, 16#97#, 16#9A#, 16#61#, 16#C6#, 16#63#, 16#D2#,
       16#F0#, 16#66#, 16#D0#, 16#C2#, 16#C0#, 16#F9#, 16#89#, 16#80#,
       16#6D#, 16#5F#, 16#6B#, 16#61#, 16#DA#, 16#C3#, 16#84#];
-   CCM_Tag : constant Byte_Array (0 .. 7) :=
+   CCM_Tag : constant Bytes_8 :=
      [16#17#, 16#E8#, 16#D1#, 16#2C#, 16#FD#, 16#F9#, 16#26#, 16#E0#];
 
    --  RFC 4493, example 2: one block.
    CMAC_Key : constant AES.Key_128 :=
      [16#2B#, 16#7E#, 16#15#, 16#16#, 16#28#, 16#AE#, 16#D2#, 16#A6#,
       16#AB#, 16#F7#, 16#15#, 16#88#, 16#09#, 16#CF#, 16#4F#, 16#3C#];
-   CMAC_Message : constant Byte_Array (0 .. 15) :=
+   CMAC_Message : constant Bytes_16 :=
      [16#6B#, 16#C1#, 16#BE#, 16#E2#, 16#2E#, 16#40#, 16#9F#, 16#96#,
       16#E9#, 16#3D#, 16#7E#, 16#11#, 16#73#, 16#93#, 16#17#, 16#2A#];
    CMAC_Expected : constant AES_CMAC.Tag :=
@@ -158,27 +158,27 @@ is
       16#28#, 16#99#, 16#59#, 16#5A#, 16#3E#, 16#C4#, 16#79#, 16#99#, 16#30#, 16#FF#, 16#66#,
       16#BE#, 16#6F#, 16#D7#, 16#22#];
    DRBG_Output_Length : constant := 512;
-   DRBG_Expected : constant Byte_Array (0 .. 31) :=
+   DRBG_Expected : constant Bytes_32 :=
      [16#EA#, 16#EE#, 16#3A#, 16#50#, 16#D1#, 16#A8#, 16#C4#, 16#7A#, 16#E1#, 16#8C#, 16#E9#,
       16#8D#, 16#2E#, 16#09#, 16#A2#, 16#C0#, 16#72#, 16#FB#, 16#DD#, 16#A2#, 16#E2#, 16#12#,
       16#74#, 16#3F#, 16#AB#, 16#27#, 16#23#, 16#3E#, 16#93#, 16#84#, 16#A1#, 16#71#];
    --  Fast-key-erasure generator (RNG_256), seed 00 01 .. 1F: the first 32
    --  bytes (tools/ref_fast_key_erasure.py, an independent implementation).
-   FKE_Expected : constant Byte_Array (0 .. 31) :=
+   FKE_Expected : constant Bytes_32 :=
      [16#0E#, 16#BC#, 16#B5#, 16#DE#, 16#B5#, 16#2C#, 16#83#, 16#BD#, 16#08#, 16#A8#, 16#A9#,
       16#35#, 16#18#, 16#2C#, 16#91#, 16#99#, 16#D2#, 16#43#, 16#56#, 16#53#, 16#28#, 16#81#,
       16#60#, 16#2F#, 16#80#, 16#9E#, 16#B3#, 16#83#, 16#C5#, 16#FF#, 16#5D#, 16#56#];
 
    --  RFC 8452, appendix C.1 and C.2: key 01 00 .. 00, nonce 03 00 .. 00,
    --  message 01 00 00 00 00 00 00 00, no associated data.
-   SIV_Message : constant Byte_Array (0 .. 7) := [16#01#, others => 0];
+   SIV_Message : constant Bytes_8 := [16#01#, others => 0];
    SIV_Nonce   : constant AES_GCM_SIV.Nonce := [16#03#, others => 0];
-   SIV_128_Ciphertext : constant Byte_Array (0 .. 7) :=
+   SIV_128_Ciphertext : constant Bytes_8 :=
      [16#B5#, 16#D8#, 16#39#, 16#33#, 16#0A#, 16#C7#, 16#B7#, 16#86#];
    SIV_128_Tag : constant AES_GCM_SIV.Tag :=
      [16#57#, 16#87#, 16#82#, 16#FF#, 16#F6#, 16#01#, 16#3B#, 16#81#,
       16#5B#, 16#28#, 16#7C#, 16#22#, 16#49#, 16#3A#, 16#36#, 16#4C#];
-   SIV_256_Ciphertext : constant Byte_Array (0 .. 7) :=
+   SIV_256_Ciphertext : constant Bytes_8 :=
      [16#C2#, 16#EF#, 16#32#, 16#8E#, 16#5C#, 16#71#, 16#C8#, 16#3B#];
    SIV_256_Tag : constant AES_GCM_SIV.Tag :=
      [16#84#, 16#31#, 16#22#, 16#13#, 16#0F#, 16#73#, 16#64#, 16#B7#,
@@ -250,10 +250,10 @@ is
 
    procedure GCM_Passes (Ok : out Boolean) is
       Ctx     : AES_GCM.Explicit_Nonce.Context;
-      Zero    : constant Byte_Array (0 .. 15) := [others => 0];
-      C       : Byte_Array (0 .. 15);
+      Zero    : constant Bytes_16 := [others => 0];
+      C       : Bytes_16;
       T       : AES_GCM.Tag;
-      M       : Byte_Array (0 .. 15);
+      M       : Bytes_16;
       Changed : AES_GCM.Tag := GCM_Tag;
       Opened  : Boolean;
       Forged  : Boolean;
@@ -280,9 +280,9 @@ is
    --  changed in one bit must be rejected.
    procedure GCM_SIV_Passes (Ok : out Boolean) is
       Ctx     : AES_GCM_SIV.Context;
-      C1, C2  : Byte_Array (0 .. 7);
+      C1, C2  : Bytes_8;
       T1, T2  : AES_GCM_SIV.Tag;
-      M       : Byte_Array (0 .. 7);
+      M       : Bytes_8;
       Changed : AES_GCM_SIV.Tag := SIV_128_Tag;
       Opened  : Boolean;
       Forged  : Boolean;
@@ -343,9 +343,9 @@ is
    procedure KW_Passes (Ok : out Boolean) is
       Ctx       : AES.KW.Context;
       W         : Byte_Array (0 .. 23);
-      K         : Byte_Array (0 .. 15);
-      WP        : Byte_Array (0 .. 15);
-      KP        : Byte_Array (0 .. 7);
+      K         : Bytes_16;
+      WP        : Bytes_16;
+      KP        : Bytes_8;
       Changed   : Byte_Array (0 .. 23) := KW_Wrapped;
       Length    : Natural;
       Opened    : Boolean;
@@ -384,9 +384,9 @@ is
    procedure CCM_Passes (Ok : out Boolean) is
       Ctx     : AES_CCM.Context;
       C       : Byte_Array (0 .. 22);
-      T       : Byte_Array (0 .. 7);
+      T       : Bytes_8;
       M       : Byte_Array (0 .. 22);
-      Changed : Byte_Array (0 .. 7) := CCM_Tag;
+      Changed : Bytes_8 := CCM_Tag;
       Opened  : Boolean;
       Forged  : Boolean;
    begin
@@ -412,7 +412,7 @@ is
    --------------------
 
    --  BLAKE2b-512 of "abc" (RFC 7693, Appendix A).
-   BLAKE2b_ABC : constant Byte_Array (0 .. 63) :=
+   BLAKE2b_ABC : constant Bytes_64 :=
      [16#BA#, 16#80#, 16#A5#, 16#3F#, 16#98#, 16#1C#, 16#4D#, 16#0D#,
       16#6A#, 16#27#, 16#97#, 16#B6#, 16#9F#, 16#12#, 16#F6#, 16#E9#,
       16#4C#, 16#21#, 16#2F#, 16#14#, 16#68#, 16#5A#, 16#C4#, 16#B7#,
@@ -424,8 +424,8 @@ is
 
    --  The keyed digest of the empty message with the key 00 01 .. 3F
    --  (the first keyed vector of the BLAKE2 reference test vectors).
-   BLAKE2b_Key : constant Byte_Array (0 .. 63) := [for I in 0 .. 63 => Byte (I)];
-   BLAKE2b_Keyed : constant Byte_Array (0 .. 63) :=
+   BLAKE2b_Key : constant Bytes_64 := [for I in 0 .. 63 => Byte (I)];
+   BLAKE2b_Keyed : constant Bytes_64 :=
      [16#10#, 16#EB#, 16#B6#, 16#77#, 16#00#, 16#B1#, 16#86#, 16#8E#,
       16#FB#, 16#44#, 16#17#, 16#98#, 16#7A#, 16#CF#, 16#46#, 16#90#,
       16#AE#, 16#9D#, 16#97#, 16#2F#, 16#B7#, 16#A5#, 16#90#, 16#C2#,
@@ -438,8 +438,8 @@ is
    --  The unkeyed digest, and Verify of the keyed one, also rejecting a
    --  changed tag.
    procedure BLAKE2b_Passes (Ok : out Boolean) is
-      Digest  : Byte_Array (0 .. 63);
-      Changed : Byte_Array (0 .. 63) := BLAKE2b_Keyed;
+      Digest  : Bytes_64;
+      Changed : Bytes_64 := BLAKE2b_Keyed;
    begin
       BLAKE2b.Hash (Byte_Array'([16#61#, 16#62#, 16#63#]), Digest);
       Changed (63) := Changed (63) xor 16#08#;   --  a bit that is 1 (16#68#)

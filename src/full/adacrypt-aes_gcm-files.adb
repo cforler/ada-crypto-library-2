@@ -23,12 +23,12 @@ is
    Header_Length  : constant := 32;
    Tag_Length     : constant := 16;
    Nonce_Length   : constant := 12;
-   Magic          : constant Byte_Array (0 .. 3) := [16#41#, 16#47#, 16#43#, 16#4D#];  -- "AGCM"
+   Magic          : constant Bytes_4 := [16#41#, 16#47#, 16#43#, 16#4D#];  -- "AGCM"
    Version        : constant Byte := 1;
 
    subtype Header_Bytes is Byte_Array (0 .. Header_Length - 1);
    subtype Window_Bytes is Byte_Array (0 .. Window - 1);
-   subtype Info_Bytes   is Byte_Array (0 .. 15);
+   subtype Info_Bytes   is Bytes_16;
 
    --  Overhead of segment I in the file: its nonce (not for segment 0)
    --  and its tag.

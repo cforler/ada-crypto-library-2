@@ -18,6 +18,20 @@ is
    --  Byte arrays may start at any index; primitives never assume 'First = 0.
    type Byte_Array is array (Index range <>) of Byte;
 
+   --  Byte strings of the sizes that recur across the library (words,
+   --  semiblocks, AES blocks, keys, digests). They are subtypes: they say
+   --  the size, not the meaning, and convert freely. Specifications name
+   --  the meaning (AES.Block, AES_GCM.Tag) as subtypes of these; keys are
+   --  derived types (AES.Key_128 is new Bytes_16), so that a block or a
+   --  tag is never passed as a key by mistake. Fixed sizes are written
+   --  with these subtypes, not as an index range of a byte array
+   --  (tools/check_docs.py).
+   subtype Bytes_4  is Byte_Array (0 .. 3);
+   subtype Bytes_8  is Byte_Array (0 .. 7);
+   subtype Bytes_16 is Byte_Array (0 .. 15);
+   subtype Bytes_32 is Byte_Array (0 .. 31);
+   subtype Bytes_64 is Byte_Array (0 .. 63);
+
    --  The empty byte string, e.g. for optional inputs.
    No_Bytes : constant Byte_Array (1 .. 0) := [];
 

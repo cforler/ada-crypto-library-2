@@ -215,7 +215,7 @@ procedure Test_AES_KW is
      (Schedule : AES.Key_Schedule; A0 : Byte_Array; R0 : Byte_Array) return Byte_Array
    is
       N : constant Positive := R0'Length / 8;
-      A : Byte_Array (0 .. 7) := A0;
+      A : Bytes_8 := A0;
       R : Byte_Array (0 .. R0'Length - 1) := R0;
       B : AES.Block;
       T : Interfaces.Unsigned_64;
@@ -406,8 +406,8 @@ begin
       Ctx     : KW.Context;
       Data    : constant Byte_Array :=
         From_Hex ("00112233445566778899aabbccddeeff0001020304050607");
-      W, WP   : Byte_Array (0 .. 31);
-      Bad     : Byte_Array (0 .. 31);
+      W, WP   : Bytes_32;
+      Bad     : Bytes_32;
       Ok      : Boolean := True;
       Junk    : constant Byte_Array (0 .. 40) := [others => 16#A6#];
    begin
@@ -443,9 +443,9 @@ begin
    --  Misuse: no key.
    declare
       Ctx     : KW.Context;
-      K       : constant Byte_Array (0 .. 15) := [others => 1];
+      K       : constant Bytes_16 := [others => 1];
       W       : Byte_Array (0 .. 23);
-      O       : Byte_Array (0 .. 15);
+      O       : Bytes_16;
       Success : Boolean;
       Length  : Natural;
 
@@ -485,7 +485,7 @@ begin
          Raised : Boolean := False;
          K17    : constant Byte_Array (0 .. 16) := [others => 1];
          W25    : Byte_Array (0 .. 24);
-         W16    : Byte_Array (0 .. 15);
+         W16    : Bytes_16;
          W23    : Byte_Array (0 .. 22);
          W24    : Byte_Array (0 .. 23) := [others => 2];
          K15    : Byte_Array (0 .. 14);

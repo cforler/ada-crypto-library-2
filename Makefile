@@ -31,7 +31,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench ct-check dudect opt-check hardening-check examples diagram mutation checks clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
 
 all: build test prove
 
@@ -209,9 +209,14 @@ dudect:
 	cd tests && $(ALR) exec -- gprbuild -q -P dudect/dudect.gpr $(X) -XADACRYPT_BUILD_MODE=release $(O)
 	tests/dudect/bin/$(ARCH)/dudect_main $(DUDECT_N)
 
-bench:
+bench: bench-build
+	bench/bin/$(ARCH)/bench_main
+
+# Builds the benchmark without running it (CI, so that a change to
+# bench/ that does not compile is seen at once; L-17).
+bench-build:
 	cd tests && $(ALR) exec -- gprbuild -q -s -P ../bench/adacrypt_bench.gpr $(X) \
-	  -XADACRYPT_BUILD_MODE=release && ../bench/bin/$(ARCH)/bench_main
+	  -XADACRYPT_BUILD_MODE=release
 
 # The quick checks of the job "Changes" that need no build: package
 # diagram, documentation against the code, mutation lists, OpenSSF

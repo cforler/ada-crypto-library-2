@@ -48,9 +48,9 @@ is
 
    use type Byte;
 
-   type Key_256 is new Byte_Array (0 .. 31);   --  AES-128-SIV
+   type Key_256 is new Bytes_32;   --  AES-128-SIV
    type Key_384 is new Byte_Array (0 .. 47);   --  AES-192-SIV
-   type Key_512 is new Byte_Array (0 .. 63);   --  AES-256-SIV
+   type Key_512 is new Bytes_64;   --  AES-256-SIV
 
    Tag_Length : constant := AES_CMAC.Tag_Length;   --  the synthetic IV
 
