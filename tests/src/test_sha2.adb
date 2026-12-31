@@ -248,9 +248,11 @@ begin
       begin
          S.Finish (Ctx, D);
       exception
-         when Ada.Assertions.Assertion_Error | Program_Error => Raised := True;
+         when Ada.Assertions.Assertion_Error => Raised := True;   --  the precondition
+         when Program_Error =>   --  the defensive check: the context is erased
+            Raised := not S.Is_Started (Ctx);
       end;
-      Check ("SHA-2: Finish into a digest of another length", Raised);
+      Check ("SHA-2: Finish into a digest of another length (erases the context)", Raised);
       S.Wipe (Ctx);
 
       Raised := False;

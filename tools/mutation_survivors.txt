@@ -46,6 +46,24 @@ b19ed5c7ae8a Argon2.Engine.Fill_Segment: Add => Pass > 0 -> Pass >= 0: equivalen
 eb669842db97 Argon2.Engine.H_Prime: Memory.Wipe (V) deleted: the frame of H_Prime lies below the caller of Scrub_Stack (Derive, Verify, a worker task of Parallel), which clears it; Test_Stack_Scrub cannot tell. Kept for builds with ADACRYPT_STACK_SCRUB=off.
 4ae8d0266552 Argon2.Engine.H_Prime: Memory.Wipe (W) deleted: as eb669842db97.
 #
+# src/adacrypt-self_test.adb (Self_Test)
+5588de62d94b Self_Test.SHA2_Passes: Mask (SHA-256) and Mask (SHA-512) -> or: both masks are 16#FF# for a correct SHA-2, so the result is the same; the mutant passes a SHA-2 that is broken for one word size only, which a test with a correct library cannot show. Each half is also checked by the vectors of Test_SHA2.
+#
+# src/adacrypt-sha2.adb (SHA-2)
+1e75aa3c601c SHA2.Absorb: Data'Length - Pos >= BL -> > BL: equivalent; exactly one block left with an empty buffer is then copied into the buffer and compressed from there, the same block.
+8c78beb2443d SHA2.Update: Buffered >= Block_Length -> >: equivalent; Buffered is below the block length in every context (Absorb's postcondition), so the defensive check never sees it equal.
+029a1aba92eb SHA2.Finish: Buffered >= Block_Length -> >: as 8c78beb2443d.
+4c762378b740 SHA2.Update: length limit > -> >=: differs only for a message of exactly Max_Message_Length bytes (2 EiB for SHA-256); no test can hash that much.
+7ed656b77cb1 SHA2.Update: Wipe (Ctx) on refusal deleted: the refusal is reached for a context that is not started (nothing to erase) or one at the length limit (unreachable in a test, as 4c762378b740).
+80f03cbdeebe SHA2.Final: the upper 64 bits of the 128-bit length, shift 8 * I -> 8 + I: those bits are Count / 2**61, zero for every message below 2 EiB; no test can reach a nonzero value.
+c88be21d0486 SHA2.Final: the upper 64 bits of the length, Shift_Right -> Shift_Left: as 80f03cbdeebe (zero either way).
+7ac8d37ac88d SHA2.Final: writing the upper 64 bits of the length deleted: as 80f03cbdeebe (the buffer is already zero there).
+#
+# src/full/adacrypt-sha2-files.adb (SHA2.Files)
+cc337f79e294 SHA2.Files.File_Hash: Memory.Wipe (Buffer) deleted: as 6f33c70bb85d for BLAKE2b.Files (the read window holds file contents, secret only for secret files; Test_Stack_Scrub cannot vary them). Kept for such files.
+d1dd602fa354 SHA2.Files.File_Hash: Memory.Wipe (Buffer) on an error of the file system deleted: as cc337f79e294.
+e3ff116f2973 SHA2.Files.File_Hash: Wipe (Ctx) on an error of the file system deleted: Ctx is local to File_Hash and gone after the exception; the test of a missing file cannot look into it. Kept: the state depends on what was read before the error.
+#
 # src/full/adacrypt-blake2b-files.adb (BLAKE2b.Files)
 6f33c70bb85d BLAKE2b.Files.Digest_Of_File: Memory.Wipe (Buffer) deleted: the read window holds the contents of the file, secret only for files with secret contents; Test_Stack_Scrub compares runs that differ in the key, and cannot give the file other contents per run. Kept for such files.
 00cfead62c01 BLAKE2b.Files.Digest_Of_File: Memory.Wipe (Buffer) on an error of the file system deleted: as 6f33c70bb85d.

@@ -11,6 +11,7 @@ with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.BLAKE2b;
 with Adacrypt.SHA2;
+with Adacrypt.Tag_Compare;
 with Adacrypt.Memory;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
@@ -455,7 +456,9 @@ is
    -----------------
 
    --  SHA-256 and SHA-512 of "abc" (FIPS 180-4 examples): one of each
-   --  compression function.
+   --  compression function. Compared as tags are, with fault detection:
+   --  a glitch must not turn a failed check into a pass, and the
+   --  injection points show that the check ran (test_fault).
    SHA_256_ABC : constant Bytes_32 :=
      [16#BA#, 16#78#, 16#16#, 16#BF#, 16#8F#, 16#01#, 16#CF#, 16#EA#,
       16#41#, 16#41#, 16#40#, 16#DE#, 16#5D#, 16#AE#, 16#22#, 16#23#,
@@ -477,7 +480,8 @@ is
    begin
       SHA2.Hash (SHA2.SHA_256, Byte_Array'([16#61#, 16#62#, 16#63#]), D_256);
       SHA2.Hash (SHA2.SHA_512, Byte_Array'([16#61#, 16#62#, 16#63#]), D_512);
-      Ok := D_256 = SHA_256_ABC and D_512 = SHA_512_ABC;
+      Ok := (Tag_Compare.Mask (D_256, SHA_256_ABC) and Tag_Compare.Mask (D_512, SHA_512_ABC))
+            = 16#FF#;
    end SHA2_Passes;
 
    -----------------
