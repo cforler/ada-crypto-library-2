@@ -506,3 +506,28 @@ with the plain compiler (`-gnatc`: semantics and style, no code), and
 
 **How we know it works.** With the `use type` clause removed again,
 `make fuzz-check` fails with the error CI reported.
+
+## L-20: a stack-scrub check failed on one machine only (2026-12-31)
+
+**What happened.** On a developer's machine (Debian, GNAT 16.1 from
+Alire), `make test` failed "Scrub: BLAKE2b keyed digest of a directory
+(Device_Error)": 37 bytes differed between the runs with the two keys.
+CI and the cloud workspace passed; the workspace had shown the same
+failure once before, in a build with link-time optimization. Every word
+that differed was an address, about 26 KiB below the caller, and the
+next check, which raises the same exception, passed. The check was the
+first in `Test_Stack_Scrub` to raise an exception: the first raise
+takes one-time work in GCC's unwinder, so the first run left other
+addresses on the stack than the second. No key material was involved.
+
+**Why the process allowed it.** The comparison assumes that the two runs
+differ in the key alone. One-time work in the run time breaks that, and
+whether it shows depends on the machine and the build, so CI did not
+see it.
+
+**What changed** (#110): `Test_Stack_Scrub` raises `Device_Error` once
+(`Warm_Up_Exceptions`) before the checks of the directory, with a
+comment saying why.
+
+**How we know it works.** On the machine that failed, all 1687 tests pass
+with the change.
