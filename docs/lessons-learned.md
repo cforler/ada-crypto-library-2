@@ -440,26 +440,51 @@ fails.
 
 **What happened.** In #108 the self-test began to fail in the CI job
 "Optimization levels", only for `-flto`, on every architecture. The other
-1685 tests passed, including every SHA-2 vector. In `Known_Answers` the
-inlined `SHA2.SHA256` called `SHA2_Engine.Hash` into its local result,
-but GCC dropped the copy of that result into `D_256` and removed the
-call of `SHA2.SHA512` entirely. The two digests compared were thus never
-computed. The dumps of the inter-procedural mod/ref analysis show the
-summary that `Hash` streamed for the link step: no loads, no stores, no
-side effects. With `-fno-ipa-modref` all tests pass; without link-time
-optimization the code is correct. `Pure` (tried with `Preelaborate`)
-and the call of `Scrub_Stack` (tried without it) are not the cause, and
-a small program of the same shape is compiled correctly. The pass has
-had wrong-code bugs with Ada before (GCC PR 103405, PR 104303). This one
-is not reduced to a report yet.
+1685 tests passed, including every SHA-2 vector. In `Known_Answers` GCC
+removed the copy of the SHA-256 result into `D_256` and the call of
+`SHA2.SHA512`, so the digests compared were never computed.
 
-**Why the process allowed it.** Nothing was missing: the self-test and
-the job that runs the tests at every optimization level found it before
-the merge. It was not run locally before pushing, which cost a CI round.
+The cause, found by reducing the case (after #108) to a program of about
+100 lines without library code (`tools/gcc-modref/modref-lto.ada`):
+
+- Unconstrained arrays are passed as a fat pointer, a record of two
+  pointers passed by value.
+- At the link step, `Tag_Compare.Mask` was simplified to a call of a
+  clone of `Constant_Time.Equal_Mask` (made by constant propagation of
+  the bounds). For that clone the mod/ref analysis had no summary, and it
+  recorded the call as reading global memory only.
+- The caller's local arrays, reachable only through the pointer in the
+  record, thus counted as unread, and dead store elimination removed the
+  stores to them. GCC's dump says so directly: "call to
+  cmp__mask.constprop does not use ref: a", then "Deleted dead store: a =
+  fill__get ()".
+- Needed for the effect: the call of the empty `Fault.Inject` in `Mask`
+  and a second caller of the self-test. Not needed: `Pure`, SPARK
+  aspects, `Scrub_Stack`.
+- With `-fno-ipa-modref` or `-fno-tree-dse` the code is correct, and so
+  it is without link-time optimization. GCC 12.2, 13.2, 15.3, 16.1 and
+  16.2 (Debian 16.2.0-9) miscompile the reproducer; 14.2 does not. The
+  same structure in C is compiled correctly. Not reported to GCC yet: an
+  account for its Bugzilla is requested.
+
+The first explanation in #108 was wrong: it read an empty summary of
+`SHA2_Engine.Hash` in a dump as the cause ("writes nothing through its
+out parameter"). Such summaries turned out to be normal for the analysis
+at that stage; only the reduction showed which call was misjudged.
+
+**Why the process allowed it.** The fault itself: nothing was missing;
+the self-test and the job that runs the tests at every optimization
+level found it before the merge. The wrong explanation: it went into the
+code and the docs as fact, from a dump read before the case was reduced.
 
 **What changed** (#108): `adacrypt.gpr` compiles the library with
 `-fno-ipa-modref`, with a comment saying why, and docs/build-options.md
-says so for projects that compile the sources themselves.
+says so for projects that compile the sources themselves. Then (#109):
+the explanation is corrected everywhere; the reproducer is kept, and
+`make gcc-modref-check` runs it with the installed GCC, so a later
+version can show when the option may go. A cause of a compiler fault is
+written down as a fact only once a reduced reproducer shows it, and as a
+suspicion until then.
 
 **How we know it works.** Without the option, `make test-release
 OPT=lto` fails the self-test; with it in the library's switches alone

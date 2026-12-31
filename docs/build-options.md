@@ -34,9 +34,10 @@ specs and the tests. `Self_Test.Run` is always available;
 the application calls it at start.
 
 Also always on: `-fno-ipa-modref`. GCC's mod/ref analysis between
-subprograms miscompiled the library with link-time optimization (GCC
-16.1: the self-test computed no SHA-512 digest; L-18 in
-[lessons learned](lessons-learned.md)). GCC stores the option with every
+subprograms miscompiled the library with link-time optimization (GCC 12,
+13, 15 and 16: the self-test compared SHA-2 digests that were never
+computed; L-18 in [lessons learned](lessons-learned.md)). `make
+gcc-modref-check` tells whether the installed GCC still has the bug. GCC stores the option with every
 function of the library, so it holds when the application links with
 `-flto`. If you compile the sources of the library in a project of your
 own rather than through `adacrypt.gpr`, add the option there too.
