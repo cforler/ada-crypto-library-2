@@ -94,11 +94,11 @@ release build (bytes; GCC 16):
 | `AES_CCM.Encrypt` | 9 392 | 1 496 |
 | `AES_GCM.Decrypt` | 9 440 | 1 544 |
 | `AES_GCM.Initialize` | 9 248 | 1 392 |
-| `AES_CMAC.SecOC.Verify_Secured` | 9 120 | 1 144 |
+| `AES_CMAC.SecOC.Verify_Secured` | 9 104 | 1 128 |
 | `AES_CMAC.SecOC.Secure` | 9 096 | 1 120 |
 | `AES_CMAC.KDF.Derive` | 9 024 | 1 048 |
-| `BLAKE2b.Verify` | 8 944 | 1 120 |
-| `BLAKE2b.Hash` | 8 800 | 1 048 |
+| `BLAKE2b.Verify` | 8 928 | 1 104 |
+| `BLAKE2b.Hash` | 8 776 | 1 024 |
 | `SHA2.SHA256` | 8 848 | 1 024 |
 | `AES_CMAC.Generate` | 8 776 | 800 |
 | `AES.KW.Unwrap_Padded` | 8 664 | 952 |

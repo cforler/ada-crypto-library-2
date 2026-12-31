@@ -435,3 +435,49 @@ each architecture runs it.
 
 **How we know it works.** With the long line back, `make bench-build`
 fails.
+
+## L-18: GCC removed SHA-2 computations under link-time optimization (2026-12-31)
+
+**What happened.** In #108 the self-test began to fail in the CI job
+"Optimization levels", only for `-flto`, on every architecture. The other
+1685 tests passed, including every SHA-2 vector. In `Known_Answers` the
+inlined `SHA2.SHA256` called `SHA2_Engine.Hash` into its local result,
+but GCC dropped the copy of that result into `D_256` and removed the
+call of `SHA2.SHA512` entirely. The two digests compared were thus never
+computed. The dumps of the inter-procedural mod/ref analysis show the
+summary that `Hash` streamed for the link step: no loads, no stores, no
+side effects. With `-fno-ipa-modref` all tests pass; without link-time
+optimization the code is correct. `Pure` (tried with `Preelaborate`)
+and the call of `Scrub_Stack` (tried without it) are not the cause, and
+a small program of the same shape is compiled correctly. The pass has
+had wrong-code bugs with Ada before (GCC PR 103405, PR 104303). This one
+is not reduced to a report yet.
+
+**Why the process allowed it.** Nothing was missing: the self-test and
+the job that runs the tests at every optimization level found it before
+the merge. It was not run locally before pushing, which cost a CI round.
+
+**What changed** (#108): `adacrypt.gpr` compiles the library with
+`-fno-ipa-modref`, with a comment saying why, and docs/build-options.md
+says so for projects that compile the sources themselves.
+
+**How we know it works.** Without the option, `make test-release
+OPT=lto` fails the self-test; with it in the library's switches alone
+(not in those of the tests or the link step), all 1687 tests pass.
+
+## L-19: a fuzz target broken by an API change reached CI (2026-12-31)
+
+**What happened.** In #108 `fuzz/src/fuzz_sha2.adb` was adapted to the
+new SHA-2 API but never compiled: it compared an `Unsigned_8` without
+the operator visible. Only the CI job "Fuzzing (AFL++)" found it.
+
+**Why the process allowed it.** `make fuzz` needs AFL++, so the fuzz
+targets were compiled only in CI, the same gap L-17 closed for the
+benchmark.
+
+**What changed** (#108): `make fuzz-check` checks every fuzz target
+with the plain compiler (`-gnatc`: semantics and style, no code), and
+`make checks` runs it.
+
+**How we know it works.** With the `use type` clause removed again,
+`make fuzz-check` fails with the error CI reported.

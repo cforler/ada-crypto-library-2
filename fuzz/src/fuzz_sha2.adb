@@ -13,6 +13,7 @@
 --  empty piece), Finish.
 
 with Ada.Exceptions;
+with Interfaces;           use type Interfaces.Unsigned_8;
 with Adacrypt;              use Adacrypt;
 with Adacrypt.SHA2;
 with Fuzz_Support;          use Fuzz_Support;
