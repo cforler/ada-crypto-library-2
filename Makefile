@@ -31,7 +31,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz fuzz-check high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
 
 all: build test prove
 
@@ -201,6 +201,13 @@ examples:
 fuzz:
 	tools/fuzz.sh
 
+# The fuzz targets checked by the plain compiler (semantics and style, no
+# code, no AFL++), so that a change to an API cannot break them unseen
+# (L-18); part of make checks.
+fuzz-check:
+	cd tests && $(ALR) exec -- gprbuild -q -c -f -P ../fuzz/adacrypt_fuzz.gpr \
+	  -XADACRYPT_BUILD_MODE=dev -XADACRYPT_ARCH=portable -cargs:Ada -gnatc
+
 # Timing on the CPU that runs it (dudect: Welch's t-test between fixed
 # and random secret inputs, tests/dudect/dudect_main.adb). A canary must be
 # seen. DUDECT_N measurements per operation.
@@ -221,7 +228,7 @@ bench-build:
 # The quick checks of the job "Changes" that need no build: package
 # diagram, documentation against the code, mutation lists, OpenSSF
 # answers. Seconds; run before every push (docs/lessons-learned.md L-12).
-checks:
+checks: fuzz-check
 	python3 tools/package_diagram.py check
 	python3 tools/check_docs.py check
 	python3 tools/mutation.py lint

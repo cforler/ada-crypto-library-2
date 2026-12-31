@@ -4,13 +4,11 @@
 --  Digests of files equal the digests of their contents in memory, for
 --  every algorithm and for sizes around the read window (16 KiB) and the
 --  blocks (64 and 128 bytes), and for an empty file. A missing file
---  raises Name_Error. Misuse: a digest of the wrong length (also in
---  builds without assertions).
+--  raises Name_Error.
 --  (sha256sum and sha512sum agree with File_Hash also for a file of
 --  4 GiB + 1 KiB; that was checked once by hand, it is too slow for the
 --  test suite.)
 
-with Ada.Assertions;
 with Ada.Directories;
 with Ada.IO_Exceptions;
 
@@ -45,38 +43,24 @@ begin
          Data : constant Byte_Array := Pattern (N);
       begin
          Write_File (Data_F, Data);
-         for A in S.Algorithm loop
-            declare
-               D, F : Byte_Array (0 .. S.Digest_Length (A) - 1);
-            begin
-               S.Hash (A, Data, D);
-               S.Files.File_Hash (A, Data_F, F);
-               All_Ok := All_Ok and then D = F;
-            end;
-         end loop;
+         All_Ok := All_Ok
+                   and then S.SHA256 (Data) = S.Files.SHA256 (Data_F)
+                   and then S.SHA384 (Data) = S.Files.SHA384 (Data_F)
+                   and then S.SHA512 (Data) = S.Files.SHA512 (Data_F)
+                   and then S.SHA512_256 (Data) = S.Files.SHA512_256 (Data_F);
       end;
    end loop;
    Check ("SHA-2 files: digests of files equal those of their contents", All_Ok);
 
    Raised := False;
    declare
-      D : Bytes_32;
+      D : S.Digest_256;
    begin
-      S.Files.File_Hash (S.SHA_256, Dir & "/no-such-file", D);
+      D := S.Files.SHA256 (Dir & "/no-such-file");
    exception
       when Ada.IO_Exceptions.Name_Error => Raised := True;
    end;
    Check ("SHA-2 files: a missing file raises Name_Error", Raised);
-
-   Raised := False;
-   declare
-      D : Bytes_32;
-   begin
-      S.Files.File_Hash (S.SHA_512, Data_F, D);
-   exception
-      when Ada.Assertions.Assertion_Error | Program_Error => Raised := True;
-   end;
-   Check ("SHA-2 files: File_Hash into a digest of another length", Raised);
 
    Ada.Directories.Delete_File (Data_F);
 end Test_SHA2_Files;

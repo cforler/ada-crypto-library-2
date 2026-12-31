@@ -308,16 +308,24 @@ procedure CT_Main is
    procedure Check_SHA2 is
       Msg : Byte_Array (0 .. 300) := [others => 16#A5#];
       D   : Bytes_64;
-      Ctx : SHA2.Context;
+      Ctx : SHA2.SHA256_Context;
    begin
       Secret (Msg);
-      for A in SHA2.Algorithm loop
-         SHA2.Hash (A, Msg, D (0 .. SHA2.Digest_Length (A) - 1));
-         Public (D);
-         SHA2.Hash (A, Msg (0 .. 99), D (0 .. SHA2.Digest_Length (A) - 1));
-         Public (D);
+      for Round in 1 .. 2 loop
+         declare
+            Last : constant Natural := (if Round = 1 then 300 else 99);
+         begin
+            D (0 .. 31) := SHA2.SHA256 (Msg (0 .. Last));
+            Public (D);
+            D (0 .. 47) := SHA2.SHA384 (Msg (0 .. Last));
+            Public (D);
+            D := SHA2.SHA512 (Msg (0 .. Last));
+            Public (D);
+            D (0 .. 31) := SHA2.SHA512_256 (Msg (0 .. Last));
+            Public (D);
+         end;
       end loop;
-      SHA2.Start (Ctx, SHA2.SHA_256);
+      SHA2.Start (Ctx);
       SHA2.Update (Ctx, Msg (0 .. 63));
       SHA2.Update (Ctx, Msg (64 .. 300));
       SHA2.Finish (Ctx, D (0 .. 31));

@@ -449,14 +449,16 @@ and the network limits the rate of tries. Outside SecOC, keep to
 
 `Adacrypt.SHA2` (FIPS 180-4) has SHA-256, SHA-384, SHA-512 and
 SHA-512/256, the members of the SHA-2 family that BSI TR-02102-1
-recommends. One context type serves all four:
+recommends, each as a function, a procedure and a context type for
+data in pieces:
 
 ```ada
-SHA2.Hash (SHA2.SHA_256, Message, Digest);           --  Digest : Bytes_32
-SHA2.Start (Ctx, SHA2.SHA_512);                      --  data in pieces
+D := SHA2.SHA256 (Message);                          --  D : SHA2.Digest_256
+SHA2.SHA512 (Message, D_512);                        --  into D_512 (for digests of secrets)
+SHA2.Start (Ctx);                                    --  Ctx : SHA2.SHA384_Context
 SHA2.Update (Ctx, Piece);
-SHA2.Finish (Ctx, Digest_512);
-SHA2.Files.File_Hash (SHA2.SHA_256, "image.iso", Digest);   --  profile full; as sha256sum
+SHA2.Finish (Ctx, D_384);
+D := SHA2.Files.SHA256 ("image.iso");                --  profile full; as sha256sum
 ```
 
 A hash authenticates nothing by itself: a digest checks data only

@@ -11,9 +11,11 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
-- `SHA2` (FIPS 180-4): SHA-256, SHA-384, SHA-512 and SHA-512/256, in one
-  call or in pieces, with one context type for all four; `SHA2.Files`
-  (profile `full`): digests of files of any size, as sha256sum. Tested
+- `SHA2` (FIPS 180-4): SHA-256, SHA-384, SHA-512 and SHA-512/256, each
+  as a function (`SHA2.SHA256 (Message)`), a procedure and a context type
+  for data in pieces (`SHA2.SHA256_Context`), with digests of fixed types;
+  `SHA2.Files` (profile `full`): digests of files of any size
+  (`SHA2.Files.SHA256 (Path)`), as sha256sum. Tested
   against the NIST CAVP vectors (ShortMsg, LongMsg, Monte Carlo); SHA-256
   and SHA-512 are in the self-tests.
 
@@ -32,6 +34,10 @@ the release workflow puts it into the release notes (docs/releases.md).
   `full`) computes them in tasks, with the same contexts and tags. See
   docs/argon2.md for the speed and how to choose the parameters. Not in
   the self-tests.
+
+- The library is compiled with `-fno-ipa-modref`: with link-time
+  optimization, GCC 16.1 removed SHA-2 computations of the self-test
+  (L-18). Projects that compile the sources themselves should add it.
 
 - `make stack-check` and every other target now fail when a command
   inside a pipe fails (bash with `pipefail`); before, a stack bound above

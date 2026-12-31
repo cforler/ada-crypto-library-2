@@ -359,14 +359,15 @@ procedure CT_Arm_Main is
    --  SHA-256 and SHA-512 of three blocks; the message varies.
    procedure Check_SHA2 (V : Variant) is
       Msg : Byte_Array (0 .. 300);
-      D   : Bytes_64;
+      D32 : Bytes_32;
+      D64 : Bytes_64;
    begin
       Fill (Msg, V, 19);
       Mark (131);
-      SHA2.Hash (SHA2.SHA_256, Msg, D (0 .. 31));
-      SHA2.Hash (SHA2.SHA_512, Msg, D);
+      D32 := SHA2.SHA256 (Msg);
+      D64 := SHA2.SHA512 (Msg);
       Mark (132);
-      Sink := Unsigned_32 (D (0));
+      Sink := Unsigned_32 (D32 (0) xor D64 (0));
    end Check_SHA2;
 
    ----------------

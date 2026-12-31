@@ -33,6 +33,14 @@ which for every public subprogram, and CI checks the list against the
 specs and the tests. `Self_Test.Run` is always available;
 the application calls it at start.
 
+Also always on: `-fno-ipa-modref`. GCC's mod/ref analysis between
+subprograms miscompiled the library with link-time optimization (GCC
+16.1: the self-test computed no SHA-512 digest; L-18 in
+[lessons learned](lessons-learned.md)). GCC stores the option with every
+function of the library, so it holds when the application links with
+`-flto`. If you compile the sources of the library in a project of your
+own rather than through `adacrypt.gpr`, add the option there too.
+
 ## Setting an option
 
 On the command line, for one build:

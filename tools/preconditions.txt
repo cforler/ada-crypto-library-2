@@ -89,7 +89,5 @@ Random.CTR_DRBG.Generate a698e85a checked: "Generate of more than 2**19 bits is 
 Random.CTR_DRBG.Initialize 70fc6972 checked: "Initialize without entropy is rejected"; and the other "CTR_DRBG: Initialize ..." tests
 Random.CTR_DRBG.Reseed 726a0cc8 checked: "Reseed without entropy is rejected"; also "Reseed with too long additional input is rejected"
 Random.Seeding.Initialize 2bcb4abd callee: "Seeding with too long a personalization is refused"; CTR_DRBG.Initialize checks the personalization (checked)
-SHA2.Files.File_Hash 5b9f0094 checked: "SHA-2 files: File_Hash into a digest of another length"
-SHA2.Finish 1059d6aa checked: "SHA-2: Finish without Start"; also "SHA-2: Finish into a digest of another length (erases the context)"
-SHA2.Hash 5b9f0094 checked: "SHA-2: Hash into a digest of another length"
-SHA2.Update db21679c checked: "SHA-2: Update without Start"; also "SHA-2: Update after Finish"
+SHA2.Finish db21679c callee: "SHA-2: Finish without Start"; Finish passes the context to SHA2_Engine.Finish, which checks it
+SHA2.Update db21679c callee: "SHA-2: Update without Start"; also "SHA-2: Update after Finish"; Update passes the context to SHA2_Engine.Update_Checked, which checks it and the limit of the algorithm (2 EiB for SHA-256, out of reach of a test)

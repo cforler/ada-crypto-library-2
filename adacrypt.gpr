@@ -183,7 +183,15 @@ library project Adacrypt is
       "-gnatf",        --  full error messages
       "-gnatw.X",      --  no Last_Chance_Handler notes on light runtimes
       "-ffunction-sections",
-      "-fdata-sections");
+      "-fdata-sections",
+      --  No mod/ref analysis between subprograms. With link-time
+      --  optimization, GCC 16.1 derived from it that SHA2_Engine.Hash
+      --  writes nothing through its out parameter, and removed the
+      --  computation of SHA2.SHA512 and the result of SHA2.SHA256 in the
+      --  self-test (docs/lessons-learned.md, L-18). The option is stored
+      --  with every function of the library, so it also holds when an
+      --  application links the library with -flto.
+      "-fno-ipa-modref");
 
    package Compiler is
       case Profile is

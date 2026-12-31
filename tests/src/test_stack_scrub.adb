@@ -434,31 +434,35 @@ procedure Test_Stack_Scrub is
    end Operate_BLAKE2b_Update;
 
    --  SHA-2 of a secret (a key or password, as HMAC and PBKDF2 hash
-   --  them): one call of each kind of compression, and in pieces.
-   type S2_Context_Access is access SHA2.Context;
-   S2_Ctx    : constant S2_Context_Access := new SHA2.Context;
+   --  them): one call of each kind of compression, and in pieces. The
+   --  procedures: the result of a function stays in the caller's frame
+   --  (here, Operate's), which the library cannot clear.
+   type S2_256_Access is access SHA2.SHA256_Context;
+   type S2_384_Access is access SHA2.SHA384_Context;
+   S2_Ctx    : constant S2_256_Access := new SHA2.SHA256_Context;
+   S2_384    : constant S2_384_Access := new SHA2.SHA384_Context;
    S2_Digest : constant Bytes_Access := new Byte_Array'(0 .. 63 => 0);
 
    procedure Operate_SHA2_Hash;
    procedure Operate_SHA2_Hash is
    begin
-      SHA2.Hash (SHA2.SHA_256, Byte_Array (Key.all), S2_Digest (0 .. 31));
-      SHA2.Hash (SHA2.SHA_512, Byte_Array (Key.all), S2_Digest.all);
+      SHA2.SHA256 (Byte_Array (Key.all), S2_Digest (0 .. 31));
+      SHA2.SHA512 (Byte_Array (Key.all), S2_Digest.all);
    end Operate_SHA2_Hash;
 
    procedure Operate_SHA2_Stream;
    procedure Operate_SHA2_Stream is
    begin
-      SHA2.Start (S2_Ctx.all, SHA2.SHA_384);
-      SHA2.Update (S2_Ctx.all, Byte_Array (Key.all));
-      SHA2.Update (S2_Ctx.all, Data.all);
-      SHA2.Finish (S2_Ctx.all, S2_Digest (0 .. 47));
+      SHA2.Start (S2_384.all);
+      SHA2.Update (S2_384.all, Byte_Array (Key.all));
+      SHA2.Update (S2_384.all, Data.all);
+      SHA2.Finish (S2_384.all, S2_Digest (0 .. 47));
    end Operate_SHA2_Stream;
 
    procedure Operate_SHA2_Update;
    procedure Operate_SHA2_Update is
    begin
-      SHA2.Start (S2_Ctx.all, SHA2.SHA_256);
+      SHA2.Start (S2_Ctx.all);
       SHA2.Update (S2_Ctx.all, Byte_Array (Key.all));
       SHA2.Update (S2_Ctx.all, Data.all);
       SHA2.Wipe (S2_Ctx.all);

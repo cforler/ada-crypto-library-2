@@ -478,8 +478,8 @@ is
       D_256 : Bytes_32;
       D_512 : Bytes_64;
    begin
-      SHA2.Hash (SHA2.SHA_256, Byte_Array'([16#61#, 16#62#, 16#63#]), D_256);
-      SHA2.Hash (SHA2.SHA_512, Byte_Array'([16#61#, 16#62#, 16#63#]), D_512);
+      D_256 := SHA2.SHA256 (Byte_Array'([16#61#, 16#62#, 16#63#]));
+      D_512 := SHA2.SHA512 (Byte_Array'([16#61#, 16#62#, 16#63#]));
       Ok := (Tag_Compare.Mask (D_256, SHA_256_ABC) and Tag_Compare.Mask (D_512, SHA_512_ABC))
             = 16#FF#;
    end SHA2_Passes;
