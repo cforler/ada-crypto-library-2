@@ -149,8 +149,10 @@ is
 
          begin
             Ids.Next (Id);
+            --  No meeting after the first blocks: the first slice of the
+            --  first pass reads only its own lane (RFC 9106, 3.4.2), and
+            --  each lane stays with one task.
             Each_Lane (-1, 0);
-            Meet.Wait;
             for Pass in 0 .. Setup.Passes - 1 loop
                for Slice in 0 .. 3 loop
                   Each_Lane (Pass, Slice);
