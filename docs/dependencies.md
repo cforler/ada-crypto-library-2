@@ -25,7 +25,7 @@ every release (docs/releases.md) lists these components.
 | GNATcoverage | Alire's community index | `GNATCOV` in `ci.yml` |
 | GNAT for ARM (light runtime) | Alire's community index | `embedded_check/alire.toml` |
 | GitHub Actions | GitHub | pinned to full commit hashes in every workflow (CI rejects anything else) |
-| cyclonedx-python-lib (SBOM check) | PyPI, `pip` | exact version in `ci.yml` and `release.yml` |
+| cyclonedx-python-lib (SBOM check), jsonschema (OSCAL check) | PyPI, `pip` | `tools/requirements.txt`: every package, the ones they need included, with exact version and hashes (`pip install --require-hashes`), generated from `tools/requirements.in` |
 | AFL++ (fuzzing) | its Git repository | commit hash in `tools/fuzz.sh` |
 | GNAT 14 with GCC plugin headers, gprbuild (fuzzing); Valgrind, QEMU | Ubuntu packages | the runner image, fixed to `ubuntu-24.04`; the package versions are those of the image |
 | poppler-utils (`pdftotext`, package diagram check) | Ubuntu package | the runner image, fixed to `ubuntu-24.04` |
@@ -44,6 +44,11 @@ dependency without a change of the design principles (CONTRIBUTING.md).
 
 - **GitHub Actions**: Dependabot proposes new versions monthly; each update
   is a pull request that passes CI like any other change.
+- **Python packages**: Dependabot proposes new versions of
+  `tools/requirements.txt` monthly. To change a direct requirement, edit
+  `tools/requirements.in` and generate the file again with the command at
+  its top (`uv pip compile`, for Python 3.12 of the runners and every
+  other version).
 - **Compiler and tools**: updated deliberately in a pull request of their
   own, since a new compiler can change constant time, stack use and
   hardening of the binary; the measured numbers in docs/ are updated with
