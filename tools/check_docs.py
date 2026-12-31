@@ -100,6 +100,7 @@ ALGORITHMS = {
     "aes_kw": "AES-KW", "aes_kwp": "AES-KWP",
     "argon2id": "Argon2id",
     "blake2b": "BLAKE2b",
+    "sha2": "SHA-2",
     "ctr_drbg": "CTR_DRBG", "fast_key_erasure": "Fast-key-erasure RNG",
     "kdf_cmac": "AES-CMAC KDF (SP 800-108r1)",
 }
@@ -119,6 +120,8 @@ def vector_rows():
             source = rfc.group(1)
         elif "Wycheproof" in header:
             source = "Project Wycheproof"
+        elif "CAVP" in header:
+            source = "NIST CAVP (SHAVS)"
         elif "ACVP" in header:
             source = "NIST ACVP"
         elif "reference implementation of Argon2" in header:

@@ -47,6 +47,7 @@ with Adacrypt.AES_CMAC.KDF;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
+with Adacrypt.SHA2;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
@@ -603,6 +604,26 @@ procedure Dudect_Main is
 
    procedure Measure_SecOC is new Measure (Prepare_SecOC, Operate_SecOC);
 
+   --  SHA-256 and SHA-512 of 300 bytes: class 0 zero message, class 1
+   --  random.
+   S2_Data   : Byte_Array (0 .. 299);
+   S2_Digest : Bytes_64;
+
+   procedure Prepare_SHA2 (Class : Natural);
+   procedure Prepare_SHA2 (Class : Natural) is
+   begin
+      Fill_Class (S2_Data, Class);
+   end Prepare_SHA2;
+
+   procedure Operate_SHA2;
+   procedure Operate_SHA2 is
+   begin
+      SHA2.Hash (SHA2.SHA_256, S2_Data, S2_Digest (0 .. 31));
+      SHA2.Hash (SHA2.SHA_512, S2_Data, S2_Digest);
+   end Operate_SHA2;
+
+   procedure Measure_SHA2 is new Measure (Prepare_SHA2, Operate_SHA2);
+
    --  BLAKE2b, keyed, 300 bytes: class 0 zero key, class 1 random; and the
    --  check of a forged 32-byte tag, one bit off / random.
    B2_Key    : Bytes_32;
@@ -747,6 +768,7 @@ begin
 
    Fill (B2_Data);
    Measure_BLAKE2b ("BLAKE2b, keyed, 300 bytes (key zero / random)");
+   Measure_SHA2 ("SHA-256 and SHA-512, 300 bytes (message zero / random)");
    Fill (B2_Key);
    BLAKE2b.Hash (B2_Key, B2_Data (0 .. 99), B2_Tag);
    Measure_BLAKE2b_Verify ("BLAKE2b check of a forged 32-byte tag (one bit off / random)");
