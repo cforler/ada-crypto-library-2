@@ -531,3 +531,42 @@ comment saying why.
 
 **How we know it works.** On the machine that failed, all 1687 tests pass
 with the change.
+
+## L-21: a fresh machine could not build the project (2026-12-31)
+
+**What happened.** On a developer's Debian machine, `make` failed with
+"can't find a native toolchain for language 'ada'". Four causes, one
+after the other:
+
+- Alire 1.2.1 from the distribution, whose community index ends before
+  GNAT 16;
+- after installing Alire 2.1.1, the index branch that the old version
+  had configured;
+- GNAT 13.2.1 selected as the toolchain;
+- old dependency solutions in the crates (`tests/` and the others):
+  "missing dependencies", "Solution contains more than one compiler?".
+
+Each took a round of questions to find.
+
+**Why the process allowed it.** The README named the versions CI uses,
+but not how to set them up, nor what the messages of a wrong setup
+mean. CI starts from a clean machine with `setup-alire`, so it never met
+these states.
+
+**What changed** (#112): docs/setup.md sets up a machine step by step,
+with a table of the messages and their causes. `make setup-check`
+(tools/check_setup.sh) checks Alire, its index, the toolchain and the
+solutions of the crates, and prints the command that fixes each problem.
+It reads the versions from ci.yml, so it cannot drift from CI. `make
+build` and `make test-dev` run it when they fail, and CI runs it in the
+job "Builds".
+
+While writing the guide, a first draft was saved as
+docs/getting-started.md, over the existing guide for users. `make checks`
+found it (a link of docs/openssf.md to a heading that was gone), and the
+file was restored before any commit. A new document is now checked for
+an existing file of the same name before it is written.
+
+**How we know it works.** With a stand-in for `alr` that replays the
+outputs of that machine, the check reports each of the four states with
+its fix, and it passes on a correct setup.

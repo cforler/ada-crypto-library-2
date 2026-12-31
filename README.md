@@ -658,7 +658,17 @@ checks a release in one go (no GitHub account needed), and
 of the project are rated by OpenSSF Scorecard ([OpenSSF](docs/openssf.md)). Only the newest release receives security updates
 (SECURITY.md).
 
-Requires [Alire](https://alire.ada.dev) and GNAT 14 or later (the
+**First build of this repository:** [Setting up](docs/setup.md) sets up
+Alire 2 and the toolchain of CI; `make setup-check` checks the setup and
+names the fix for each problem (the `alire` package of Debian and Ubuntu
+is too old). In short, with Alire 2 installed:
+
+```
+alr toolchain --select gnat_native=16.1.0 gprbuild=26.0.1
+make
+```
+
+Requires [Alire](https://alire.ada.dev) 2 and GNAT 14 or later (the
 contracts use `Exceptional_Cases` and `Always_Terminates`; the profile
 `high_integrity` uses stack scrubbing by the compiler). CI tests with
 fixed versions: GNAT 16.1, GNATprove 16.2, gprbuild 26.0, Alire 2.1.1,
@@ -667,6 +677,7 @@ and with the oldest supported GNAT, 14.1 (tests, constant time, fault
 campaign, examples; not proved).
 
 ```
+make setup-check      # check Alire, its index and the toolchain (docs/setup.md)
 make build            # build the library
 make test             # run the tests, with and without assertions
 make prove            # run gnatprove (proof/ instantiates the generics)

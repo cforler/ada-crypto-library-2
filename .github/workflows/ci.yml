@@ -264,6 +264,9 @@ jobs:
             ~/.cache/alire
           key: alire-${{ runner.os }}-${{ runner.arch }}-${{ env.TOOLCHAIN }}-${{ hashFiles('**/alire.toml') }}
 
+      - name: Setup check (tools/check_setup.sh)
+        run: make setup-check
+
       - name: Build (dev, warnings as errors)
         run: make build
 
