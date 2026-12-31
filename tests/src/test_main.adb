@@ -17,6 +17,7 @@ with Test_AES_GCM_SIV;
 with Test_AES_CCM;
 with Test_BLAKE2b;
 with Test_Argon2;
+with Test_Argon2_Parallel;
 with Test_AES_SIV;
 with Test_AES_KW;
 with Test_KDF_CMAC;
@@ -52,6 +53,7 @@ begin
    Test_AES_CCM;
    Test_BLAKE2b;
    Test_Argon2;
+   Test_Argon2_Parallel;
    Test_AES_SIV;
    Test_AES_KW;
    Test_KDF_CMAC;

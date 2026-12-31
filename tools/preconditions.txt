@@ -66,6 +66,8 @@ AES_GCM_SIV.Encrypt d03a84ff checked: "AES-GCM-SIV Encrypt into a long buffer"; 
 Argon2.Blocks fa04c07f harmless: a function of the parameters alone: for parameters that are not Valid it returns a size (or raises Constraint_Error when m < 4 p), and Initialize refuses such parameters (checked), so no context is ever set up with them
 Argon2.Derive 1f38031c checked: "Argon2: Derive with a salt of 15 bytes"; also "Argon2: Derive into a key of 15 bytes", "Argon2: Derive before Initialize" (Key is zeroed before the raise)
 Argon2.Initialize 0cf2c210 checked: "Argon2: Initialize with parameters for another size"; also "Argon2: Initialize with less than 8 KiB per lane", "Argon2: Initialize with a secret of"
+Argon2.Parallel.Derive 1f38031c checked: "Argon2 parallel: Derive with a salt of 15 bytes"; also "Argon2 parallel: Derive into a key of 15 bytes", "Argon2 parallel: Derive before Initialize" (Key is zeroed before the raise)
+Argon2.Parallel.Verify 25b5544c result: "Argon2 parallel: Verify with a salt of 15 bytes is refused" (False); also "Argon2 parallel: Verify of a tag of 15 bytes is refused", "Argon2 parallel: Verify of a tag of 65 bytes is refused"; checked: "Argon2 parallel: Verify before Initialize"
 Argon2.Params 0d36c21f harmless: on a context that is not initialized it returns the default (1, 8, 1), which Wipe also restores; nothing secret, and every operation that uses them checks Is_Initialized
 Argon2.Segment_Length fa04c07f harmless: as Argon2.Blocks
 Argon2.Verify 25b5544c result: "Argon2: Verify with a salt of 15 bytes is refused" (False); also "Argon2: Verify of a tag of 15 bytes is refused", "Argon2: Verify of a tag of 65 bytes is refused"; checked: "Argon2: Verify before Initialize"

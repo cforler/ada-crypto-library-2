@@ -22,16 +22,29 @@
 9041863ddb48 BLAKE2b.Add_Counter: the carry into T_High, + 1 -> - 1: reached only after 2**64 bytes.
 #
 # src/adacrypt-argon2.adb (Argon2id)
-d4f191d4a8b0 Argon2.Permute, GB: Rotate_Right (X, 32) -> Rotate_Left (X, 32): equivalent, as 6775165db3c3 for BLAKE2b.
-84b13c036da1 Argon2.First_Blocks: Lemma_Lane deleted: a ghost procedure (proof only); no code is generated for it.
-0bdc624643ca Argon2.Fill_Memory: Lemma_Lane (L, P, Q) deleted: ghost, as 84b13c036da1.
-32f813f9b42d Argon2.Fill_Memory: Lemma_Lane (Lane, P, Q) deleted: ghost, as 84b13c036da1.
-7f04a249f647 Argon2.Compute: Lemma_Lane deleted: ghost, as 84b13c036da1.
-7acca9300e0c Argon2.Next_Addresses: Step (0) := Word (Pass) deleted: equivalent; addresses are generated only in pass 0, and Step starts as zeros.
-a8f20136aa67 Argon2.Fill_Memory: Add => Pass > 0 -> Pass >= 0: equivalent; in pass 0 the block XORed into is still zero, because the memory is zero before every computation (it is zero from the declaration on and erased after every call, proved: Memory_Is_Zero).
-fcab0b1dd29e Argon2.Wipe: Ctx.Memory (I) := Zero_Block deleted: the memory is already zero after every call (Memory_Is_Zero, proved); Wipe clears it again so that its postcondition holds without that argument, and for memory left by a computation that an exception stopped (Storage_Error, say). Kept.
-240e33ed6a1c Argon2.H_Prime: Memory.Wipe (V) deleted: the frame of H_Prime lies below the caller of Scrub_Stack (Derive, Verify), which clears it; Test_Stack_Scrub cannot tell. Kept for builds with ADACRYPT_STACK_SCRUB=off.
-7d51edc4749a Argon2.H_Prime: Memory.Wipe (W) deleted: as 240e33ed6a1c.
+8db77182552d Argon2.Initialize (with a secret): Memory.Scrub_Stack deleted: the copy of the secret leaves nothing on the stack that the test finds; the call clears the call-used registers (checklist Z5), which the stack test cannot see.
+2c1387be7620 Argon2.Wipe: Engine.Erase_Memory deleted: the memory is already zero after every call (Memory_Is_Zero, proved); Wipe clears it again so that its postcondition holds without that argument, and for memory left by a computation that an exception stopped (Storage_Error, say). Kept.
+#
+# src/full/adacrypt-argon2-parallel.adb (Argon2id, lanes in tasks)
+749fd32fe824 Argon2.Parallel, Worker: Storage_Size 256 * 1024 -> 256 + 1024: the runtime raises a smaller size to the minimum stack of a thread (16 KiB with glibc on x86-64), which holds the 3 KiB of frames and the 8 KiB of Scrub_Stack. 256 KiB leaves room for other platforms.
+0a614af6f78d Argon2.Parallel, Worker: Memory.Scrub_Stack at its end deleted: the stack of a worker is freed when it ends, and Test_Stack_Scrub sees only the stack of the calling task. Kept: the freed stack must hold nothing derived from the password.
+13af52d4e35b Argon2.Parallel, Worker: Memory.Scrub_Stack in the handler deleted: as 0a614af6f78d, on the path of an exception.
+4edb8c81be6f Argon2.Parallel.Compute: Meet.Abandon deleted: reached only when not all tasks can be created; without it the tasks that were created wait forever. Checked by hand (64 lanes under ulimit -v: Tasking_Error, no hang, memory zero, docs/argon2.md); a test would need a process with its own limits.
+df17110fdf0a Argon2.Parallel.Compute: Memory.Wipe (H0) deleted: H0 lies below the caller of Scrub_Stack (Derive, Verify), which clears it; Test_Stack_Scrub cannot tell. Kept for builds with ADACRYPT_STACK_SCRUB=off.
+430385349382 Argon2.Parallel.Compute: Memory.Wipe (H0) in the handler deleted: as df17110fdf0a, on the path of an exception.
+2aa82a2533ea Argon2.Parallel.Derive: Memory.Scrub_Stack deleted: the calling task leaves nothing on the stack (the work is in the tasks, and H0, the BLAKE2b states and the bytes of the tag are cleared where they are); the call clears the call-used registers (checklist Z5), which the stack test cannot see.
+69b6dc85a7c2 Argon2.Parallel.Verify: Memory.Scrub_Stack deleted: as 2aa82a2533ea, after the comparison.
+#
+# src/adacrypt-argon2-engine.adb (Argon2id, the steps)
+cd8fb6693286 Argon2.Engine.Permute, GB: Rotate_Right (X, 32) -> Rotate_Left (X, 32): equivalent, as 6775165db3c3 for BLAKE2b.
+f114750773dc Argon2.Engine.First_Blocks: Lemma_Lane deleted: a ghost procedure (proof only); no code is generated for it.
+8090608b6dd6 Argon2.Engine.Fill_Segment: Lemma_Lane (L, P, Q) deleted: ghost, as f114750773dc.
+04970817d561 Argon2.Engine.Fill_Segment: Lemma_Lane (Lane, P, Q) deleted: ghost, as f114750773dc.
+39bbd112bdc1 Argon2.Engine.Finish: Lemma_Lane deleted: ghost, as f114750773dc.
+5a80562b15bb Argon2.Engine.Next_Addresses: Step (0) := Word (Pass) deleted: equivalent; addresses are generated only in pass 0, and Step starts as zeros.
+b19ed5c7ae8a Argon2.Engine.Fill_Segment: Add => Pass > 0 -> Pass >= 0: equivalent; in pass 0 the block XORed into is still zero, because the memory is zero before every computation (it is zero from the declaration on and erased after every call, proved: Memory_Is_Zero).
+eb669842db97 Argon2.Engine.H_Prime: Memory.Wipe (V) deleted: the frame of H_Prime lies below the caller of Scrub_Stack (Derive, Verify, a worker task of Parallel), which clears it; Test_Stack_Scrub cannot tell. Kept for builds with ADACRYPT_STACK_SCRUB=off.
+4ae8d0266552 Argon2.Engine.H_Prime: Memory.Wipe (W) deleted: as eb669842db97.
 #
 # src/full/adacrypt-blake2b-files.adb (BLAKE2b.Files)
 6f33c70bb85d BLAKE2b.Files.Digest_Of_File: Memory.Wipe (Buffer) deleted: the read window holds the contents of the file, secret only for files with secret contents; Test_Stack_Scrub compares runs that differ in the key, and cannot give the file other contents per run. Kept for such files.

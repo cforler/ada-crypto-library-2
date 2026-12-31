@@ -26,6 +26,8 @@ Argon2.Initialize (Ctx.all, Params);              --  or (Ctx.all, Params, Secre
 Argon2.Derive (Ctx.all, Password, Salt, Tag);     --  store Salt and Tag
 ...
 Argon2.Verify (Ctx.all, Password, Salt, Tag, Ok); --  at login
+--  or, in profile full, the lanes in tasks (the same tags):
+Argon2.Parallel.Derive (Ctx.all, Password, Salt, Tag);
 Argon2.Wipe (Ctx.all);
 Free (Ctx);
 ```
@@ -64,32 +66,59 @@ implementation therefore does not make guessing cheaper for a given set
 of parameters; it makes the defender choose smaller parameters for the
 same waiting time, and those make every guess cheaper.
 
-This version computes the blocks one after the other: no SIMD (no
-machine-specific code, like the rest of the proved core) and no tasks (the core runs on light
-runtimes without tasking). Two gaps follow:
+Two implementations: `Argon2` computes the blocks one after the other
+(proved, any runtime, also without tasking), `Argon2.Parallel` (profile
+`full`) computes the lanes of each slice in tasks. Neither uses SIMD
+(no machine-specific code, like the rest of the proved core). Measured
+against the reference implementation of Argon2 (C, with SSE, through
+`argon2-cffi-bindings`) on the same machine (x86-64, 2 vCPUs, AVX2),
+t = 3, 64 MiB, best of several runs (the machine was shared, so the
+figures vary by a fifth):
 
-1. **Single thread.** Against the reference implementation of Argon2
-   (C, with SSE, through `argon2-cffi-bindings`), measured on the same
-   machine (x86-64, 2 vCPUs, AVX2), t = 3, 64 MiB, one lane, best of
-   several runs: this package about 180 ms, the reference about 125 ms.
-   It needs about 1.4 to 1.5 times as long. Implementations with AVX2 or
-   AVX-512 are faster still; expect a factor of 2 against the best.
-2. **Lanes.** With `p` lanes, other implementations compute the lanes
-   at the same time on `p` cores; this one computes them in turn. With
-   p = 4 on a machine with 4 free cores, the reference needs about a
-   quarter of the time (measured here on 2 vCPUs: 66 ms with 2 threads
-   against 133 ms with one). The tags are the same either way.
+| | 1 lane, 1 thread | 4 lanes, 2 threads |
+|---|---|---|
+| reference implementation | 125 to 145 ms | 66 to 78 ms |
+| `Argon2` (sequential) | 180 to 200 ms | 200 to 220 ms (one after the other) |
+| `Argon2.Parallel` | (as `Argon2`) | 107 to 117 ms |
+
+1. **Single thread.** This package needs about 1.4 to 1.5 times as long
+   as the reference. Implementations with AVX2 or AVX-512 are faster
+   still; expect a factor of 2 against the best.
+2. **Lanes.** `Argon2.Parallel` uses the cores as the reference does:
+   with p lanes and p cores, about 1 / p of the time of `Argon2`. The
+   sequential `Argon2` needs p times as long. The tags are the same
+   either way.
 
 Attackers who guess offline use GPUs or dedicated hardware and many
 guesses at once; for them only the parameters count. Against them the
-defender's budget is what matters, and with this version that budget
-buys about `1 / (1.5 p)` of the memory and passes a fast parallel
-implementation would compute in the same time.
+defender's budget is what matters: with `Argon2.Parallel` it buys about
+2/3 of the memory and passes the reference would compute in the same
+time, with `Argon2` about `1 / (1.5 p)`.
 
-The next step is parallel lanes in profile `full` (tasks, Jorvik
-profile). `make bench` measures this package (`Argon2id t=3 64 MiB`);
+`make bench` measures both (`Argon2id t=3 64 MiB`, `Argon2id parallel`);
 the reference implementation is the one `tools/ref_argon2.py` uses
 (`pip install argon2-cffi-bindings`), for comparison on your machine.
+
+### The tasks of `Argon2.Parallel`
+
+- Every call creates `Tasks` tasks (default: one per CPU, never more
+  than the lanes) and waits for them to end. They share the lanes of a
+  slice and meet after each slice, the points where RFC 9106 lets lanes
+  depend on each other.
+- Each task scrubs its stack before it ends: the stack of a task is
+  freed memory afterwards.
+- Not a pool of tasks at library level: such a task, waiting for work,
+  would keep the program from ending. So the unit does not fit the
+  Ravenscar and Jorvik profiles (`No_Task_Hierarchy`); programs under
+  those use `Argon2`.
+- If a task cannot be created (`Tasking_Error`, `Storage_Error`) or
+  fails, the others are let go, the memory is erased, the key or tag set
+  to zeros, and the exception propagates; the context stays usable.
+  Checked by hand: with 64 lanes and the address space limited (`ulimit
+  -v`), `Derive` raised `Tasking_Error`, did not hang, and left the
+  memory zero.
+- A task's stack is 256 KiB; the deepest call needs about 3 KiB, and
+  `Scrub_Stack` clears 8 KiB.
 
 ## Choosing the parameters
 
@@ -100,21 +129,22 @@ for one derivation, then the largest number of passes that keeps within
 the time allowed. OWASP's minimum for stored passwords is t = 2, 19 MiB,
 p = 1.
 
-With this version:
+With this library:
 
-- **Measure** on the target, with this package (`make bench`, or a
-  timed `Derive` in the application). Figures for other implementations
-  are 1.5 to 6 times too optimistic for it.
-- **Lanes**: use p = 1 unless the tags must match those of a system that
-  uses another p. More lanes give this version no speed, and the total
-  work for a given time is the same.
+- **Measure** on the target, with the package you use (`make bench`, or
+  a timed `Derive` in the application). Figures for other
+  implementations are 1.5 times too optimistic for `Argon2.Parallel`,
+  1.5 p times for `Argon2`.
+- **Lanes**: with `Argon2.Parallel`, p = the number of cores the
+  derivation may use. With `Argon2` (light runtimes, high-integrity
+  profile), p = 1 unless the tags must match those of a system that uses
+  another p: more lanes give it no speed.
 - **Memory before passes**: RFC 9106 (section 4) fixes the memory first
   and the passes second; memory is what makes guessing on GPUs and
   dedicated hardware expensive.
 - Store t, m and p with each tag (as the PHC string format does), so the
-  parameters can be raised later and old tags still be checked.
-- When the step with parallel lanes arrives, raise p and m for the same
-  time.
+  parameters can be raised later and old tags still be checked. Tags
+  derived by one package are checked by the other.
 
 ## Side channels
 

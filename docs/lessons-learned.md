@@ -387,3 +387,33 @@ scrubbing.
 **How we know it works.** With `.SHELLFLAGS` set back to `-c`,
 `check_docs` reports the three pipes of the Makefile; with the old
 Argon2, `make stack-check` stops at the bound.
+
+## L-16: A warning that changed the code (2026-12-31)
+
+**What happened.** `restrictions.adc` had `pragma Restriction_Warnings
+(No_Tasking)` for the library's units, meant to warn only. The first
+`Argon2.Parallel` declared its worker tasks in a block of `Compute`
+(warnings for this one unit switched off). The tests of the vectors
+failed: the block did not wait for its tasks. The caller computed the
+tag from a memory the workers had not yet filled and left `Compute`
+while they went on working on its stack frame, which was gone (a
+validity check on H0 found it). A program of ten lines shows it with
+GNAT 16: under `Restriction_Warnings (No_Tasking)` the compiler leaves
+out the waiting at the end of the block, as if the restriction held;
+without it, the block waits. Of the restrictions in the file, only
+`No_Tasking` changes the code.
+
+**Why the process allowed it.** Nothing; the tests caught it on the
+first run. But the file said that `Restriction_Warnings` "imposes
+nothing", and that is not true for this one.
+
+**What changed** (#105): `No_Tasking` is no longer in
+`restrictions.adc` (it stays in `high_integrity.adc`, whose profile has
+no `src/full`); the file says why. `tools/check_docs.py`
+(`check_tasking`) reports a task or protected object in any unit other
+than `Argon2.Parallel`, the check the restriction made.
+`Test_Argon2_Parallel` compares every vector with 1, 2, 3 tasks and one
+per CPU, so a block that does not wait fails at once.
+
+**How we know it works.** With the pragma back, the vectors fail; a
+task type added to another unit makes `check_docs` fail.

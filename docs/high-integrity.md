@@ -84,8 +84,8 @@ release build (bytes; GCC 16):
 | Operation | Defaults (`STACK_SCRUB=on`, `STRUB=all`, `FAULT=detect`) | `ADACRYPT_STACK_SCRUB=off` |
 |---|---|---|
 | `Self_Test.Run` | 11 824 | 3 968 |
-| `Argon2.Derive` | 10 720 | 3 112 |
-| `Argon2.Verify` | 10 712 | 3 104 |
+| `Argon2.Derive` | 10 720 | 3 096 |
+| `Argon2.Verify` | 10 712 | 3 088 |
 | `Random.CTR_DRBG.Get_Random` | 10 616 | 2 760 |
 | `AES_GCM_SIV.Decrypt` | 10 184 | 2 328 |
 | `AES_GCM_SIV.Encrypt` | 10 032 | 2 176 |
