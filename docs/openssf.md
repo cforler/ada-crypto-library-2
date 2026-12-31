@@ -19,6 +19,18 @@ around the code are in place; they say nothing about whether the
 cryptography is right (that is what test vectors, proofs and reviews are
 for, see [security-checklist.md](security-checklist.md)).
 
+<!-- toc -->
+**Contents**
+
+- [Scorecard: what to expect](#scorecard-what-to-expect)
+- [The answers: kept in the repository](#the-answers-kept-in-the-repository)
+- [Best Practices badge, level "passing"](#best-practices-badge-level-passing)
+- [OSPS Baseline, level 1 (baseline-1)](#osps-baseline-level-1-baseline-1)
+- [OSPS Baseline, level 2 (baseline-2)](#osps-baseline-level-2-baseline-2)
+- [OSPS Baseline, level 3 (baseline-3)](#osps-baseline-level-3-baseline-3)
+
+<!-- /toc -->
+
 ## Scorecard: what to expect
 
 | Check | Expected | Why |

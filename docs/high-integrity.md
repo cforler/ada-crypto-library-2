@@ -12,6 +12,29 @@ what high-integrity coding standards allow and by providing evidence:
 proofs, tests, coverage. This document describes what is in place and what
 is not (yet).
 
+<!-- toc -->
+**Contents**
+
+- [Two profiles](#two-profiles)
+- [Restrictions of the core](#restrictions-of-the-core)
+- [Stack use](#stack-use)
+- [Exceptions](#exceptions)
+- [Platform code](#platform-code)
+- [Constant time in the compiled code](#constant-time-in-the-compiled-code)
+  - [On ARM Cortex-M](#on-arm-cortex-m)
+  - [Measured timing (dudect)](#measured-timing-dudect)
+- [Hardening of the compiled code](#hardening-of-the-compiled-code)
+- [Self-tests and entropy health tests](#self-tests-and-entropy-health-tests)
+- [Fault injection](#fault-injection)
+- [Fork detection and SPARK contracts](#fork-detection-and-spark-contracts)
+- [Zeroization](#zeroization)
+  - [Traces in the library's own stack frames](#traces-in-the-librarys-own-stack-frames)
+  - [Stack scrubbing by the compiler](#stack-scrubbing-by-the-compiler)
+- [Coverage](#coverage)
+- [Not provided (yet)](#not-provided-yet)
+
+<!-- /toc -->
+
 ## Two profiles
 
 The scenario variable `ADACRYPT_PROFILE` selects the profile:

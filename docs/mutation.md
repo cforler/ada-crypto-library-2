@@ -13,6 +13,18 @@ This is the systematic form of checklist item T3 ("new tests are shown
 to fail on a deliberately broken implementation"), applied to the whole
 library instead of one change at a time.
 
+<!-- toc -->
+**Contents**
+
+- [Running it](#running-it)
+- [What is mutated](#what-is-mutated)
+- [Stages](#stages)
+- [The backlog (a ratchet)](#the-backlog-a-ratchet)
+- [Reviewing a survivor](#reviewing-a-survivor)
+- [Findings](#findings)
+
+<!-- /toc -->
+
 ## Running it
 
 ```

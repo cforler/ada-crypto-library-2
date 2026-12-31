@@ -19,6 +19,35 @@ New to ACL 2.0 or to cryptographic code? Start with
 [Getting started](docs/getting-started.md): setup, a first program, which
 package for which task, and the common mistakes.
 
+<!-- toc -->
+**Contents**
+
+- [Scope](#scope)
+- [Status](#status)
+  - [Examples](#examples)
+  - [Using AES-GCM](#using-aes-gcm)
+  - [When nonces can go wrong: AES-GCM-SIV](#when-nonces-can-go-wrong-aes-gcm-siv)
+  - [Without polynomial MAC: AES-SIV](#without-polynomial-mac-aes-siv)
+  - [For protocols that prescribe it: AES-CCM](#for-protocols-that-prescribe-it-aes-ccm)
+  - [Wrapping keys: AES-KW and AES-KWP](#wrapping-keys-aes-kw-and-aes-kwp)
+  - [Encrypting files](#encrypting-files)
+  - [Authenticating with AES-CMAC](#authenticating-with-aes-cmac)
+  - [Deriving keys](#deriving-keys)
+  - [In-vehicle networks: AUTOSAR SecOC](#in-vehicle-networks-autosar-secoc)
+  - [Hashing: SHA-2](#hashing-sha-2)
+  - [Hashing: BLAKE2b](#hashing-blake2b)
+  - [Password hashing: Argon2id](#password-hashing-argon2id)
+  - [Random numbers](#random-numbers)
+  - [Self-tests](#self-tests)
+- [Building](#building)
+- [High-integrity use](#high-integrity-use)
+- [Contributing](#contributing)
+- [Security](#security)
+- [No warranty](#no-warranty)
+- [Licence](#licence)
+
+<!-- /toc -->
+
 ## Scope
 
 ACL 2.0 provides the standardised primitives that Ada projects need to

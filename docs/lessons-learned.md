@@ -15,6 +15,33 @@ names what happened, not who.
 Each entry: what happened, why the process allowed it, what changed, and
 how we know the change works (a check that can fail).
 
+<!-- toc -->
+**Contents**
+
+- [L-1: Release tag did not match the version in `alire.toml` (2026-12-25)](#l-1-release-tag-did-not-match-the-version-in-aliretoml-2026-12-25)
+- [L-2: The instructions for checking a release could not be followed as written (2026-12-25)](#l-2-the-instructions-for-checking-a-release-could-not-be-followed-as-written-2026-12-25)
+- [L-3: The oldest supported GNAT was stated, but never tested (2026-12-25)](#l-3-the-oldest-supported-gnat-was-stated-but-never-tested-2026-12-25)
+- [L-4: A proposal URL too long for the server (2026-12-25)](#l-4-a-proposal-url-too-long-for-the-server-2026-12-25)
+- [L-5: A CI job that behaved differently on main (2026-12-25)](#l-5-a-ci-job-that-behaved-differently-on-main-2026-12-25)
+- [L-6: A script that only worked when called through python3 (2026-12-26)](#l-6-a-script-that-only-worked-when-called-through-python3-2026-12-26)
+- [L-7: A table that said "exactly" and was not (2026-12-26)](#l-7-a-table-that-said-exactly-and-was-not-2026-12-26)
+- [L-8: A compiled Python file in a commit (2026-12-26)](#l-8-a-compiled-python-file-in-a-commit-2026-12-26)
+- [L-9: Mutants killed by the mutant before them (2026-12-26)](#l-9-mutants-killed-by-the-mutant-before-them-2026-12-26)
+- [L-10: A promise in prose that the code did not keep (2026-12-26)](#l-10-a-promise-in-prose-that-the-code-did-not-keep-2026-12-26)
+- [L-11: Tests that ran the previous mutant (2026-12-26)](#l-11-tests-that-ran-the-previous-mutant-2026-12-26)
+- [L-12: The package diagram forgotten again (2026-12-26)](#l-12-the-package-diagram-forgotten-again-2026-12-26)
+- [L-13: The previous mutant's failure, once more (2026-12-28)](#l-13-the-previous-mutants-failure-once-more-2026-12-28)
+- [L-14: A commit on main named after a discarded solution (2026-12-28)](#l-14-a-commit-on-main-named-after-a-discarded-solution-2026-12-28)
+- [L-15: A stack bound over the limit, and make stack-check passed (2026-12-30)](#l-15-a-stack-bound-over-the-limit-and-make-stack-check-passed-2026-12-30)
+- [L-16: A warning that changed the code (2026-12-31)](#l-16-a-warning-that-changed-the-code-2026-12-31)
+- [L-17: make bench did not compile on main (2026-12-31)](#l-17-make-bench-did-not-compile-on-main-2026-12-31)
+- [L-18: GCC removed SHA-2 computations under link-time optimization (2026-12-31)](#l-18-gcc-removed-sha-2-computations-under-link-time-optimization-2026-12-31)
+- [L-19: a fuzz target broken by an API change reached CI (2026-12-31)](#l-19-a-fuzz-target-broken-by-an-api-change-reached-ci-2026-12-31)
+- [L-20: a stack-scrub check failed on one machine only (2026-12-31)](#l-20-a-stack-scrub-check-failed-on-one-machine-only-2026-12-31)
+- [L-21: a fresh machine could not build the project (2026-12-31)](#l-21-a-fresh-machine-could-not-build-the-project-2026-12-31)
+
+<!-- /toc -->
+
 ## L-1: Release tag did not match the version in `alire.toml` (2026-12-25)
 
 **What happened.** The first release tag `v2.0.0-alpha.1` was pushed

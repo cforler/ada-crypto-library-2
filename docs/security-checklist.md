@@ -22,6 +22,22 @@ Legend, column "Guard":
 **design** made impossible or unlikely by the API;
 **review** needs a person.
 
+<!-- toc -->
+**Contents**
+
+- [C: Constant time](#c-constant-time)
+- [Z: Secrets in memory](#z-secrets-in-memory)
+- [M: Misuse of the API](#m-misuse-of-the-api)
+- [R: Randomness](#r-randomness)
+- [A: Arithmetic and bounds](#a-arithmetic-and-bounds)
+- [F: Formats and files](#f-formats-and-files)
+- [B: Build, platform, variants](#b-build-platform-variants)
+- [P: Physical attacks](#p-physical-attacks)
+- [T: Tests that can fail](#t-tests-that-can-fail)
+- [Findings](#findings)
+
+<!-- /toc -->
+
 ## C: Constant time
 
 Timing that depends on secrets (keys, messages, generator states,

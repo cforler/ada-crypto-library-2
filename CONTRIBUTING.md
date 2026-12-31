@@ -2,6 +2,20 @@
 
 Thank you for your interest in the Ada Crypto Library 2.0.
 
+<!-- toc -->
+**Contents**
+
+- [Licence of contributions](#licence-of-contributions)
+- [AI-generated contributions](#ai-generated-contributions)
+- [Requirements for a change](#requirements-for-a-change)
+- [Tests: when and how they run](#tests-when-and-how-they-run)
+- [Design principles](#design-principles)
+- [API conventions](#api-conventions)
+- [Releases](#releases)
+- [Learning from mistakes](#learning-from-mistakes)
+
+<!-- /toc -->
+
 ## Licence of contributions
 
 All contributions are accepted under the Apache License, Version 2.0, the
@@ -96,6 +110,10 @@ the result under the project's licence.
   parts, `check` runs in CI); docs/consistency.md lists what is covered.
   A new statement in prose about a property of the code gets a check, or
   names the one that makes it true.
+- A Markdown file of about three A4 pages or more (1500 words of prose)
+  has a table of contents; after adding or renaming a heading, run
+  `python3 tools/check_docs.py render`, which writes it (CI fails on one
+  that is missing or out of date).
 - Before a push: `make checks` (seconds: package diagram, documentation
   against the code, mutation lists, OpenSSF answers).
 - A type whose `Wipe` makes it unusable (a flag such as `Initialized`)
