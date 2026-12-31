@@ -16,6 +16,8 @@ with Test_AES_CMAC_SecOC;
 with Test_AES_GCM_SIV;
 with Test_AES_CCM;
 with Test_BLAKE2b;
+with Test_SHA2;
+with Test_SHA2_Files;
 with Test_Argon2;
 with Test_Argon2_Parallel;
 with Test_AES_SIV;
@@ -52,6 +54,8 @@ begin
    Test_AES_GCM_SIV;
    Test_AES_CCM;
    Test_BLAKE2b;
+   Test_SHA2;
+   Test_SHA2_Files;
    Test_Argon2;
    Test_Argon2_Parallel;
    Test_AES_SIV;

@@ -27,7 +27,7 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b, Argon2id, also with parallel lanes (done, unreleased) |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b, Argon2id, also with parallel lanes, SHA-2 (done, unreleased) |
 | later       | PBKDF2                                                                           |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
@@ -54,6 +54,8 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_CMAC.Files`                  | AES-CMAC tags of files (`.acmac`)          | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.AES_CMAC.KDF`                    | Key derivation, NIST SP 800-108r1          | no runtime errors proved                          |
 | `Adacrypt.AES_CMAC.SecOC`                  | AUTOSAR SecOC: truncated authenticators, Secured I-PDUs | no runtime errors proved                |
+| `Adacrypt.SHA2`                            | SHA-256, SHA-384, SHA-512, SHA-512/256 (FIPS 180-4) | no runtime errors proved                 |
+| `Adacrypt.SHA2.Files`                      | SHA-2 digests of files of any size         | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.BLAKE2b`                         | BLAKE2b (RFC 7693), unkeyed and keyed      | no runtime errors proved                          |
 | `Adacrypt.BLAKE2b.Files`                   | BLAKE2b digests of files of any size       | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.Argon2`                          | Argon2id password hashing (RFC 9106), sequential | no runtime errors proved; memory zero after every call proved |
@@ -111,7 +113,10 @@ among the Wycheproof vectors; the table is generated from
 | AES-CMAC KDF (SP 800-108r1) | 26 | NIST ACVP | [`kdf_cmac_acvp.txt`](tests/vectors/kdf_cmac_acvp.txt) |
 | AES-CMAC KDF (SP 800-108r1), with K(0) | 135 | a reference implementation in Python, on the primitives of the package cryptography | [`kdf_cmac_k0.txt`](tests/vectors/kdf_cmac_k0.txt) |
 | AES-CMAC KDF (SP 800-108r1) | 135 | the Python package cryptography (an independent implementation) | [`kdf_cmac_label.txt`](tests/vectors/kdf_cmac_label.txt) |
-| **all** | 5694 | | |
+| SHA-2 | 512 | NIST CAVP (SHAVS) | [`sha2_cavp.txt`](tests/vectors/sha2_cavp.txt) |
+| SHA-2 | 400 | NIST CAVP (SHAVS) | [`sha2_cavp_monte.txt`](tests/vectors/sha2_cavp_monte.txt) |
+| SHA-2 | 112 | hashlib of the Python standard library (an independent implementation) | [`sha2_ref.txt`](tests/vectors/sha2_ref.txt) |
+| **all** | 6718 | | |
 <!-- /vectors -->
 
 Functional correctness is not yet proved.
@@ -440,6 +445,24 @@ accepts that only because a fresh freshness value goes into every MAC
 and the network limits the rate of tries. Outside SecOC, keep to
 `AES_CMAC.Verify_Truncated` (at least 32 bits).
 
+### Hashing: SHA-2
+
+`Adacrypt.SHA2` (FIPS 180-4) has SHA-256, SHA-384, SHA-512 and
+SHA-512/256, the members of the SHA-2 family that BSI TR-02102-1
+recommends. One context type serves all four:
+
+```ada
+SHA2.Hash (SHA2.SHA_256, Message, Digest);           --  Digest : Bytes_32
+SHA2.Start (Ctx, SHA2.SHA_512);                      --  data in pieces
+SHA2.Update (Ctx, Piece);
+SHA2.Finish (Ctx, Digest_512);
+SHA2.Files.File_Hash (SHA2.SHA_256, "image.iso", Digest);   --  profile full; as sha256sum
+```
+
+A hash authenticates nothing by itself: a digest checks data only
+against a digest from a trusted source. For a MAC use AES-CMAC (HMAC is
+next).
+
 ### Hashing: BLAKE2b
 
 `Adacrypt.BLAKE2b` (RFC 7693) is here as the hash function of Argon2id,
@@ -465,7 +488,7 @@ if BLAKE2b.Files.File_Verify (Key, "firmware.bin", Auth_Tag) then
 
 BLAKE2b is not a hash
 function of FIPS 180-4 or FIPS 202 and not in TR-02102-1 on its own;
-where a standard asks for SHA-2 or SHA-3, use those (not yet in ACL).
+where a standard asks for SHA-2, use `SHA2` (SHA-3 is not in ACL).
 
 ### Password hashing: Argon2id
 

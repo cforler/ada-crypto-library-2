@@ -30,6 +30,7 @@ with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
+with Adacrypt.SHA2;
 with Adacrypt.Constant_Time;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
@@ -351,6 +352,23 @@ procedure CT_Arm_Main is
       Sink := Boolean'Pos (Ok) + Boolean'Pos (Bad);
    end Check_BLAKE2b;
 
+   ----------
+   -- SHA2 --
+   ----------
+
+   --  SHA-256 and SHA-512 of three blocks; the message varies.
+   procedure Check_SHA2 (V : Variant) is
+      Msg : Byte_Array (0 .. 300);
+      D   : Bytes_64;
+   begin
+      Fill (Msg, V, 19);
+      Mark (131);
+      SHA2.Hash (SHA2.SHA_256, Msg, D (0 .. 31));
+      SHA2.Hash (SHA2.SHA_512, Msg, D);
+      Mark (132);
+      Sink := Unsigned_32 (D (0));
+   end Check_SHA2;
+
    ----------------
    -- Generators --
    ----------------
@@ -441,6 +459,7 @@ begin
       Check_KW (V);
       Check_SecOC (V);
       Check_BLAKE2b (V);
+      Check_SHA2 (V);
       Check_CMAC (V);
       Check_Random (V);
       Check_Compare (V);

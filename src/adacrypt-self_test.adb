@@ -10,6 +10,8 @@ with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.BLAKE2b;
+with Adacrypt.SHA2;
+with Adacrypt.Tag_Compare;
 with Adacrypt.Memory;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Fast_Key_Erasure.RNG_256;
@@ -215,6 +217,7 @@ is
    procedure KW_Passes (Ok : out Boolean);
    procedure CCM_Passes (Ok : out Boolean);
    procedure BLAKE2b_Passes (Ok : out Boolean);
+   procedure SHA2_Passes (Ok : out Boolean);
    procedure DRBG_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
    procedure Generator_Passes (Ok : out Boolean)
@@ -449,6 +452,39 @@ is
    end BLAKE2b_Passes;
 
    -----------------
+   -- SHA2_Passes --
+   -----------------
+
+   --  SHA-256 and SHA-512 of "abc" (FIPS 180-4 examples): one of each
+   --  compression function. Compared as tags are, with fault detection:
+   --  a glitch must not turn a failed check into a pass, and the
+   --  injection points show that the check ran (test_fault).
+   SHA_256_ABC : constant Bytes_32 :=
+     [16#BA#, 16#78#, 16#16#, 16#BF#, 16#8F#, 16#01#, 16#CF#, 16#EA#,
+      16#41#, 16#41#, 16#40#, 16#DE#, 16#5D#, 16#AE#, 16#22#, 16#23#,
+      16#B0#, 16#03#, 16#61#, 16#A3#, 16#96#, 16#17#, 16#7A#, 16#9C#,
+      16#B4#, 16#10#, 16#FF#, 16#61#, 16#F2#, 16#00#, 16#15#, 16#AD#];
+   SHA_512_ABC : constant Bytes_64 :=
+     [16#DD#, 16#AF#, 16#35#, 16#A1#, 16#93#, 16#61#, 16#7A#, 16#BA#,
+      16#CC#, 16#41#, 16#73#, 16#49#, 16#AE#, 16#20#, 16#41#, 16#31#,
+      16#12#, 16#E6#, 16#FA#, 16#4E#, 16#89#, 16#A9#, 16#7E#, 16#A2#,
+      16#0A#, 16#9E#, 16#EE#, 16#E6#, 16#4B#, 16#55#, 16#D3#, 16#9A#,
+      16#21#, 16#92#, 16#99#, 16#2A#, 16#27#, 16#4F#, 16#C1#, 16#A8#,
+      16#36#, 16#BA#, 16#3C#, 16#23#, 16#A3#, 16#FE#, 16#EB#, 16#BD#,
+      16#45#, 16#4D#, 16#44#, 16#23#, 16#64#, 16#3C#, 16#E8#, 16#0E#,
+      16#2A#, 16#9A#, 16#C9#, 16#4F#, 16#A5#, 16#4C#, 16#A4#, 16#9F#];
+
+   procedure SHA2_Passes (Ok : out Boolean) is
+      D_256 : Bytes_32;
+      D_512 : Bytes_64;
+   begin
+      SHA2.Hash (SHA2.SHA_256, Byte_Array'([16#61#, 16#62#, 16#63#]), D_256);
+      SHA2.Hash (SHA2.SHA_512, Byte_Array'([16#61#, 16#62#, 16#63#]), D_512);
+      Ok := (Tag_Compare.Mask (D_256, SHA_256_ABC) and Tag_Compare.Mask (D_512, SHA_512_ABC))
+            = 16#FF#;
+   end SHA2_Passes;
+
+   -----------------
    -- CMAC_Passes --
    -----------------
 
@@ -583,6 +619,12 @@ is
          BLAKE2b_Passes (Ok);
          if not Ok then
             Result := BLAKE2b_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         SHA2_Passes (Ok);
+         if not Ok then
+            Result := SHA2_Failed;
          end if;
       end if;
       if Result = Passed then

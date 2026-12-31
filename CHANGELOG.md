@@ -11,6 +11,12 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
+- `SHA2` (FIPS 180-4): SHA-256, SHA-384, SHA-512 and SHA-512/256, in one
+  call or in pieces, with one context type for all four; `SHA2.Files`
+  (profile `full`): digests of files of any size, as sha256sum. Tested
+  against the NIST CAVP vectors (ShortMsg, LongMsg, Monte Carlo); SHA-256
+  and SHA-512 are in the self-tests.
+
 - `Adacrypt.Bytes_4`, `Bytes_8`, `Bytes_16`, `Bytes_32`, `Bytes_64`:
   byte strings of the sizes that recur across the library. The named
   subtypes and key types of the packages (`AES.Block`, `AES_GCM.Tag`,

@@ -29,6 +29,7 @@ with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
+with Adacrypt.SHA2;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.Constant_Time;
@@ -300,6 +301,29 @@ procedure CT_Main is
       Public (D);
    end Check_BLAKE2b;
 
+   --  SHA-2: a secret message (a key or a password in HMAC and PBKDF2);
+   --  digests are public. Every algorithm, a message of several blocks,
+   --  one of less than a block, and one in pieces.
+   procedure Check_SHA2;
+   procedure Check_SHA2 is
+      Msg : Byte_Array (0 .. 300) := [others => 16#A5#];
+      D   : Bytes_64;
+      Ctx : SHA2.Context;
+   begin
+      Secret (Msg);
+      for A in SHA2.Algorithm loop
+         SHA2.Hash (A, Msg, D (0 .. SHA2.Digest_Length (A) - 1));
+         Public (D);
+         SHA2.Hash (A, Msg (0 .. 99), D (0 .. SHA2.Digest_Length (A) - 1));
+         Public (D);
+      end loop;
+      SHA2.Start (Ctx, SHA2.SHA_256);
+      SHA2.Update (Ctx, Msg (0 .. 63));
+      SHA2.Update (Ctx, Msg (64 .. 300));
+      SHA2.Finish (Ctx, D (0 .. 31));
+      Public (D);
+   end Check_SHA2;
+
    --  AES-GCM-SIV: secret key and message; ciphertext and tag are sent,
    --  the result of the check is public. Messages across a chunk.
    procedure Check_GCM_SIV;
@@ -513,6 +537,7 @@ begin
    Check_CMAC;
    Check_SecOC;
    Check_BLAKE2b;
+   Check_SHA2;
    Check_Random;
    Check_Compare;
    Check_Health;

@@ -49,6 +49,7 @@ is
       CMAC_Failed,        --  RFC 4493
       KDF_Failed,         --  SP 800-108r1 counter mode with AES-CMAC
       BLAKE2b_Failed,     --  BLAKE2b (RFC 7693, reference vectors), unkeyed and keyed
+      SHA2_Failed,        --  SHA-256 and SHA-512 (FIPS 180-4 examples)
       CTR_DRBG_Failed,    --  NIST ACVP
       Generator_Failed,   --  fast-key-erasure generator
       Entropy_Failed);    --  entropy source unavailable or failed its health tests

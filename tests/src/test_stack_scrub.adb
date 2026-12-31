@@ -35,6 +35,7 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.BLAKE2b.Files;
+with Adacrypt.SHA2;
 with Adacrypt.Argon2;
 with Adacrypt.Argon2.Parallel;
 with Adacrypt.AES_GCM.Explicit_Nonce;
@@ -431,6 +432,37 @@ procedure Test_Stack_Scrub is
       BLAKE2b.Update (B2_Ctx.all, Data.all);
       BLAKE2b.Wipe (B2_Ctx.all);
    end Operate_BLAKE2b_Update;
+
+   --  SHA-2 of a secret (a key or password, as HMAC and PBKDF2 hash
+   --  them): one call of each kind of compression, and in pieces.
+   type S2_Context_Access is access SHA2.Context;
+   S2_Ctx    : constant S2_Context_Access := new SHA2.Context;
+   S2_Digest : constant Bytes_Access := new Byte_Array'(0 .. 63 => 0);
+
+   procedure Operate_SHA2_Hash;
+   procedure Operate_SHA2_Hash is
+   begin
+      SHA2.Hash (SHA2.SHA_256, Byte_Array (Key.all), S2_Digest (0 .. 31));
+      SHA2.Hash (SHA2.SHA_512, Byte_Array (Key.all), S2_Digest.all);
+   end Operate_SHA2_Hash;
+
+   procedure Operate_SHA2_Stream;
+   procedure Operate_SHA2_Stream is
+   begin
+      SHA2.Start (S2_Ctx.all, SHA2.SHA_384);
+      SHA2.Update (S2_Ctx.all, Byte_Array (Key.all));
+      SHA2.Update (S2_Ctx.all, Data.all);
+      SHA2.Finish (S2_Ctx.all, S2_Digest (0 .. 47));
+   end Operate_SHA2_Stream;
+
+   procedure Operate_SHA2_Update;
+   procedure Operate_SHA2_Update is
+   begin
+      SHA2.Start (S2_Ctx.all, SHA2.SHA_256);
+      SHA2.Update (S2_Ctx.all, Byte_Array (Key.all));
+      SHA2.Update (S2_Ctx.all, Data.all);
+      SHA2.Wipe (S2_Ctx.all);
+   end Operate_SHA2_Update;
 
    --  Argon2id with the key under test as the password, and as the secret
    --  K: two lanes of 8 blocks, so every kind of block (the first two of a
@@ -959,6 +991,9 @@ procedure Test_Stack_Scrub is
    procedure Check_BLAKE2b_Verify is new Check_Scrub (Operate_BLAKE2b_Verify);
    procedure Check_BLAKE2b_Stream is new Check_Scrub (Operate_BLAKE2b_Stream);
    procedure Check_BLAKE2b_Update is new Check_Scrub (Operate_BLAKE2b_Update);
+   procedure Check_SHA2_Hash is new Check_Scrub (Operate_SHA2_Hash);
+   procedure Check_SHA2_Stream is new Check_Scrub (Operate_SHA2_Stream);
+   procedure Check_SHA2_Update is new Check_Scrub (Operate_SHA2_Update);
    procedure Check_Argon2_Derive is new Check_Scrub (Operate_Argon2_Derive);
    procedure Check_Argon2_Secret is new Check_Scrub (Operate_Argon2_Secret);
    procedure Check_Argon2_Verify is new Check_Scrub (Operate_Argon2_Verify);
@@ -988,6 +1023,9 @@ begin
    Check_BLAKE2b_Verify ("Scrub: BLAKE2b Verify of a forgery");
    Check_BLAKE2b_Stream ("Scrub: BLAKE2b keyed, in pieces, Finish last");
    Check_BLAKE2b_Update ("Scrub: BLAKE2b keyed, Update then Wipe");
+   Check_SHA2_Hash ("Scrub: SHA-256 and SHA-512 of a secret, one call");
+   Check_SHA2_Stream ("Scrub: SHA-384 of a secret, in pieces, Finish last");
+   Check_SHA2_Update ("Scrub: SHA-256 of a secret, Update then Wipe");
    Check_Argon2_Derive ("Scrub: Argon2id Derive of a secret password");
    Check_Argon2_Secret ("Scrub: Argon2id with a secret K, then Wipe");
    Check_Argon2_Verify ("Scrub: Argon2id Verify of a forgery");
