@@ -3,6 +3,17 @@
 How a release of the Ada Crypto Library 2.0 is made, what it contains,
 and how to check that what you downloaded is what was released.
 
+<!-- toc -->
+**Contents**
+
+- [What a release contains](#what-a-release-contains)
+- [Checking a download](#checking-a-download)
+- [The SBOM](#the-sbom)
+- [Making a release (maintainer)](#making-a-release-maintainer)
+  - [Checklist](#checklist)
+
+<!-- /toc -->
+
 ## What a release contains
 
 Every release `vX.Y.Z` on the GitHub release page has these files (the
@@ -19,6 +30,27 @@ Besides, GitHub stores a signed **build provenance attestation** for the
 archive and the SBOM: it records that they were built by the release
 workflow of this repository from the tagged commit (Sigstore; [GitHub
 artifact attestations](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations)).
+
+**SLSA Build Level 3** (from 2.0.0-alpha.4 on). [SLSA](https://slsa.dev/spec/v1.0/levels)
+Build Level 3 asks two things of the build platform beyond signed
+provenance: runs cannot influence one another, and the material that
+signs the provenance is out of reach of the build steps. The release
+workflow meets them with three jobs on separate, fresh GitHub-hosted
+runners:
+
+| Job | May | Runs |
+|---|---|---|
+| `build` (release.yml) | read the repository | the build steps: archive, SBOM, checksums, the SBOM checker from PyPI |
+| `attest` (release-attest.yml) | sign the provenance (`id-token: write`) | no code of the repository: downloads the files of `build`, calls GitHub's attest action |
+| `publish` (release.yml) | create the release | checks the provenance of the files, then publishes them |
+
+A build step, or a compromised tool it uses, thus cannot sign anything:
+the permission to sign is not in its job. The provenance names
+`release-attest.yml` as its signer, a reusable workflow as GitHub
+describes for Level 3 ([artifact attestations and reusable workflows](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-and-reusable-workflows-to-achieve-slsa-v1-build-level-3)).
+The releases up to 2.0.0-alpha.3 were built and signed in one job by
+`release.yml` (Level 2); `acl-check.sh` checks each release against the
+signer of its time.
 
 Published releases are never deleted, and their files are never replaced.
 
@@ -71,16 +103,19 @@ same by hand.
 
    ```sh
    gh attestation verify adacrypt-X.Y.Z.tar.gz --repo cforler/ada-crypto-library-2 \
-     --signer-workflow cforler/ada-crypto-library-2/.github/workflows/release.yml \
+     --signer-workflow cforler/ada-crypto-library-2/.github/workflows/release-attest.yml \
      --source-ref refs/tags/vX.Y.Z
    gh attestation verify adacrypt-X.Y.Z.cdx.json --repo cforler/ada-crypto-library-2 \
-     --signer-workflow cforler/ada-crypto-library-2/.github/workflows/release.yml \
+     --signer-workflow cforler/ada-crypto-library-2/.github/workflows/release-attest.yml \
      --source-ref refs/tags/vX.Y.Z
    ```
 
-   This shows that the file was built by the workflow
-   `.github/workflows/release.yml` of this repository, for the tag
-   `vX.Y.Z`. It fails for a file built anywhere else or changed
+   For 2.0.0-alpha.1 to 2.0.0-alpha.3 the signer is
+   `.github/workflows/release.yml` instead (see SLSA above).
+
+   This shows that the file was built by the release workflow of this
+   repository, for the tag `vX.Y.Z`, and that its provenance was signed
+   by `.github/workflows/release-attest.yml`. It fails for a file built anywhere else or changed
    afterwards. How it works: the workflow signs a statement "the file with
    this SHA-256 hash was built by this workflow from this commit" (SLSA
    provenance) with a short-lived Sigstore certificate that GitHub issues
@@ -188,10 +223,14 @@ Releases are made from `main` only, from reviewed and tested commits.
 3. The workflow `.github/workflows/release.yml` then:
    - refuses tags that do not match the version in `alire.toml`, are not
      annotated, carry no signature, or do not point to a commit on `main`;
-   - builds the archive, the SBOM and the checksums, and checks the SBOM;
-   - has GitHub attest the provenance of archive and SBOM;
-   - publishes the GitHub release; versions with a suffix (`-alpha.1`) as
-     pre-releases.
+   - builds the archive, the SBOM and the checksums, and checks the SBOM
+     (job `build`, without permission to sign or write);
+   - has GitHub attest the provenance of archive and SBOM (job `attest`,
+     `.github/workflows/release-attest.yml`, which runs no code of the
+     repository);
+   - checks that provenance as `acl-check.sh` will, and publishes the
+     GitHub release; versions with a suffix (`-alpha.1`) as pre-releases
+     (job `publish`).
 4. If a security vulnerability was fixed, name it in the release notes
    (`gh release edit vX.Y.Z --notes-file ...`). Once security advisories
    are in force (SECURITY.md), publish the advisory with the fixed
