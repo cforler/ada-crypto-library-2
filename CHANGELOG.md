@@ -11,23 +11,33 @@ the release workflow puts it into the release notes (docs/releases.md).
 **Contents**
 
 - [\[Unreleased\]](#unreleased)
+  - [Security](#security)
   - [Added](#added)
 - [\[2.0.0-alpha.3\] - 2026-12-29](#200-alpha3---2026-12-29)
-  - [Security](#security)
+  - [Security](#security-1)
   - [Added](#added-1)
   - [Changed](#changed)
   - [Fixed](#fixed)
 - [\[2.0.0-alpha.2\] - 2026-12-25](#200-alpha2---2026-12-25)
-  - [Security](#security-1)
+  - [Security](#security-2)
   - [Fixed](#fixed-1)
   - [Added](#added-2)
 - [\[2.0.0-alpha.1\] - 2026-12-25](#200-alpha1---2026-12-25)
   - [Added](#added-3)
-  - [Security](#security-2)
+  - [Security](#security-3)
 
 <!-- /toc -->
 
 ## [Unreleased]
+
+### Security
+
+- Releases are built at SLSA Build Level 3: the build steps run in a job
+  without permission to sign, and the provenance is signed by
+  `.github/workflows/release-attest.yml`, which runs no code of the
+  repository (docs/releases.md). Verify new releases with
+  `--signer-workflow .../release-attest.yml`; `acl-check.sh` knows which
+  workflow signed which release.
 
 ### Added
 

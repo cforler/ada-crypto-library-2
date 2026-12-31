@@ -45,7 +45,6 @@ OWNER=cforler
 REPO=ada-crypto-library-2
 SLUG=$OWNER/$REPO
 API=https://api.github.com
-WORKFLOW=$SLUG/.github/workflows/release.yml
 
 here=$(cd "$(dirname "$0")" && pwd)
 keep=
@@ -93,6 +92,17 @@ else
   rm -f "$tmpj"
 fi
 tag=v$version
+
+# The workflow that signed the provenance. Since 2.0.0-alpha.4 a job of its
+# own signs it, which runs no build step (release-attest.yml, SLSA Build
+# Level 3); the releases before were signed by release.yml. Each release is
+# checked against its own signer only: a newer release signed the old way
+# fails.
+case $version in
+  2.0.0-alpha.1|2.0.0-alpha.2|2.0.0-alpha.3) signer=release.yml ;;
+  *) signer=release-attest.yml ;;
+esac
+WORKFLOW=$SLUG/.github/workflows/$signer
 echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' \
   || { echo "acl-check: $version is not a release version" >&2; exit 64; }
 
@@ -162,7 +172,7 @@ if command -v gh >/dev/null; then
     if gh attestation verify "$f" --repo "$SLUG" --bundle "$work/bundles.jsonl" \
          --signer-workflow "$WORKFLOW" --source-ref "refs/tags/$tag" \
          --format json > "$work/verified.json" 2>"$work/gh.err"; then
-      ok "$f built by .github/workflows/release.yml for $tag"
+      ok "$f built for $tag, provenance signed by .github/workflows/$signer"
       prov_commit=$(json "$work/verified.json" 'd[0]["verificationResult"]["statement"]["predicate"]["buildDefinition"]["resolvedDependencies"][0]["digest"]["gitCommit"]')
     else
       bad "$f: provenance does not verify ($(head -n1 "$work/gh.err"))"

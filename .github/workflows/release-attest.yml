@@ -1,0 +1,74 @@
+# Ada Crypto Library 2.0 -- release provenance
+# SPDX-License-Identifier: Apache-2.0
+#
+# Called by release.yml only. Attests the build provenance of the release
+# archive and its SBOM, which the job "build" of release.yml made and
+# handed over as an artifact (docs/releases.md, "Provenance").
+#
+# Why a workflow of its own (SLSA v1.0 Build Level 3): only this job holds
+# the permission to sign (id-token: write), and it runs no code of the
+# repository, no checkout, no package install: it downloads the files and
+# calls GitHub's attest action. The build steps run in another job, on
+# another runner, without that permission, so they cannot sign anything.
+# The signature names this workflow as its signer, and acl-check.sh and
+# docs/releases.md verify with exactly this name.
+
+name: Release provenance
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "The version of the release (from alire.toml)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  attest:
+    name: Attest the provenance of archive and SBOM
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write        # sign the attestation (Sigstore)
+      attestations: write    # store the attestation
+    steps:
+      - name: Check the version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          case "$VERSION" in
+            *[!0-9A-Za-z.+-]*|"") echo "::error::version '$VERSION' is not a version"; exit 1 ;;
+          esac
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-dist
+          path: dist
+
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/adacrypt-*.tar.gz
+            dist/adacrypt-*.cdx.json
+
+      # The signed provenance as a file of the release too: for checking
+      # without GitHub's API (gh attestation verify --bundle), and the
+      # form OpenSSF Scorecard recognizes as a signed release.
+      - name: Provenance bundle as a file
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          mkdir provenance
+          cp "$BUNDLE" "provenance/adacrypt-$VERSION.intoto.jsonl"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-provenance
+          path: provenance/
+          if-no-files-found: error
