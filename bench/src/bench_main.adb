@@ -310,14 +310,18 @@ procedure Bench_Main is
       Free (M);
    end Bench_BLAKE2b;
 
-   procedure Bench_SHA2 (Alg : SHA2.Algorithm; Length : Positive; Label : String);
-   procedure Bench_SHA2 (Alg : SHA2.Algorithm; Length : Positive; Label : String) is
+   procedure Bench_SHA2 (Wide : Boolean; Length : Positive; Label : String);
+   procedure Bench_SHA2 (Wide : Boolean; Length : Positive; Label : String) is
       M : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
-      D : Byte_Array (0 .. SHA2.Digest_Length (Alg) - 1);
+      D : Bytes_64;
 
       procedure Digest is
       begin
-         SHA2.Hash (Alg, M.all, D);
+         if Wide then
+            D := SHA2.SHA512 (M.all);
+         else
+            D (0 .. 31) := SHA2.SHA256 (M.all);
+         end if;
       end Digest;
 
       procedure Run is new Measure (Digest);
@@ -414,10 +418,10 @@ begin
    Bench_Argon2 (Argon2.RFC_9106_Second, "Argon2id t=3 64 MiB p=4");
    Bench_Argon2 ((Passes => 3, Memory_KiB => 2**16, Lanes => 1), "Argon2id t=3 64 MiB p=1");
    Bench_Argon2 (Argon2.RFC_9106_Second, "Argon2id parallel t=3 64 MiB p=4", Parallel => True);
-   Bench_SHA2 (SHA2.SHA_256, 64, "SHA-256 Hash 64 B");
-   Bench_SHA2 (SHA2.SHA_256, 1_048_576, "SHA-256 Hash 1 MiB");
-   Bench_SHA2 (SHA2.SHA_512, 64, "SHA-512 Hash 64 B");
-   Bench_SHA2 (SHA2.SHA_512, 1_048_576, "SHA-512 Hash 1 MiB");
+   Bench_SHA2 (False, 64, "SHA-256 64 B");
+   Bench_SHA2 (False, 1_048_576, "SHA-256 1 MiB");
+   Bench_SHA2 (True, 64, "SHA-512 64 B");
+   Bench_SHA2 (True, 1_048_576, "SHA-512 1 MiB");
    Bench_BLAKE2b (64, "64 B");
    Bench_BLAKE2b (1_048_576, "1 MiB");
    Bench_Random;

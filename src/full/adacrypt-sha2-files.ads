@@ -4,7 +4,7 @@
 --  SHA-2 digests of files, profile "full". Files of any size: they are
 --  read in pieces, never whole into memory.
 --
---     SHA2.Files.File_Hash (SHA2.SHA_256, "image.iso", Digest);   --  as sha256sum
+--     Digest : constant SHA2.Digest_256 := SHA2.Files.SHA256 ("image.iso");   --  as sha256sum
 --
 --  The digests are those of sha256sum, sha384sum and sha512sum (and of
 --  "openssl dgst -sha512-256"). A digest checks a file only against a
@@ -20,8 +20,16 @@ package Adacrypt.SHA2.Files
   with SPARK_Mode => Off
 is
 
-   --  The digest of the contents of the file Path.
-   procedure File_Hash (Alg : Algorithm; Path : String; Digest : out Byte_Array)
-   with Pre => Digest'Length = Digest_Length (Alg);
+   --  The SHA-256 digest of the contents of the file Path (as sha256sum).
+   function SHA256 (Path : String) return Digest_256;
+
+   --  The SHA-384 digest of the contents of the file Path (as sha384sum).
+   function SHA384 (Path : String) return Digest_384;
+
+   --  The SHA-512 digest of the contents of the file Path (as sha512sum).
+   function SHA512 (Path : String) return Digest_512;
+
+   --  The SHA-512/256 digest of the contents of the file Path (as openssl dgst -sha512-256).
+   function SHA512_256 (Path : String) return Digest_256;
 
 end Adacrypt.SHA2.Files;

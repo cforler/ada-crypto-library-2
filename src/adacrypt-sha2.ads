@@ -4,10 +4,21 @@
 --  SHA-2 (FIPS 180-4): SHA-256, SHA-384, SHA-512 and SHA-512/256, the
 --  hash functions of the SHA-2 family that BSI TR-02102-1 recommends.
 --
---     SHA2.Hash (SHA2.SHA_256, Message, Digest);   --  Digest : Bytes_32
+--     Digest : constant SHA2.Digest_256 := SHA2.SHA256 (Message);
+--     SHA2.SHA256 (Message, Digest);                 --  the same, into Digest
 --
---  Data that comes in pieces: Start, then Update for every piece, then
---  Finish. One context type serves every algorithm.
+--  The result of a function passes through the frame of its caller,
+--  where it may stay; for a digest that is a secret (a key derived by
+--  hashing) use the procedures, which write only into Digest, and wipe
+--  Digest after use.
+--
+--  Data that comes in pieces: a context of the algorithm, Start, Update
+--  for every piece, Finish:
+--
+--     Ctx : SHA2.SHA512_Context;
+--     SHA2.Start (Ctx);
+--     SHA2.Update (Ctx, Piece);   --  as often as needed
+--     SHA2.Finish (Ctx, Digest);  --  Digest : SHA2.Digest_512
 --
 --  SHA-384 and SHA-512/256 are SHA-512 with other initial values and a
 --  shorter digest; SHA-512/256 has the size of SHA-256 and the speed of
@@ -21,91 +32,172 @@
 --  words, no tables indexed by data; branches and loop bounds depend only
 --  on lengths.
 
-with Interfaces;
+private with Adacrypt.SHA2_Engine;
 
 package Adacrypt.SHA2
   with SPARK_Mode, Pure
 is
 
-   type Algorithm is (SHA_256, SHA_384, SHA_512, SHA_512_256);
+   subtype Digest_256 is Bytes_32;
+   subtype Digest_384 is Byte_Array (0 .. 47);
+   subtype Digest_512 is Bytes_64;
 
-   Max_Digest_Length : constant := 64;
-   Max_Block_Length  : constant := 128;
+   --  The SHA-256 digest of Message.
+   function SHA256 (Message : Byte_Array) return Digest_256;
+   procedure SHA256 (Message : Byte_Array; Digest : out Digest_256);
 
-   --  Bytes of the digest: 32, 48, 64, 32.
-   function Digest_Length (Alg : Algorithm) return Positive is
-     (case Alg is
-         when SHA_256 | SHA_512_256 => 32,
-         when SHA_384               => 48,
-         when SHA_512               => 64)
-   with Post => Digest_Length'Result <= Max_Digest_Length;
+   --  The SHA-384 digest of Message.
+   function SHA384 (Message : Byte_Array) return Digest_384;
+   procedure SHA384 (Message : Byte_Array; Digest : out Digest_384);
 
-   --  Bytes of a block: 64 for SHA-256, 128 for the others (HMAC needs it).
-   function Block_Length (Alg : Algorithm) return Positive is
-     (if Alg = SHA_256 then 64 else 128)
-   with Post => Block_Length'Result <= Max_Block_Length;
+   --  The SHA-512 digest of Message.
+   function SHA512 (Message : Byte_Array) return Digest_512;
+   procedure SHA512 (Message : Byte_Array; Digest : out Digest_512);
 
-   --  The longest message in bytes: less than 2**64 bits for SHA-256,
-   --  less than 2**64 bytes for the others (their limit of 2**128 bits is
-   --  beyond any 64-bit count).
-   function Max_Message_Length (Alg : Algorithm) return Interfaces.Unsigned_64 is
-     (if Alg = SHA_256 then 16#1FFF_FFFF_FFFF_FFFF# else Interfaces.Unsigned_64'Last);
+   --  The SHA-512/256 digest of Message.
+   function SHA512_256 (Message : Byte_Array) return Digest_256;
+   procedure SHA512_256 (Message : Byte_Array; Digest : out Digest_256);
 
-   --  The digest of Message.
-   procedure Hash (Alg : Algorithm; Message : Byte_Array; Digest : out Byte_Array)
-   with
-     Pre               => Digest'Length = Digest_Length (Alg),
-     Exceptional_Cases => (Program_Error => Digest'Length /= Digest_Length (Alg));
+   --  The contexts for data in pieces, one type for each algorithm.
+   --  Update raises Program_Error (and wipes the context) if the
+   --  message would grow beyond the limit of the algorithm: 2 EiB for
+   --  SHA-256, 16 EiB for the others.
 
-   type Context is limited private;
+   ---------------------------
+   -- SHA-256 in pieces     --
+   ---------------------------
 
-   function Is_Started (Ctx : Context) return Boolean;
+   type SHA256_Context is limited private;
 
-   --  The algorithm of the message being hashed (SHA_256 when none is).
-   function Algorithm_Of (Ctx : Context) return Algorithm;
+   function Is_Started (Ctx : SHA256_Context) return Boolean;
 
-   --  Begins a message.
-   procedure Start (Ctx : out Context; Alg : Algorithm)
-   with Post => Is_Started (Ctx) and then Algorithm_Of (Ctx) = Alg;
+   procedure Start (Ctx : out SHA256_Context)
+   with Post => Is_Started (Ctx);
 
-   --  Adds Data to the message. Program_Error (and the context wiped) if
-   --  no message is started, or if the message would grow beyond
-   --  Max_Message_Length (two exbibytes for SHA-256).
-   procedure Update (Ctx : in out Context; Data : Byte_Array)
+   procedure Update (Ctx : in out SHA256_Context; Data : Byte_Array)
    with
      Pre               => Is_Started (Ctx),
-     Post              => Is_Started (Ctx) and Algorithm_Of (Ctx) = Algorithm_Of (Ctx)'Old,
+     Post              => Is_Started (Ctx),
      Exceptional_Cases => (Program_Error => True);
 
    --  The digest of the message; ends it and wipes the context.
-   procedure Finish (Ctx : in out Context; Digest : out Byte_Array)
+   procedure Finish (Ctx : in out SHA256_Context; Digest : out Digest_256)
    with
-     Pre               => Is_Started (Ctx)
-                          and then Digest'Length = Digest_Length (Algorithm_Of (Ctx)),
-     Post              => not Is_Started (Ctx),
+     Pre  => Is_Started (Ctx),
+     Post => not Is_Started (Ctx);
+
+   procedure Wipe (Ctx : out SHA256_Context)
+   with Post => not Is_Started (Ctx);
+
+   ---------------------------
+   -- SHA-384 in pieces     --
+   ---------------------------
+
+   type SHA384_Context is limited private;
+
+   function Is_Started (Ctx : SHA384_Context) return Boolean;
+
+   procedure Start (Ctx : out SHA384_Context)
+   with Post => Is_Started (Ctx);
+
+   procedure Update (Ctx : in out SHA384_Context; Data : Byte_Array)
+   with
+     Pre               => Is_Started (Ctx),
+     Post              => Is_Started (Ctx),
      Exceptional_Cases => (Program_Error => True);
 
-   procedure Wipe (Ctx : out Context)
+   --  The digest of the message; ends it and wipes the context.
+   procedure Finish (Ctx : in out SHA384_Context; Digest : out Digest_384)
+   with
+     Pre  => Is_Started (Ctx),
+     Post => not Is_Started (Ctx);
+
+   procedure Wipe (Ctx : out SHA384_Context)
+   with Post => not Is_Started (Ctx);
+
+   ---------------------------
+   -- SHA-512 in pieces     --
+   ---------------------------
+
+   type SHA512_Context is limited private;
+
+   function Is_Started (Ctx : SHA512_Context) return Boolean;
+
+   procedure Start (Ctx : out SHA512_Context)
+   with Post => Is_Started (Ctx);
+
+   procedure Update (Ctx : in out SHA512_Context; Data : Byte_Array)
+   with
+     Pre               => Is_Started (Ctx),
+     Post              => Is_Started (Ctx),
+     Exceptional_Cases => (Program_Error => True);
+
+   --  The digest of the message; ends it and wipes the context.
+   procedure Finish (Ctx : in out SHA512_Context; Digest : out Digest_512)
+   with
+     Pre  => Is_Started (Ctx),
+     Post => not Is_Started (Ctx);
+
+   procedure Wipe (Ctx : out SHA512_Context)
+   with Post => not Is_Started (Ctx);
+
+   ---------------------------
+   -- SHA-512/256 in pieces --
+   ---------------------------
+
+   type SHA512_256_Context is limited private;
+
+   function Is_Started (Ctx : SHA512_256_Context) return Boolean;
+
+   procedure Start (Ctx : out SHA512_256_Context)
+   with Post => Is_Started (Ctx);
+
+   procedure Update (Ctx : in out SHA512_256_Context; Data : Byte_Array)
+   with
+     Pre               => Is_Started (Ctx),
+     Post              => Is_Started (Ctx),
+     Exceptional_Cases => (Program_Error => True);
+
+   --  The digest of the message; ends it and wipes the context.
+   procedure Finish (Ctx : in out SHA512_256_Context; Digest : out Digest_256)
+   with
+     Pre  => Is_Started (Ctx),
+     Post => not Is_Started (Ctx);
+
+   procedure Wipe (Ctx : out SHA512_256_Context)
    with Post => not Is_Started (Ctx);
 
 private
 
-   use type Interfaces.Unsigned_64;
+   package E renames Adacrypt.SHA2_Engine;
+   use type E.Algorithm;
 
-   type State_32 is array (0 .. 7) of Interfaces.Unsigned_32;
-   type State_64 is array (0 .. 7) of Interfaces.Unsigned_64;
-
-   type Context is limited record
-      H_32     : State_32 := [others => 0];   --  SHA-256
-      H_64     : State_64 := [others => 0];   --  the others
-      Buffer   : Byte_Array (0 .. Max_Block_Length - 1) := [others => 0];
-      Buffered : Natural range 0 .. Max_Block_Length := 0;
-      Count    : Interfaces.Unsigned_64 := 0;  --  bytes of the message so far
-      Alg      : Algorithm := SHA_256;
-      Started  : Boolean := False;
+   type SHA256_Context is limited record
+      S : E.Context;
    end record;
 
-   function Is_Started (Ctx : Context) return Boolean is (Ctx.Started);
-   function Algorithm_Of (Ctx : Context) return Algorithm is (Ctx.Alg);
+   function Is_Started (Ctx : SHA256_Context) return Boolean is
+     (E.Is_Started (Ctx.S) and then E.Algorithm_Of (Ctx.S) = E.SHA_256);
+
+   type SHA384_Context is limited record
+      S : E.Context;
+   end record;
+
+   function Is_Started (Ctx : SHA384_Context) return Boolean is
+     (E.Is_Started (Ctx.S) and then E.Algorithm_Of (Ctx.S) = E.SHA_384);
+
+   type SHA512_Context is limited record
+      S : E.Context;
+   end record;
+
+   function Is_Started (Ctx : SHA512_Context) return Boolean is
+     (E.Is_Started (Ctx.S) and then E.Algorithm_Of (Ctx.S) = E.SHA_512);
+
+   type SHA512_256_Context is limited record
+      S : E.Context;
+   end record;
+
+   function Is_Started (Ctx : SHA512_256_Context) return Boolean is
+     (E.Is_Started (Ctx.S) and then E.Algorithm_Of (Ctx.S) = E.SHA_512_256);
 
 end Adacrypt.SHA2;

@@ -11,9 +11,11 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
-- `SHA2` (FIPS 180-4): SHA-256, SHA-384, SHA-512 and SHA-512/256, in one
-  call or in pieces, with one context type for all four; `SHA2.Files`
-  (profile `full`): digests of files of any size, as sha256sum. Tested
+- `SHA2` (FIPS 180-4): SHA-256, SHA-384, SHA-512 and SHA-512/256, each
+  as a function (`SHA2.SHA256 (Message)`), a procedure and a context type
+  for data in pieces (`SHA2.SHA256_Context`), with digests of fixed types;
+  `SHA2.Files` (profile `full`): digests of files of any size
+  (`SHA2.Files.SHA256 (Path)`), as sha256sum. Tested
   against the NIST CAVP vectors (ShortMsg, LongMsg, Monte Carlo); SHA-256
   and SHA-512 are in the self-tests.
 

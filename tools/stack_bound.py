@@ -57,7 +57,9 @@ def public_names(src):
     names, hidden = set(), []
     for f in glob.glob(os.path.join(src, "**", "*.ads"), recursive=True):
         text = re.sub(r"--[^\n]*", "", open(f).read())
-        m = re.search(r"^\s*private\s+package\s+([\w.]+)", text, re.M | re.I)
+        #  At the start of a line, not indented: "private package E renames"
+        #  in the private part of a spec is not the unit.
+        m = re.search(r"^private[ \t]+package\s+([\w.]+)", text, re.M | re.I)
         if m:                   # a private package: not callable by applications
             hidden.append(m.group(1).lower().replace(".", "__") + "__")
             continue

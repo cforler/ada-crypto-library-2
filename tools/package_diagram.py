@@ -52,7 +52,7 @@ GROUPS = [
     ("MAC and KDF", "#eef3e2",
      ["AES_CMAC", "AES_CMAC.KDF", "AES_CMAC.SecOC"]),
     ("Hash and password hashing", "#e6f2f5",
-     ["SHA2", "BLAKE2b", "Argon2", "Argon2.Engine"]),
+     ["SHA2", "SHA2_Engine", "BLAKE2b", "Argon2", "Argon2.Engine"]),
     ("AEAD", "#fbeee6",
      ["AES_GCM", "AES_GCM.Engine", "AES_GCM.Explicit_Nonce",
       "AES_GCM.Generic_Context", "AES_GCM_SIV", "AES_CCM", "AES_CMAC.SIV"]),
@@ -129,7 +129,7 @@ def scan(src="src"):
         if path.endswith(".ads"):
             u["spec"].update(withs)
             u["generic"] |= bool(re.search(r"^\s*generic\b", text, re.M))
-            u["private"] |= bool(re.search(r"^\s*private\s+package\b",
+            u["private"] |= bool(re.search(r"^private[ \t]+package\b",
                                            text, re.M))
             u["spark_off"] |= bool(re.search(r"SPARK_Mode\s*=>\s*Off",
                                              text))

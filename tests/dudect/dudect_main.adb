@@ -618,8 +618,8 @@ procedure Dudect_Main is
    procedure Operate_SHA2;
    procedure Operate_SHA2 is
    begin
-      SHA2.Hash (SHA2.SHA_256, S2_Data, S2_Digest (0 .. 31));
-      SHA2.Hash (SHA2.SHA_512, S2_Data, S2_Digest);
+      S2_Digest (0 .. 31) := SHA2.SHA256 (S2_Data);
+      S2_Digest := SHA2.SHA512 (S2_Data);
    end Operate_SHA2;
 
    procedure Measure_SHA2 is new Measure (Prepare_SHA2, Operate_SHA2);

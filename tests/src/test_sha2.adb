@@ -12,8 +12,7 @@
 --     (1, 63, 64, 65, 128 bytes and the rest), Finish.
 --  4. One million times "a" (FIPS 180-4 examples), in pieces of 1000.
 --  5. Arrays that do not start at 0.
---  6. Misuse: Update or Finish without Start, a digest of the wrong
---     length (Hash, Finish).
+--  6. Misuse: Update or Finish without Start, Update after Finish.
 
 with Ada.Assertions;
 with Ada.Strings.Fixed;
@@ -48,12 +47,6 @@ procedure Test_SHA2 is
    function Hex (Line : String; N : Positive) return Byte_Array is
      (if Field (Line, N) = "-" then No_Bytes else From_Hex (Field (Line, N)));
 
-   function Alg (Name : String) return S.Algorithm is
-     (if Name = "sha256" then S.SHA_256
-      elsif Name = "sha384" then S.SHA_384
-      elsif Name = "sha512" then S.SHA_512
-      else S.SHA_512_256);
-
    All_Ok : Boolean := True;
 
    procedure Fail (Name : String);
@@ -65,25 +58,81 @@ procedure Test_SHA2 is
 
    Pieces : constant array (1 .. 5) of Positive := [1, 63, 64, 65, 128];
 
-   --  Start, Update in pieces, Finish.
-   function Streamed (A : S.Algorithm; Message : Byte_Array) return Byte_Array;
-   function Streamed (A : S.Algorithm; Message : Byte_Array) return Byte_Array is
-      Ctx    : S.Context;
-      Digest : Byte_Array (0 .. S.Digest_Length (A) - 1);
-      Pos    : Natural := Message'First;
-      P      : Positive := Pieces'First;
-   begin
-      S.Start (Ctx, A);
-      S.Update (Ctx, No_Bytes);
-      while Message'Last - Pos + 1 > Pieces (P) loop
-         S.Update (Ctx, Message (Pos .. Pos + Pieces (P) - 1));
-         Pos := Pos + Pieces (P);
-         P := (if P = Pieces'Last then Pieces'First else P + 1);
-      end loop;
-      S.Update (Ctx, Message (Pos .. Message'Last));
-      S.Finish (Ctx, Digest);
-      return Digest;
-   end Streamed;
+   --  One call, and Start, Update in pieces, Finish, for one algorithm.
+   generic
+      type Context is limited private;
+      type Digest is private;
+      with function Hash (Message : Byte_Array) return Digest;
+      with procedure Start (Ctx : out Context);
+      with procedure Update (Ctx : in out Context; Data : Byte_Array);
+      with procedure Finish (Ctx : in out Context; D : out Digest);
+      with function Bytes (D : Digest) return Byte_Array;
+      with function Is_Started (Ctx : Context) return Boolean;
+      with procedure Wipe (Ctx : out Context);
+   package Algorithm is
+      function One (Message : Byte_Array) return Byte_Array is (Bytes (Hash (Message)));
+      function Streamed (Message : Byte_Array) return Byte_Array;
+      --  True if Wipe ends a started message.
+      function Wipe_Ends return Boolean;
+   end Algorithm;
+
+   package body Algorithm is
+      function Streamed (Message : Byte_Array) return Byte_Array is
+         Ctx : Context;
+         D   : Digest;
+         Pos : Natural := Message'First;
+         P   : Positive := Pieces'First;
+      begin
+         Start (Ctx);
+         Update (Ctx, No_Bytes);
+         while Message'Last - Pos + 1 > Pieces (P) loop
+            Update (Ctx, Message (Pos .. Pos + Pieces (P) - 1));
+            Pos := Pos + Pieces (P);
+            P := (if P = Pieces'Last then Pieces'First else P + 1);
+         end loop;
+         Update (Ctx, Message (Pos .. Message'Last));
+         Finish (Ctx, D);
+         return Bytes (D);
+      end Streamed;
+
+      function Wipe_Ends return Boolean is
+         Ctx : Context;
+      begin
+         Start (Ctx);
+         Update (Ctx, [1, 2]);
+         Wipe (Ctx);
+         return not Is_Started (Ctx);
+      end Wipe_Ends;
+   end Algorithm;
+
+   function B32 (D : S.Digest_256) return Byte_Array is (D);
+   function B48 (D : S.Digest_384) return Byte_Array is (D);
+   function B64 (D : S.Digest_512) return Byte_Array is (D);
+
+   package A_256 is new Algorithm
+     (S.SHA256_Context, S.Digest_256, S.SHA256, S.Start, S.Update, S.Finish, B32,
+      S.Is_Started, S.Wipe);
+   package A_384 is new Algorithm
+     (S.SHA384_Context, S.Digest_384, S.SHA384, S.Start, S.Update, S.Finish, B48,
+      S.Is_Started, S.Wipe);
+   package A_512 is new Algorithm
+     (S.SHA512_Context, S.Digest_512, S.SHA512, S.Start, S.Update, S.Finish, B64,
+      S.Is_Started, S.Wipe);
+   package A_512_256 is new Algorithm
+     (S.SHA512_256_Context, S.Digest_256, S.SHA512_256, S.Start, S.Update, S.Finish, B32,
+      S.Is_Started, S.Wipe);
+
+   function One (Name : String; Message : Byte_Array) return Byte_Array is
+     (if Name = "sha256" then A_256.One (Message)
+      elsif Name = "sha384" then A_384.One (Message)
+      elsif Name = "sha512" then A_512.One (Message)
+      else A_512_256.One (Message));
+
+   function Streamed (Name : String; Message : Byte_Array) return Byte_Array is
+     (if Name = "sha256" then A_256.Streamed (Message)
+      elsif Name = "sha384" then A_384.Streamed (Message)
+      elsif Name = "sha512" then A_512.Streamed (Message)
+      else A_512_256.Streamed (Message));
 
    function Run_File (Path : String) return Natural;
    function Run_File (Path : String) return Natural is
@@ -98,16 +147,14 @@ procedure Test_SHA2 is
             if Line'Length > 0 and then Line (Line'First) /= '#' then
                Count := Count + 1;
                declare
-                  A        : constant S.Algorithm := Alg (Field (Line, 1));
+                  Name     : constant String := Field (Line, 1);
                   Message  : constant Byte_Array := Hex (Line, 2);
                   Expected : constant Byte_Array := Hex (Line, 3);
-                  Got      : Byte_Array (0 .. S.Digest_Length (A) - 1);
                begin
-                  S.Hash (A, Message, Got);
-                  if Got /= Expected then
+                  if One (Name, Message) /= Expected then
                      Fail (Path & Count'Image);
                   end if;
-                  if Streamed (A, Message) /= Expected then
+                  if Streamed (Name, Message) /= Expected then
                      Fail (Path & Count'Image & " (in pieces)");
                   end if;
                end;
@@ -125,7 +172,7 @@ procedure Test_SHA2 is
    function Run_Monte (Path : String) return Natural is
       File  : Ada.Text_IO.File_Type;
       Count : Natural := 0;
-      Seed  : Byte_Array (0 .. S.Max_Digest_Length - 1) := [others => 0];
+      Seed  : Bytes_64 := [others => 0];
    begin
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
@@ -135,8 +182,9 @@ procedure Test_SHA2 is
             if Line'Length > 0 and then Line (Line'First) /= '#' then
                Count := Count + 1;
                declare
-                  A        : constant S.Algorithm := Alg (Field (Line, 1));
-                  N        : constant Positive := S.Digest_Length (A);
+                  Name     : constant String := Field (Line, 1);
+                  N        : constant Positive :=
+                    (if Name = "sha384" then 48 elsif Name = "sha512" then 64 else 32);
                   Expected : constant Byte_Array := Hex (Line, 4);
                   M0, M1, M2 : Byte_Array (0 .. N - 1);
                   M3       : Byte_Array (0 .. N - 1);
@@ -148,7 +196,7 @@ procedure Test_SHA2 is
                   M1 := M0;
                   M2 := M0;
                   for I in 3 .. 1002 loop
-                     S.Hash (A, M0 & M1 & M2, M3);
+                     M3 := One (Name, M0 & M1 & M2);
                      M0 := M1;
                      M1 := M2;
                      M2 := M3;
@@ -186,23 +234,24 @@ begin
    --  4.
    declare
       A_1000 : constant Byte_Array (1 .. 1000) := [others => Character'Pos ('a')];
-      Ctx    : S.Context;
-      D256   : Bytes_32;
-      D512   : Bytes_64;
+      C256   : S.SHA256_Context;
+      C512   : S.SHA512_Context;
+      D256   : S.Digest_256;
+      D512   : S.Digest_512;
    begin
-      S.Start (Ctx, S.SHA_256);
+      S.Start (C256);
       for I in 1 .. 1000 loop
-         S.Update (Ctx, A_1000);
+         S.Update (C256, A_1000);
       end loop;
-      S.Finish (Ctx, D256);
+      S.Finish (C256, D256);
       Check ("SHA-2: SHA-256 of one million times ""a""",
              D256 = From_Hex ("cdc76e5c9914fb9281a1c7e284d73e67"
                               & "f1809a48a497200e046d39ccc7112cd0"));
-      S.Start (Ctx, S.SHA_512);
+      S.Start (C512);
       for I in 1 .. 1000 loop
-         S.Update (Ctx, A_1000);
+         S.Update (C512, A_1000);
       end loop;
-      S.Finish (Ctx, D512);
+      S.Finish (C512, D512);
       Check ("SHA-2: SHA-512 of one million times ""a""",
              D512 = From_Hex ("e718483d0ce769644e2e42c7bc15b463"
                               & "8e1f98b13b2044285632a803afa973eb"
@@ -215,16 +264,30 @@ begin
       Message : constant Byte_Array (101 .. 103) := [16#61#, 16#62#, 16#63#];   --  "abc"
       Digest  : Byte_Array (7 .. 38);
    begin
-      S.Hash (S.SHA_256, Message, Digest);
+      Digest := S.SHA256 (Message);
+      declare
+         P_256 : S.Digest_256;
+         P_384 : S.Digest_384;
+         P_512 : S.Digest_512;
+         P_5_2 : S.Digest_256;
+      begin
+         S.SHA256 (Message, P_256);
+         S.SHA384 (Message, P_384);
+         S.SHA512 (Message, P_512);
+         S.SHA512_256 (Message, P_5_2);
+         Check ("SHA-2: the procedures give the digests of the functions",
+                P_256 = S.SHA256 (Message) and then P_384 = S.SHA384 (Message)
+                and then P_512 = S.SHA512 (Message) and then P_5_2 = S.SHA512_256 (Message));
+      end;
       Check ("SHA-2: arrays that do not start at 0",
              Digest = From_Hex ("ba7816bf8f01cfea414140de5dae2223"
                                 & "b00361a396177a9cb410ff61f20015ad"));
    end;
 
-   --  6.
+   --  6. (The digests have the length of their algorithm by their type.)
    declare
-      Ctx    : S.Context;
-      D      : Bytes_32;
+      Ctx    : S.SHA256_Context;
+      D      : S.Digest_256;
       Raised : Boolean;
    begin
       Raised := False;
@@ -243,27 +306,7 @@ begin
       end;
       Check ("SHA-2: Finish without Start", Raised);
 
-      S.Start (Ctx, S.SHA_512);
-      Raised := False;
-      begin
-         S.Finish (Ctx, D);
-      exception
-         when Ada.Assertions.Assertion_Error => Raised := True;   --  the precondition
-         when Program_Error =>   --  the defensive check: the context is erased
-            Raised := not S.Is_Started (Ctx);
-      end;
-      Check ("SHA-2: Finish into a digest of another length (erases the context)", Raised);
-      S.Wipe (Ctx);
-
-      Raised := False;
-      begin
-         S.Hash (S.SHA_384, [1], D);
-      exception
-         when Ada.Assertions.Assertion_Error | Program_Error => Raised := True;
-      end;
-      Check ("SHA-2: Hash into a digest of another length", Raised);
-
-      S.Start (Ctx, S.SHA_256);
+      S.Start (Ctx);
       S.Update (Ctx, [1]);
       S.Finish (Ctx, D);
       Raised := False;
@@ -274,9 +317,9 @@ begin
       end;
       Check ("SHA-2: Update after Finish", Raised);
 
-      S.Start (Ctx, S.SHA_384);
-      S.Update (Ctx, [1, 2]);
-      S.Wipe (Ctx);
-      Check ("SHA-2: Wipe ends the message", not S.Is_Started (Ctx));
+      Check ("SHA-2: Wipe ends the message, SHA-256", A_256.Wipe_Ends);
+      Check ("SHA-2: Wipe ends the message, SHA-384", A_384.Wipe_Ends);
+      Check ("SHA-2: Wipe ends the message, SHA-512", A_512.Wipe_Ends);
+      Check ("SHA-2: Wipe ends the message, SHA-512/256", A_512_256.Wipe_Ends);
    end;
 end Test_SHA2;
