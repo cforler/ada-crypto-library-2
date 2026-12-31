@@ -66,7 +66,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Install the SBOM checker
-        run: pip install --break-system-packages "cyclonedx-python-lib[json-validation]==11.14.0"
+        run: pip install --break-system-packages --require-hashes -r tools/requirements.txt   # pinned with hashes
 
       - name: Archive, SBOM, checksums
         env:

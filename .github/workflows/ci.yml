@@ -112,7 +112,7 @@ jobs:
       # current version (docs/oscal.md); the check is shown to refuse errors.
       - name: OSCAL component definition checked
         run: |
-          python3 -m pip install --break-system-packages --quiet "jsonschema==4.26.0"
+          python3 -m pip install --break-system-packages --quiet --require-hashes -r tools/requirements.txt
           curl -sSfL -o /tmp/catalog.json "$(python3 -c 'import json; d = json.load(open("docs/oscal/acl2-component-definition.json"))["component-definition"]; print([r for r in d["back-matter"]["resources"] if r["title"] == "Anwenderkatalog Grundschutz++"][0]["rlinks"][0]["href"])')"
           tools/check_oscal.py --catalog /tmp/catalog.json
           tools/test_check_oscal.sh /tmp/catalog.json
@@ -543,7 +543,7 @@ jobs:
         with:
           fetch-depth: 0   # acl-check.sh checks that the tag is on main
       - name: Install the SBOM checker
-        run: pip install --break-system-packages "cyclonedx-python-lib[json-validation]==11.14.0"
+        run: pip install --break-system-packages --require-hashes -r tools/requirements.txt
       - name: Archive, SBOM (BSI TR-03183-2) and checksums as for a release
         run: make release-check
       - name: acl-check.sh passes the published release and rejects a damaged archive

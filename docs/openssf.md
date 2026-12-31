@@ -33,31 +33,36 @@ for, see [security-checklist.md](security-checklist.md)).
 
 ## Scorecard: what to expect
 
-| Check | Expected | Why |
+Scores of Scorecard v5.7.0 for `main` (the published results:
+<https://api.securityscorecards.dev/projects/github.com/cforler/ada-crypto-library-2>),
+as of 2026-12-31 and with the changes of #115.
+
+| Check | Score | Why |
 |---|---|---|
 | Binary-Artifacts | 10 | no binaries in the repository |
-| Branch-Protection | high | ruleset on `main`: pull requests, required CI job, linear history, no force pushes; the score depends on the ruleset settings (review count) |
+| Branch-Protection | 4 | ruleset on `main`: pull requests, required CI jobs on an up-to-date branch, linear history, no force pushes or deletion, for admins too; no required approvals, which would block every merge of a project with one maintainer, so the higher tiers stay out of reach |
 | CI-Tests | 10 | every pull request runs CI |
 | CII-Best-Practices | 5 | level "passing" since 2026-12-25 (silver: 7, gold: 10) |
-| Code-Review | low | one maintainer: changes come as pull requests, but nobody else approves them |
-| Contributors | low | one maintainer |
+| Code-Review | 0 | one maintainer: changes come as pull requests, but nobody else approves them |
+| Contributors | 3 | one maintainer, one organization |
 | Dangerous-Workflow | 10 | no `pull_request_target`, no untrusted input in `run:` |
-| Dependency-Update-Tool | 10 | Dependabot for GitHub Actions |
+| Dependency-Update-Tool | 10 | Dependabot for GitHub Actions and the Python packages |
 | Fuzzing | 0 | AFL++ with the GCC plugin ([fuzzing.md](fuzzing.md)) is not among the setups Scorecard detects (OSS-Fuzz, ClusterFuzzLite, the native fuzzing of some languages) |
 | License | 10 | Apache 2.0 in `LICENSE` |
-| Maintained | 10 | regular commits |
-| Packaging | ? | releases are published by a workflow; Scorecard looks for package registries |
-| Pinned-Dependencies | 10 | every action pinned to a commit hash (checked in CI), tool versions fixed |
-| SAST | low | CodeQL and the like do not analyse Ada; GNATprove and the compiler's checks run on every change, but Scorecard does not recognize them |
-| Security-Policy | 10 | `SECURITY.md` with private reporting |
-| Signed-Releases | 10 from the next release | the release has its signed provenance as a file (`adacrypt-X.Y.Z.intoto.jsonl`) from the release after 2.0.0-alpha.1 on |
+| Maintained | 0 until 2027-03-16 | Scorecard rates no repository younger than 90 days (created 2026-12-16); then regular commits |
+| Packaging | -1 (not applicable) | Scorecard looks for workflows that publish to package registries; releases are published as GitHub releases, and Alire's index is updated by pull request |
+| Pinned-Dependencies | 10 | every action pinned to a commit hash (checked in CI); the Python packages pinned with hashes (`tools/requirements.txt`, `pip install --require-hashes`); tool versions fixed |
+| SAST | 10 | CodeQL analyses the workflows, the Python tools and the C helpers of the tests; it does not analyse Ada: the library is checked by GNATprove and the compiler's checks, which Scorecard does not recognize |
+| Security-Policy | 10 | `SECURITY.md` with private reporting and its link, the process and its time limits |
+| Signed-Releases | 10 | every release has its signed provenance as a file (`adacrypt-X.Y.Z.intoto.jsonl`); releases are immutable |
 | Token-Permissions | 10 | `contents: read` by default; write permissions only in the jobs that need them |
 | Vulnerabilities | 10 | no known vulnerabilities (OSV) |
 
-A low score in Code-Review and Contributors follows from a project with
-one maintainer; it changes only with more people. SAST and Fuzzing are
-covered by tools Scorecard does not know; this page and the linked
-documents are the evidence.
+Low scores in Code-Review, Contributors and Branch-Protection follow from
+a project with one maintainer; they change only with more people.
+Fuzzing is covered by a tool Scorecard does not know, and the 10 of SAST
+does not cover the Ada code; this page and the linked documents are the
+evidence.
 
 ## The answers: kept in the repository
 
@@ -240,7 +245,7 @@ Achieved on 2026-12-25. The answers, to be kept true:
 | OSPS-AC-04.01 | Met | The default workflow permissions are read-only, and every workflow declares its permissions at the top; CI rejects a workflow that does not: [.github/workflows/ci.yml](../.github/workflows/ci.yml) |
 | OSPS-BR-02.01 | Met | Every release has a unique Semantic Versioning identifier (alire.toml, signed tag vX.Y.Z); make release-tag refuses existing tags; the tag ruleset forbids moving or deleting them: [docs/releases.md#making-a-release-maintainer](../docs/releases.md#making-a-release-maintainer) |
 | OSPS-BR-04.01 | Met | CHANGELOG.md lists the functional and security changes of each release; the release workflow puts the section into the release notes and refuses a release without one: [CHANGELOG.md](../CHANGELOG.md), [.github/workflows/release.yml](../.github/workflows/release.yml) |
-| OSPS-BR-05.01 | Met | Dependencies come through standard tooling: Alire, pip with exact versions, Ubuntu packages, GitHub Actions pinned to commit hashes: [docs/dependencies.md](../docs/dependencies.md) |
+| OSPS-BR-05.01 | Met | Dependencies come through standard tooling: Alire, pip with exact versions and hashes (tools/requirements.txt), Ubuntu packages, GitHub Actions pinned to commit hashes: [docs/dependencies.md](../docs/dependencies.md) |
 | OSPS-BR-06.01 | Met | Every release asset is accounted for in signed build provenance with its SHA-256 (Sigstore), with checksums and a signed tag: [docs/releases.md#what-a-release-contains](../docs/releases.md#what-a-release-contains) |
 | OSPS-DO-06.01 | Met | How dependencies are selected, obtained and tracked: [docs/dependencies.md](../docs/dependencies.md) |
 | OSPS-DO-07.01 | Met | How to build, with the required toolchain and tools: [README.md#building](../README.md#building), [docs/getting-started.md](../docs/getting-started.md), [docs/build-options.md](../docs/build-options.md) |

@@ -188,7 +188,7 @@
   "osps_br_04_01_status": "Met",
   "osps_br_04_01_justification": "CHANGELOG.md lists the functional and security changes of each release; the release workflow puts the section into the release notes and refuses a release without one: https://github.com/cforler/ada-crypto-library-2/blob/main/CHANGELOG.md, https://github.com/cforler/ada-crypto-library-2/blob/main/.github/workflows/release.yml",
   "osps_br_05_01_status": "Met",
-  "osps_br_05_01_justification": "Dependencies come through standard tooling: Alire, pip with exact versions, Ubuntu packages, GitHub Actions pinned to commit hashes: https://github.com/cforler/ada-crypto-library-2/blob/main/docs/dependencies.md",
+  "osps_br_05_01_justification": "Dependencies come through standard tooling: Alire, pip with exact versions and hashes (tools/requirements.txt), Ubuntu packages, GitHub Actions pinned to commit hashes: https://github.com/cforler/ada-crypto-library-2/blob/main/docs/dependencies.md",
   "osps_br_06_01_status": "Met",
   "osps_br_06_01_justification": "Every release asset is accounted for in signed build provenance with its SHA-256 (Sigstore), with checksums and a signed tag: https://github.com/cforler/ada-crypto-library-2/blob/main/docs/releases.md#what-a-release-contains",
   "osps_do_06_01_status": "Met",

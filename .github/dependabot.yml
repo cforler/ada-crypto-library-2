@@ -6,3 +6,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  # The Python packages of the workflows, pinned with hashes in
+  # tools/requirements.txt (generated from tools/requirements.in).
+  - package-ecosystem: pip
+    directory: /tools
+    schedule:
+      interval: monthly

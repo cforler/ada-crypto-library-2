@@ -38,6 +38,10 @@ the release workflow puts it into the release notes (docs/releases.md).
   repository (docs/releases.md). Verify new releases with
   `--signer-workflow .../release-attest.yml`; `acl-check.sh` knows which
   workflow signed which release.
+- The Python packages of CI and the release build (SBOM and OSCAL
+  checkers) are pinned with hashes, the packages they need included
+  (`tools/requirements.txt`, `pip install --require-hashes`); before, only
+  the direct packages had fixed versions.
 
 ### Added
 
