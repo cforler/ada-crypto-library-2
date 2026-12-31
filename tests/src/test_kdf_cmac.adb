@@ -196,9 +196,9 @@ begin
    --  Properties.
    declare
       Ctx    : AES_CMAC.Context;
-      A      : Byte_Array (0 .. 31);
-      B      : Byte_Array (0 .. 15);
-      C, D   : Byte_Array (0 .. 15);
+      A      : Bytes_32;
+      B      : Bytes_16;
+      C, D   : Bytes_16;
       T1, T2 : Tag;
       Msg    : constant Byte_Array := From_Hex ("00112233");
    begin
@@ -226,7 +226,7 @@ begin
    --  Misuse.
    declare
       Ctx    : AES_CMAC.Context;
-      Out_D  : Byte_Array (0 .. 15);
+      Out_D  : Bytes_16;
       Raised : Boolean := False;
    begin
       begin

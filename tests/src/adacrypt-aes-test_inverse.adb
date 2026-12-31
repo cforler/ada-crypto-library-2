@@ -61,7 +61,7 @@ procedure Adacrypt.AES.Test_Inverse is
    --  Decrypt (Encrypt (X)) = X and Encrypt (Decrypt (X)) = X for many
    --  keys and blocks of every key size (the blocks feed the next key).
    procedure Test_Round_Trip is
-      Key_Bytes : Byte_Array (0 .. 31) := [others => 16#A5#];
+      Key_Bytes : Bytes_32 := [others => 16#A5#];
       X, Y, Z   : Block := [others => 16#3C#];
       All_Ok    : Boolean := True;
       Schedule  : Key_Schedule;

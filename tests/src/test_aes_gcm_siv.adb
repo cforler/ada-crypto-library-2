@@ -190,8 +190,8 @@ begin
    --  Misuse.
    declare
       Ctx     : SIV.Context;
-      M       : Byte_Array (0 .. 3) := [others => 1];
-      C       : Byte_Array (0 .. 3);
+      M       : Bytes_4 := [others => 1];
+      C       : Bytes_4;
       T       : SIV.Tag;
       Success : Boolean;
       Raised  : Boolean := False;

@@ -32,7 +32,7 @@ procedure Fuzz_CMAC is
 
    R : Reader := Make (Input);
    Key_Sel, Trunc_Sel, Pieces_Sel, Flip : Byte;
-   Key_Material : Byte_Array (0 .. 31);
+   Key_Material : Bytes_32;
    Given        : CMAC.Tag;
    Ctx          : CMAC.Context;
 

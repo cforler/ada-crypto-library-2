@@ -11,7 +11,6 @@ is
    use Interfaces;
 
    subtype Word is Unsigned_64;
-   subtype Bytes_4 is Byte_Array (0 .. 3);
    subtype Block_Bytes is Byte_Array (0 .. Block_Length - 1);
 
    Type_Id : constant := 2;   --  y: Argon2id

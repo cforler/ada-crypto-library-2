@@ -38,7 +38,7 @@ is
       Tag             : out Byte_Array)
    is
       Setup : constant Parameters := Ctx.Params;
-      H0    : Engine.Bytes_64;
+      H0    : Bytes_64;
    begin
       Engine.Compute_H0 (Ctx, Password, Salt, Associated_Data, Tag'Length, H0);
       for L in 0 .. Setup.Lanes - 1 loop

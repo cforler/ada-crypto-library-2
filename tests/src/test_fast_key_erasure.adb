@@ -130,7 +130,7 @@ procedure Test_Fast_Key_Erasure is
       --  Get_Random fails with zeros before Seed and after Wipe.
       declare
          Fresh  : RNG.Generator;
-         Output : Byte_Array (0 .. 15) := [others => 16#FF#];
+         Output : Bytes_16 := [others => 16#FF#];
       begin
          RNG.Get_Random (Fresh, Output, Ok);
          Check (Prefix & "Get_Random before Seed fails with zeros",

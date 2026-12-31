@@ -112,7 +112,7 @@ is
    is
       Setup : constant Parameters := Ctx.Params;
       N     : constant Positive := Positive'Min (Tasks, Setup.Lanes);
-      H0    : Engine.Bytes_64;
+      H0    : Bytes_64;
       Ids   : Control;
       Meet  : Barrier (N);
    begin

@@ -17,7 +17,7 @@ is
    --  where the restriction matters.
    pragma Warnings (Off, "violation of restriction ""No_Exception_Handlers""");
 
-   Magic   : constant Byte_Array (0 .. 3) := [16#41#, 16#43#, 16#4D#, 16#43#];  -- "ACMC"
+   Magic   : constant Bytes_4 := [16#41#, 16#43#, 16#4D#, 16#43#];  -- "ACMC"
    Version : constant Byte := 1;
    Window  : constant := 4096;
 

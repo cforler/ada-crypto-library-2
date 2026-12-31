@@ -49,7 +49,7 @@ procedure Fuzz_AEAD is
    R : Reader := Make (Input);
 
    Alg_Byte, Key_Sel, AD_Len, Nonce_Len, Flip_Hi, Flip_Lo : Byte;
-   Key_Material : Byte_Array (0 .. 63);
+   Key_Material : Bytes_64;
 
    Alg : Algorithm;
    Key_Length : Positive;

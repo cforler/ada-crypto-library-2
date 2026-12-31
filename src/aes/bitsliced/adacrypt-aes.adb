@@ -96,7 +96,7 @@ is
          --  fixed block: any round key that differs changes it.
          declare
             --  A buffer of the largest key size: a fixed stack frame.
-            Copy  : Byte_Array (0 .. 31) := [others => 0];  --  0 .. Key'Length - 1 used
+            Copy  : Bytes_32 := [others => 0];  --  0 .. Key'Length - 1 used
             Other : Key_Schedule;
             A, B  : Block;
          begin

@@ -394,6 +394,11 @@ jobs:
       - name: Timing (dudect)
         run: make ARCH=${{ matrix.arch }} dudect
 
+      # Built, not run: the timings of a shared runner say nothing
+      # (L-17).
+      - name: Benchmark builds
+        run: make ARCH=${{ matrix.arch }} bench-build
+
       - name: Tests and constant time with fault detection (ADACRYPT_FAULT=detect)
         run: make ARCH=${{ matrix.arch }} FAULT=detect test ct-check
 

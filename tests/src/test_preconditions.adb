@@ -32,7 +32,7 @@ procedure Test_Preconditions is
    use type Byte;
 
    Key   : constant AES.Key_128 := [for I in 0 .. 15 => Byte (16#40# + I)];
-   Plain : constant Byte_Array (0 .. 31) := [for I in 0 .. 31 => Byte (I)];
+   Plain : constant Bytes_32 := [for I in 0 .. 31 => Byte (I)];
    Fill  : constant Byte := 16#EE#;
 
    --  Runs Call; True if it raised one of the exceptions of a refusal.
@@ -58,7 +58,7 @@ procedure Test_Preconditions is
    procedure Test_SIV is
       package SIV renames AES_CMAC.SIV;
       Ctx     : SIV.Context;
-      Cipher  : Byte_Array (0 .. 31);
+      Cipher  : Bytes_32;
       T       : SIV.Tag;
       Short   : Byte_Array (0 .. 30) := [others => Fill];
       Long    : Byte_Array (0 .. 32) := [others => Fill];
@@ -186,7 +186,7 @@ procedure Test_Preconditions is
       package EN renames AES_GCM.Explicit_Nonce;
       Ctx     : EN.Context;
       N       : constant AES_GCM.Nonce := [others => 9];
-      Cipher  : Byte_Array (0 .. 31);
+      Cipher  : Bytes_32;
       T       : AES_GCM.Tag;
       Long    : Byte_Array (0 .. 32) := [others => Fill];
       Success : Boolean := True;
@@ -223,7 +223,7 @@ procedure Test_Preconditions is
       package GS renames AES_GCM_SIV;
       Ctx     : GS.Context;
       N       : constant GS.Nonce := [others => 5];
-      Cipher  : Byte_Array (0 .. 31);
+      Cipher  : Bytes_32;
       T       : GS.Tag;
       Long    : Byte_Array (0 .. 32) := [others => Fill];
       Success : Boolean := True;

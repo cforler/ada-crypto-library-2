@@ -35,7 +35,7 @@ procedure Fuzz_CCM is
 
    R : Reader := Make (Input);
    Key_Sel, Nonce_Sel, Tag_Sel, AD_Len, Flip_Hi, Flip_Lo : Byte;
-   Key_Material : Byte_Array (0 .. 31);
+   Key_Material : Bytes_32;
    Ctx          : CCM.Context;
 
 begin

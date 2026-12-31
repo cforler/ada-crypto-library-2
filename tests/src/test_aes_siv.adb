@@ -188,7 +188,7 @@ begin
    --  Nonce misuse, single-bit changes, deterministic against nonce-based.
    declare
       Ctx      : SIV.Context;
-      Nonce    : constant Byte_Array (0 .. 15) := [others => 16#42#];
+      Nonce    : constant Bytes_16 := [others => 16#42#];
       AD       : constant Byte_Array (0 .. 20) := [for I in 0 .. 20 => Byte (I)];
       M1       : constant Byte_Array (0 .. 40) := [for I in 0 .. 40 => Byte (I * 3)];
       M2       : Byte_Array := M1;
@@ -244,8 +244,8 @@ begin
    --  Misuse.
    declare
       Ctx     : SIV.Context;
-      M       : Byte_Array (0 .. 3) := [others => 1];
-      C       : Byte_Array (0 .. 3);
+      M       : Bytes_4 := [others => 1];
+      C       : Bytes_4;
       T       : SIV.Tag;
       Success : Boolean;
 

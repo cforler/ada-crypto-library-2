@@ -130,9 +130,9 @@ procedure Test_CTR_DRBG is
       Out_33    : Byte_Array (0 .. 32);
       Out_5     : Byte_Array (0 .. 4);
       Result    : CTR_DRBG.Status;
-      Entropy   : constant Byte_Array (0 .. 31) := [for I in 0 .. 31 => Byte (I)];
-      Nonce     : constant Byte_Array (0 .. 15) := [for I in 0 .. 15 => Byte (32 + I)];
-      Fresh     : constant Byte_Array (0 .. 31) := [for I in 0 .. 31 => Byte (48 + I)];
+      Entropy   : constant Bytes_32 := [for I in 0 .. 31 => Byte (I)];
+      Nonce     : constant Bytes_16 := [for I in 0 .. 15 => Byte (32 + I)];
+      Fresh     : constant Bytes_32 := [for I in 0 .. 31 => Byte (48 + I)];
    begin
       CTR_DRBG.Initialize (Generator, Entropy, Nonce);
 
@@ -157,7 +157,7 @@ procedure Test_CTR_DRBG is
 
    procedure Test_Status is
       Generator : CTR_DRBG.State;
-      Output    : Byte_Array (0 .. 15) := [others => 16#FF#];
+      Output    : Bytes_16 := [others => 16#FF#];
       Result    : CTR_DRBG.Status;
    begin
       CTR_DRBG.Generate (Generator, Output, Result);
@@ -194,13 +194,13 @@ procedure Test_CTR_DRBG is
    --  Get_Random: requests longer than Max_Request_Length are split.
    procedure Test_Get_Random is
       Seed_A, Seed_B : CTR_DRBG.State;
-      Entropy   : constant Byte_Array (0 .. 31) := [for I in 0 .. 31 => Byte (I)];
-      Nonce     : constant Byte_Array (0 .. 15) := [for I in 0 .. 15 => Byte (32 + I)];
+      Entropy   : constant Bytes_32 := [for I in 0 .. 31 => Byte (I)];
+      Nonce     : constant Bytes_16 := [for I in 0 .. 15 => Byte (32 + I)];
       Long      : Byte_Array (0 .. CTR_DRBG.Max_Request_Length + 99);
       Part_1    : Byte_Array (0 .. CTR_DRBG.Max_Request_Length - 1);
       Part_2    : Byte_Array (0 .. 99);
       Key       : AES.Key_128;
-      Ref_Key   : Byte_Array (0 .. 15);
+      Ref_Key   : Bytes_16;
       Result    : CTR_DRBG.Status;
       Ok        : Boolean;
       Raised    : Boolean := False;
@@ -251,8 +251,8 @@ procedure Test_CTR_DRBG is
       --  An empty request still counts as a request.
       declare
          Empty : Byte_Array (1 .. 0);
-         Next  : Byte_Array (0 .. 15);
-         Ref   : Byte_Array (0 .. 15);
+         Next  : Bytes_16;
+         Ref   : Bytes_16;
       begin
          CTR_DRBG.Get_Random (Seed_A, Empty, Ok);
          CTR_DRBG.Generate (Seed_B, Empty, Result);

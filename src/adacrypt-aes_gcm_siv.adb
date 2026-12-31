@@ -33,7 +33,7 @@ is
    use Interfaces;
    use type GF128.Element;
 
-   subtype Block is Byte_Array (0 .. 15);
+   subtype Block is AES.Block;
 
    function "xor" (A, B : GF128.Element) return GF128.Element is
      ((Hi => A.Hi xor B.Hi, Lo => A.Lo xor B.Lo));

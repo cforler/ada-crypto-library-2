@@ -21,15 +21,15 @@ is
 
    use type Byte;
 
-   subtype Block is Byte_Array (0 .. 15);
+   subtype Block is Bytes_16;
 
    --  Keys for AES-128, AES-192 and AES-256. They are distinct types, so a
    --  key of the wrong size is rejected by the compiler. A Byte_Array of
    --  the right length converts explicitly, e.g. Key_128 (Bytes); the
    --  conversion always checks the length.
-   type Key_128 is new Byte_Array (0 .. 15);
+   type Key_128 is new Bytes_16;
    type Key_192 is new Byte_Array (0 .. 23);
-   type Key_256 is new Byte_Array (0 .. 31);
+   type Key_256 is new Bytes_32;
 
    --  Expanded key. It is limited, so it cannot be copied by accident;
    --  call Wipe when it is no longer needed.

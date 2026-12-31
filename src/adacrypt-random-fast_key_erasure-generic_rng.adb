@@ -26,7 +26,7 @@ is
    ------------
 
    procedure Refill (Gen : in out Generator) is
-      Next_Key : Byte_Array (0 .. 31);
+      Next_Key : Bytes_32;
    begin
       --  The keystream of counter mode from counter 0 under the old key:
       --  blocks 0 and 1 the next key, blocks 2 .. Blocks - 1 the buffer.
@@ -63,7 +63,7 @@ is
    ------------
 
    procedure Reseed (Gen : in out Generator; Entropy : AES.Key_256) is
-      Next_Key : Byte_Array (0 .. 31);
+      Next_Key : Bytes_32;
       Now      : Fork.Generation;
    begin
       --  A copy made by fork holds the parent's state: start afresh from

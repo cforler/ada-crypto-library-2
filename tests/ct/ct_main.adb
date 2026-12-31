@@ -164,8 +164,8 @@ procedure CT_Main is
    ----------------
 
    procedure Check_Random is
-      Entropy : Byte_Array (0 .. 31) := [others => 1];
-      Nonce   : Byte_Array (0 .. 15) := [others => 2];
+      Entropy : Bytes_32 := [others => 1];
+      Nonce   : Bytes_16 := [others => 2];
       Seed    : AES.Key_256 := [others => 3];
       Out_1   : Byte_Array (0 .. 1000);
       Key     : AES.Key_128;
@@ -206,7 +206,7 @@ procedure CT_Main is
       Ctx   : Context;
       M     : Byte_Array (0 .. 70) := [others => 16#21#];
       T     : Tag;
-      T4    : Byte_Array (0 .. 3);
+      T4    : Bytes_4;
       Valid : Boolean;
    begin
       Secret (M);
@@ -246,9 +246,9 @@ procedure CT_Main is
       L     : constant SecOC.Layout := SecOC.Profile_3;
       Ctx   : Context;
       PDU   : Byte_Array (0 .. 19) := [others => 16#5A#];
-      FV    : constant Byte_Array (0 .. 7) := [1, 2, 3, 4, 5, 6, 7, 8];
+      FV    : constant Bytes_8 := [1, 2, 3, 4, 5, 6, 7, 8];
       S     : Byte_Array (0 .. SecOC.Secured_Length (L, 20) - 1);
-      A     : Byte_Array (0 .. 3);
+      A     : Bytes_4;
       Valid : Boolean;
    begin
       Secret (PDU);
@@ -274,9 +274,9 @@ procedure CT_Main is
    --  less and of several.
    procedure Check_BLAKE2b;
    procedure Check_BLAKE2b is
-      Key   : Byte_Array (0 .. 31) := [others => 16#3C#];
+      Key   : Bytes_32 := [others => 16#3C#];
       Msg   : Byte_Array (0 .. 300) := [others => 16#A5#];
-      D     : Byte_Array (0 .. 63);
+      D     : Bytes_64;
       Ctx   : BLAKE2b.Context;
       Valid : Boolean;
    begin
@@ -343,7 +343,7 @@ procedure CT_Main is
       M   : Byte_Array (0 .. 100) := [others => 16#66#];
       M2  : Byte_Array (0 .. 100);
       C   : Byte_Array (0 .. 100);
-      T   : Byte_Array (0 .. 15);
+      T   : Bytes_16;
       Ok  : Boolean;
    begin
       Secret (Byte_Array (K192));
@@ -464,7 +464,7 @@ procedure CT_Main is
    end Check_KDF;
 
    procedure Check_Compare is
-      A, B  : Byte_Array (0 .. 15) := [others => 5];
+      A, B  : Bytes_16 := [others => 5];
       Equal : Boolean;
    begin
       Secret (A);

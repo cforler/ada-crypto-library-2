@@ -358,7 +358,7 @@ procedure Dudect_Main is
    -----------------------
 
    --  The same comparison in the library: class 0 equal, class 1 random.
-   Cmp_A, Cmp_B : Byte_Array (0 .. 31) := [others => 0];
+   Cmp_A, Cmp_B : Bytes_32 := [others => 0];
    Cmp_Result : Boolean
    with Volatile;
 
@@ -437,9 +437,9 @@ procedure Dudect_Main is
    --  is a measurement, not a use).
    GCM     : AES_GCM.Explicit_Nonce.Context;
    GCM_N   : constant AES_GCM.Nonce := [others => 7];
-   Message : Byte_Array (0 .. 63);
-   Cipher  : Byte_Array (0 .. 63);
-   Plain   : Byte_Array (0 .. 63);
+   Message : Bytes_64;
+   Cipher  : Bytes_64;
+   Plain   : Bytes_64;
    GCM_Tag : AES_GCM.Tag;
    Bad_Tag : AES_GCM.Tag;
    Ok      : Boolean
@@ -501,8 +501,8 @@ procedure Dudect_Main is
 
    CCM       : AES_CCM.Context;
    CCM_N     : constant Byte_Array (0 .. 12) := [others => 5];
-   CCM_Tag   : Byte_Array (0 .. 7);
-   CCM_Bad   : Byte_Array (0 .. 7);
+   CCM_Tag   : Bytes_8;
+   CCM_Bad   : Bytes_8;
 
    procedure Operate_CCM;
    procedure Operate_CCM is
@@ -563,7 +563,7 @@ procedure Dudect_Main is
    procedure Measure_CMAC is new Measure (Prepare_GCM, Operate_CMAC);
 
    --  Key derivation: class 0 zero master key, class 1 random.
-   KDF_Out : Byte_Array (0 .. 31);
+   KDF_Out : Bytes_32;
 
    procedure Prepare_KDF (Class : Natural);
    procedure Prepare_KDF (Class : Natural) is
@@ -582,13 +582,13 @@ procedure Dudect_Main is
 
    --  AUTOSAR SecOC: check of a forged 28-bit authenticator (profile 3),
    --  one bit off / random. Both fail.
-   SecOC_FV   : constant Byte_Array (0 .. 7) := [1, 2, 3, 4, 5, 6, 7, 8];
-   SecOC_Auth : Byte_Array (0 .. 3);
-   SecOC_Bad  : Byte_Array (0 .. 3);
+   SecOC_FV   : constant Bytes_8 := [1, 2, 3, 4, 5, 6, 7, 8];
+   SecOC_Auth : Bytes_4;
+   SecOC_Bad  : Bytes_4;
 
    procedure Prepare_SecOC (Class : Natural);
    procedure Prepare_SecOC (Class : Natural) is
-      Off : Byte_Array (0 .. 3);
+      Off : Bytes_4;
    begin
       Off := SecOC_Auth;
       Off (0) := Off (0) xor 1;
@@ -605,11 +605,11 @@ procedure Dudect_Main is
 
    --  BLAKE2b, keyed, 300 bytes: class 0 zero key, class 1 random; and the
    --  check of a forged 32-byte tag, one bit off / random.
-   B2_Key    : Byte_Array (0 .. 31);
+   B2_Key    : Bytes_32;
    B2_Data   : Byte_Array (0 .. 299);
-   B2_Digest : Byte_Array (0 .. 31);
-   B2_Tag    : Byte_Array (0 .. 31);
-   B2_Bad    : Byte_Array (0 .. 31);
+   B2_Digest : Bytes_32;
+   B2_Tag    : Bytes_32;
+   B2_Bad    : Bytes_32;
 
    procedure Prepare_BLAKE2b (Class : Natural);
    procedure Prepare_BLAKE2b (Class : Natural) is
@@ -627,7 +627,7 @@ procedure Dudect_Main is
 
    procedure Prepare_BLAKE2b_Verify (Class : Natural);
    procedure Prepare_BLAKE2b_Verify (Class : Natural) is
-      Off : Byte_Array (0 .. 31);
+      Off : Bytes_32;
    begin
       Off := B2_Tag;
       Off (0) := Off (0) xor 1;
@@ -652,7 +652,7 @@ procedure Dudect_Main is
    KW        : AES.KW.Context;
    Wrapped   : Byte_Array (0 .. 39);
    Forged    : Byte_Array (0 .. 39);
-   Unwrapped : Byte_Array (0 .. 31);
+   Unwrapped : Bytes_32;
 
    procedure Prepare_KW (Class : Natural);
    procedure Prepare_KW (Class : Natural) is
@@ -679,8 +679,8 @@ procedure Dudect_Main is
    --  Instantiation and one request: class 0 zero entropy, class 1
    --  random.
    DRBG     : Random.CTR_DRBG.State;
-   Entropy  : Byte_Array (0 .. 31);
-   DRBG_Out : Byte_Array (0 .. 31);
+   Entropy  : Bytes_32;
+   DRBG_Out : Bytes_32;
 
    procedure Prepare_DRBG (Class : Natural);
    procedure Prepare_DRBG (Class : Natural) is

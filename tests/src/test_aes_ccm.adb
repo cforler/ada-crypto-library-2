@@ -266,7 +266,7 @@ begin
       Nonce   : constant Byte_Array (0 .. 12) := [others => 1];
       Long    : constant Byte_Array (0 .. 65_535) := [others => 7];
       Out_Msg : Byte_Array (0 .. 65_535) := [others => 16#AA#];
-      Tag     : constant Byte_Array (0 .. 7) := [others => 0];
+      Tag     : constant Bytes_8 := [others => 0];
       Success : Boolean := True;
    begin
       CCM.Initialize (Ctx, AES.Key_128'[others => 3]);
@@ -275,7 +275,7 @@ begin
              not Success and then (for all X of Out_Msg => X = 0));
       declare
          C       : Byte_Array (0 .. 65_535);
-         T       : Byte_Array (0 .. 7);
+         T       : Bytes_8;
          Raised  : Boolean := False;
       begin
          begin
@@ -330,7 +330,7 @@ begin
       --  A shorter tag is not a prefix of a longer one (the tag length is
       --  in B_0): the same message with tags of 8 and 12 bytes.
       declare
-         T8 : Byte_Array (0 .. 7);
+         T8 : Bytes_8;
          C8 : Byte_Array (0 .. 40);
       begin
          CCM.Encrypt (Ctx, Nonce, AD, M1, C8, T8);
@@ -346,7 +346,7 @@ begin
    declare
       Ctx   : CCM.Context;
       Keyed : CCM.Context;
-      M     : constant Byte_Array (0 .. 3) := [others => 1];
+      M     : constant Bytes_4 := [others => 1];
       Nonce : constant Byte_Array (0 .. 11) := [others => 0];
    begin
       Check ("CCM: Encrypt and Decrypt without a key",
@@ -362,7 +362,7 @@ begin
              and then Refused (Keyed, Nonce, No_Bytes, M, Byte_Array'(0 .. 17 => 0)));
       declare
          C       : Byte_Array (0 .. 4);
-         T       : Byte_Array (0 .. 7);
+         T       : Bytes_8;
          Back    : Byte_Array (0 .. 2);
          Success : Boolean;
          Enc, Dec : Boolean := False;
