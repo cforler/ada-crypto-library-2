@@ -606,6 +606,19 @@ procedure Test_Stack_Scrub is
       when Ada.IO_Exceptions.Device_Error => null;
    end Operate_B2_File_Error;
 
+   --  Raises Device_Error once before the checks of the directory. The
+   --  first exception raised in the program takes one-time work in GCC's
+   --  unwinder (its caches), which leaves addresses on the stack that the
+   --  second run, with the other key, does not: seen as a difference of
+   --  37 bytes, all parts of addresses, about 26 KiB below the caller,
+   --  on some machines only, and only in the first of the two checks.
+   procedure Warm_Up_Exceptions;
+   procedure Warm_Up_Exceptions is
+   begin
+      Operate_B2_File_Error;
+      Memory.Scrub_Stack;
+   end Warm_Up_Exceptions;
+
    procedure Operate_B2_File_Verify_Error;
    procedure Operate_B2_File_Verify_Error is
    begin
@@ -1041,6 +1054,7 @@ begin
    Check_File_Decrypt ("Scrub: AES-GCM file decryption (tag check fails)");
    Check_B2_File ("Scrub: BLAKE2b keyed digest of a file");
    Check_B2_File_Verify ("Scrub: BLAKE2b check of a file (a forgery)");
+   Warm_Up_Exceptions;
    Check_B2_File_Error ("Scrub: BLAKE2b keyed digest of a directory (Device_Error)");
    Check_B2_File_Verify_Error ("Scrub: BLAKE2b check of a directory (Device_Error)");
    Check_GCM_Explicit ("Scrub: AES-GCM explicit nonce");
