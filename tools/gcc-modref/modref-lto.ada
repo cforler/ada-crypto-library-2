@@ -1,5 +1,7 @@
---  Reproducer of a GCC wrong-code bug with -flto (docs/lessons-learned.md,
---  L-18). Split with gnatchop; a correct build prints PASS twice.
+--  Reproducer of GCC PR 130243, wrong code with -flto
+--  (https://gcc.gnu.org/bugzilla/show_bug.cgi?id=130243;
+--  docs/lessons-learned.md, L-18). Split with gnatchop; a correct build
+--  prints PASS twice.
 --  Run it with: make gcc-modref-check
 
 package Types is

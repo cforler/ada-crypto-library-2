@@ -38,7 +38,8 @@ the release workflow puts it into the release notes (docs/releases.md).
 - The library is compiled with `-fno-ipa-modref`: with link-time
   optimization, GCC (12, 13, 15 and 16) removed SHA-2 computations of the
   self-test (L-18). Projects that compile the sources themselves should
-  add it. `make gcc-modref-check` runs a reproducer of the bug.
+  add it. `make gcc-modref-check` runs a reproducer of the bug (GCC PR
+  130243).
 
 - `make stack-check` and every other target now fail when a command
   inside a pipe fails (bash with `pipefail`); before, a stack bound above

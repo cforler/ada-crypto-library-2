@@ -464,8 +464,8 @@ The cause, found by reducing the case (after #108) to a program of about
 - With `-fno-ipa-modref` or `-fno-tree-dse` the code is correct, and so
   it is without link-time optimization. GCC 12.2, 13.2, 15.3, 16.1 and
   16.2 (Debian 16.2.0-9) miscompile the reproducer; 14.2 does not. The
-  same structure in C is compiled correctly. Not reported to GCC yet: an
-  account for its Bugzilla is requested.
+  same structure in C is compiled correctly. Reported to GCC as
+  [PR 130243](https://gcc.gnu.org/bugzilla/show_bug.cgi?id=130243).
 
 The first explanation in #108 was wrong: it read an empty summary of
 `SHA2_Engine.Hash` in a dump as the cause ("writes nothing through its
