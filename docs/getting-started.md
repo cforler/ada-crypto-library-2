@@ -12,7 +12,10 @@ they are built and run in CI, so they always match the current API.
 
 ## 1. Adding the library to your project
 
-ACL 2.0 is not yet in the Alire index. Until it is, use a local copy:
+ACL 2.0 is not yet in the Alire index. Until it is, use a local copy.
+You need Alire 2 (the `alire` package of Debian and Ubuntu is too old);
+[Setting up](setup.md) installs it and the toolchain, and `make
+setup-check` in the copy checks them.
 
 ```sh
 git clone https://github.com/cforler/ada-crypto-library-2.git

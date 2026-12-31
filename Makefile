@@ -31,12 +31,17 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz fuzz-check gcc-modref-check high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
+.PHONY: all build setup-check fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz fuzz-check gcc-modref-check high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
 
 all: build test prove
 
+# A failed build or test run shows what of the setup is wrong, if
+# anything (tools/check_setup.sh, docs/setup.md).
 build:
-	$(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev
+	$(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev || { tools/check_setup.sh; exit 1; }
+
+setup-check:
+	tools/check_setup.sh
 
 # The tests run twice: with preconditions and assertions checked (dev)
 # and without (release), so the defensive checks in the bodies are
@@ -45,7 +50,7 @@ build:
 test: test-dev test-release
 
 test-dev:
-	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev \
+	cd tests && { $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=dev || { ../tools/check_setup.sh; exit 1; }; } \
 	  && ADACRYPT_STRUB=$(STRUB) bin/$(ARCH)/dev/test_main
 
 test-release:
