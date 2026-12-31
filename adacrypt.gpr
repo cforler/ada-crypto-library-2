@@ -190,7 +190,8 @@ library project Adacrypt is
       --  memory, not the caller's arrays passed to it by reference, and
       --  then removed the stores to those arrays as dead: the self-test
       --  compared SHA-2 digests that were never computed
-      --  (docs/lessons-learned.md, L-18; reproducer in tools/gcc-modref).
+      --  (GCC PR 130243; docs/lessons-learned.md, L-18; reproducer in
+      --  tools/gcc-modref).
       --  The option is stored with every function of the library, so it
       --  also holds when an application links the library with -flto.
       "-fno-ipa-modref");
