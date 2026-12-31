@@ -31,7 +31,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz fuzz-check high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
+.PHONY: all build fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz fuzz-check gcc-modref-check high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
 
 all: build test prove
 
@@ -200,6 +200,17 @@ examples:
 # gcc-14-plugin-dev and gprbuild.
 fuzz:
 	tools/fuzz.sh
+
+# Runs the reproducer of the GCC bug that -fno-ipa-modref works around
+# (L-18) with the installed GCC: "still miscompiles" means the option must
+# stay. Not part of any other target.
+gcc-modref-check:
+	@d=$$(mktemp -d) && cp tools/gcc-modref/modref-lto.ada $$d/ && \
+	  $(ALR) -C $(CURDIR)/tests exec -- sh -c 'cd '"$$d"' && gnatchop -q modref-lto.ada && \
+	    gnatmake -q -f -O2 -flto=auto main.adb -largs -O2 -flto=auto && \
+	    out=$$(./main | tr "\n" " ") && gcc --version | head -n 1 && \
+	    if [ "$$out" = "PASS PASS " ]; then echo "gcc-modref-check: correct code"; \
+	    else echo "gcc-modref-check: still miscompiles ($$out)"; fi'
 
 # The fuzz targets checked by the plain compiler (semantics and style, no
 # code, no AFL++), so that a change to an API cannot break them unseen

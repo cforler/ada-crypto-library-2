@@ -185,12 +185,14 @@ library project Adacrypt is
       "-ffunction-sections",
       "-fdata-sections",
       --  No mod/ref analysis between subprograms. With link-time
-      --  optimization, GCC 16.1 derived from it that SHA2_Engine.Hash
-      --  writes nothing through its out parameter, and removed the
-      --  computation of SHA2.SHA512 and the result of SHA2.SHA256 in the
-      --  self-test (docs/lessons-learned.md, L-18). The option is stored
-      --  with every function of the library, so it also holds when an
-      --  application links the library with -flto.
+      --  optimization, GCC (12, 13, 15 and 16; not 14.2) took a call of a
+      --  clone of Constant_Time.Equal_Mask for one that reads only global
+      --  memory, not the caller's arrays passed to it by reference, and
+      --  then removed the stores to those arrays as dead: the self-test
+      --  compared SHA-2 digests that were never computed
+      --  (docs/lessons-learned.md, L-18; reproducer in tools/gcc-modref).
+      --  The option is stored with every function of the library, so it
+      --  also holds when an application links the library with -flto.
       "-fno-ipa-modref");
 
    package Compiler is
