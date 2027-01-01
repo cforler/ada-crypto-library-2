@@ -112,6 +112,7 @@ ALGORITHMS = {
     "blake2b": "BLAKE2b",
     "sha2": "SHA-2",
     "hmac": "HMAC",
+    "pbkdf2": "PBKDF2",
     "ctr_drbg": "CTR_DRBG", "fast_key_erasure": "Fast-key-erasure RNG",
     "kdf_cmac": "AES-CMAC KDF (SP 800-108r1)",
 }

@@ -49,6 +49,14 @@ the release workflow puts it into the release notes (docs/releases.md).
   pieces, for all four hash functions, with a key (`HMAC.Files.SHA256
   (Key, Path)`, `Verify_SHA256`) or a context (`Generate`, `Verify`; the
   context stays as it is). The tags are those of `openssl dgst -hmac`.
+- `PBKDF2` (RFC 8018, NIST SP 800-132) with HMAC over SHA-256, SHA-384,
+  SHA-512 and SHA-512/256: a context type per hash with the iteration
+  count (`Initialize`), `Derive` and `Verify`. The API enforces the
+  minimums of SP 800-132 (1000 iterations, salt and key of at least 16
+  bytes); `OWASP_2026_SHA256` and `OWASP_2026_SHA512` are the iteration
+  counts of the OWASP Password Storage Cheat Sheet. For protocols that
+  prescribe PBKDF2; for new designs `Argon2` is recommended (BSI
+  TR-02102-1).
 
 - `HMAC` (FIPS 198-1, RFC 2104): HMAC-SHA-256, HMAC-SHA-384,
   HMAC-SHA-512 and HMAC-SHA-512/256, in the form of `SHA2`: for each hash

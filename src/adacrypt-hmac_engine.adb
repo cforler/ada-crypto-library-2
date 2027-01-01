@@ -84,6 +84,32 @@ is
       pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
    end Outer_Hash;
 
+   --  The full tag of A || B, without Scrub_Stack, for Iterate: D is its
+   --  buffer for the inner digest, which Iterate wipes once at the end
+   --  (each call leaves the same in its own frame, which would need a wipe
+   --  per iteration).
+   procedure Tag_Unscrubbed
+     (Ctx : Context; A, B : Byte_Array; D : in out Full_Tag; Auth_Tag : out Byte_Array)
+   with Pre => Is_Initialized (Ctx) and then Auth_Tag'Length = Tag_Length (Ctx.Alg);
+
+   procedure Tag_Unscrubbed
+     (Ctx : Context; A, B : Byte_Array; D : in out Full_Tag; Auth_Tag : out Byte_Array)
+   is
+      DL : constant Positive := Tag_Length (Ctx.Alg);
+      W  : SHA2_Engine.Context;   --  the inner hash, then the outer one (less stack)
+   begin
+      SHA2_Engine.Copy (Ctx.Inner, W);
+      SHA2_Engine.Update_Unscrubbed (W, A);
+      SHA2_Engine.Update_Unscrubbed (W, B);
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "Finish_Unscrubbed erases the context");
+      SHA2_Engine.Finish_Unscrubbed (W, D (0 .. DL - 1));
+      SHA2_Engine.Copy (Ctx.Outer, W);
+      SHA2_Engine.Update_Unscrubbed (W, D (0 .. DL - 1));
+      SHA2_Engine.Finish_Unscrubbed (W, Auth_Tag);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+   end Tag_Unscrubbed;
+
    --  The full tag of Message, in one call.
    procedure Compute (Ctx : Context; Message : Byte_Array; Auth_Tag : out Byte_Array)
    with Pre => Is_Initialized (Ctx) and then Auth_Tag'Length = Tag_Length (Ctx.Alg);
@@ -342,5 +368,48 @@ is
       Memory.Scrub_Stack;
       return Mask;
    end Verify_Once_Mask;
+
+   -------------
+   -- Iterate --
+   -------------
+
+   procedure Iterate
+     (Ctx        : Context;
+      Salt       : Byte_Array;
+      Index      : Interfaces.Unsigned_32;
+      Iterations : Positive;
+      Block      : out Byte_Array)
+   is
+      DL  : constant Positive := Tag_Length (Ctx.Alg);
+      INT : constant Bytes_4 :=
+        [Byte'Mod (Interfaces.Shift_Right (Index, 24)),
+         Byte'Mod (Interfaces.Shift_Right (Index, 16)),
+         Byte'Mod (Interfaces.Shift_Right (Index, 8)),
+         Byte'Mod (Index)];
+      U   : Full_Tag := [others => 0];   --  U_j
+      V   : Full_Tag := [others => 0];   --  U_(j+1)
+      D   : Full_Tag := [others => 0];   --  the inner digest of each tag
+   begin
+      Tag_Unscrubbed (Ctx, Salt, INT, D, U (0 .. DL - 1));
+      Block := U (0 .. DL - 1);
+      for J in 2 .. Iterations loop
+         pragma Loop_Invariant (Block'Length = DL);
+         Tag_Unscrubbed (Ctx, U (0 .. DL - 1), U (0 .. -1), D, V (0 .. DL - 1));
+         U := V;
+         for K in 0 .. DL - 1 loop
+            Block (Block'First + K) := Block (Block'First + K) xor U (K);
+         end loop;
+      end loop;
+
+      pragma Warnings (GNATprove, Off, "statement has no effect", Reason => "zeroization");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization");
+      Memory.Wipe (U);
+      Memory.Wipe (V);
+      Memory.Wipe (D);
+      pragma Inspection_Point (U, V, D);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      pragma Warnings (GNATprove, On, "statement has no effect");
+   end Iterate;
 
 end Adacrypt.HMAC_Engine;

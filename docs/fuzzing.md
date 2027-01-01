@@ -34,6 +34,7 @@ call. The layout is described at the top of each target.
 | `fuzz_blake2b` | `BLAKE2b`: any message, key of 0 to 64 bytes, digest of 1 to 64 bytes | one call equals the same in two pieces (and an empty one); keyed with a tag of 16 bytes or more: `Verify` accepts it and rejects it with one bit flipped |
 | `fuzz_sha2` | `SHA2`: any message, every algorithm | one call equals the same in three pieces (and an empty one) |
 | `fuzz_hmac` | `HMAC`: any key (also longer than a block), any message, every hash | function, procedure, `Generate` and three pieces give the same tag; every `Verify` accepts the full and a truncated tag and rejects them with a bit changed |
+| `fuzz_pbkdf2` | `PBKDF2`: any password (also longer than a block), any salt, keys of one to four blocks, every hash | a key is the start of a longer key from the same input; `Verify` accepts the key and its first 16 bytes and rejects both with a bit changed |
 | `fuzz_persistent` | `Nonce_Counters.Persistent` on simulated storage: any slot contents and read status, then deliver, restart (crash), failed and torn writes | never a nonce twice: every nonce is greater than all before it, across restarts and torn writes; no state and no `New_Key` gives `No_State`; a failed write raises `Nonce_Storage_Error` |
 
 The library is built in `dev` mode: its contracts are checked at runtime

@@ -38,6 +38,7 @@ package for which task, and the common mistakes.
   - [Message authentication: HMAC](#message-authentication-hmac)
   - [Hashing: BLAKE2b](#hashing-blake2b)
   - [Password hashing: Argon2id](#password-hashing-argon2id)
+  - [Password-based keys for standards that prescribe it: PBKDF2](#password-based-keys-for-standards-that-prescribe-it-pbkdf2)
   - [Random numbers](#random-numbers)
   - [Self-tests](#self-tests)
 - [Building](#building)
@@ -57,8 +58,7 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b, Argon2id, also with parallel lanes, SHA-2, HMAC (done, unreleased) |
-| later       | PBKDF2                                                                           |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b, Argon2id, also with parallel lanes, SHA-2, HMAC, PBKDF2 (done, unreleased) |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
 ## Status
@@ -92,6 +92,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.BLAKE2b.Files`                   | BLAKE2b digests of files of any size       | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.Argon2`                          | Argon2id password hashing (RFC 9106), sequential | no runtime errors proved; memory zero after every call proved |
 | `Adacrypt.Argon2.Parallel`                 | Argon2id with the lanes in tasks (profile `full`) | not in SPARK (tasks); runs the proved steps     |
+| `Adacrypt.PBKDF2`                          | PBKDF2 with HMAC-SHA-2 (RFC 8018, NIST SP 800-132) | no runtime errors proved                       |
 | `Adacrypt.Random`                          | `Random_Error`, common declarations of the random sources | in SPARK                          |
 | `Adacrypt.Random.Entropy`                  | Platform entropy source                    | spec in SPARK; Linux body not in SPARK            |
 | `Adacrypt.Random.Seeding`                  | Generators and AES-GCM contexts seeded from it | no runtime errors proved                      |
@@ -148,10 +149,12 @@ among the Wycheproof vectors; the table is generated from
 | AES-CMAC KDF (SP 800-108r1) | 26 | NIST ACVP | [`kdf_cmac_acvp.txt`](tests/vectors/kdf_cmac_acvp.txt) |
 | AES-CMAC KDF (SP 800-108r1), with K(0) | 135 | a reference implementation in Python, on the primitives of the package cryptography | [`kdf_cmac_k0.txt`](tests/vectors/kdf_cmac_k0.txt) |
 | AES-CMAC KDF (SP 800-108r1) | 135 | the Python package cryptography (an independent implementation) | [`kdf_cmac_label.txt`](tests/vectors/kdf_cmac_label.txt) |
+| PBKDF2 | 124 | hashlib of the Python standard library (an independent implementation) | [`pbkdf2_ref.txt`](tests/vectors/pbkdf2_ref.txt) |
+| PBKDF2 | 176 | Project Wycheproof | [`pbkdf2_wycheproof.txt`](tests/vectors/pbkdf2_wycheproof.txt) |
 | SHA-2 | 512 | NIST CAVP (SHAVS) | [`sha2_cavp.txt`](tests/vectors/sha2_cavp.txt) |
 | SHA-2 | 400 | NIST CAVP (SHAVS) | [`sha2_cavp_monte.txt`](tests/vectors/sha2_cavp_monte.txt) |
 | SHA-2 | 112 | hashlib of the Python standard library (an independent implementation) | [`sha2_ref.txt`](tests/vectors/sha2_ref.txt) |
-| **all** | 7832 | | |
+| **all** | 8132 | | |
 <!-- /vectors -->
 
 Functional correctness is not yet proved.
@@ -599,6 +602,35 @@ Argon2.Parallel.Verify (Ctx.all, Password, Salt, Stored, Ok);
 How fast both are against the implementations an attacker would use,
 and how to choose the parameters: [docs/argon2.md](docs/argon2.md).
 
+### Password-based keys for standards that prescribe it: PBKDF2
+
+`Adacrypt.PBKDF2` is PBKDF2 (RFC 8018, NIST SP 800-132) with HMAC over
+SHA-256, SHA-384, SHA-512 or SHA-512/256, for protocols and standards
+that require it (AUTOSAR's crypto stack, FIPS 140). It is not
+memory-hard: an attacker with GPUs tries passwords far faster than with
+Argon2id, which BSI TR-02102-1 recommends instead. For new designs use
+`Argon2`.
+
+```ada
+Ctx : PBKDF2.SHA256_Context;
+
+PBKDF2.Initialize (Ctx, Iterations => PBKDF2.OWASP_2026_SHA256);   --  at least 1000
+PBKDF2.Derive (Ctx, Password, Salt, Key);          --  salt and key: at least 16 bytes
+PBKDF2.Verify (Ctx, Password, Salt, Stored, Ok);   --  16 to 64 bytes, constant-time compare
+```
+
+The API enforces the minimums of SP 800-132: 1000 iterations and a salt
+of 128 bits (the key: 128 bits, SP 800-132 asks 112). Choose as many
+iterations as the application can bear: the OWASP Password Storage Cheat
+Sheet asks 600 000 for HMAC-SHA-256 and 220 000 for HMAC-SHA-512
+(`OWASP_2026_SHA256`, `OWASP_2026_SHA512`; check the current sheet). The
+salt is random and new for every password. The time depends only on the
+iteration count and the lengths, not on the password. With 600 000
+iterations a derivation takes about 0.4 s on a desktop CPU (`portable`;
+`make bench`); OpenSSL, with the SHA instructions of the CPU, about five
+times less. An attacker is faster still: choose the count for the
+slowest device that must bear it, and prefer Argon2id where you can.
+
 ### Random numbers
 
 The usual case: one generator, set up once from the platform's entropy
@@ -677,8 +709,8 @@ protected object.
 `Adacrypt.Self_Test.Run` checks the library once at start, before it
 uses keys: every primitive computes a test vector of its standard (FIPS
 197, the GCM specification, RFC 8452, RFC 5297, RFC 4493, SP 800-108r1,
-RFC 7693, FIPS 180-4, RFC 4231, NIST ACVP, the fast-key-erasure
-reference), AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, keyed BLAKE2b and
+RFC 7693, FIPS 180-4, RFC 4231, PBKDF2-HMAC-SHA-256 with two iterations,
+NIST ACVP, the fast-key-erasure reference), AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, keyed BLAKE2b and
 HMAC-SHA-256 must reject a changed tag, and 1024
 bytes from `Random.Entropy` must pass the health tests. This detects
 damaged code and faulty hardware before they produce wrong keys or accept

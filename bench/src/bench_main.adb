@@ -8,6 +8,7 @@
 --  runs on the same machine only.
 
 with Ada.Real_Time;          use Ada.Real_Time;
+with Ada.Command_Line;
 with Ada.Text_IO;            use Ada.Text_IO;
 with Ada.Unchecked_Deallocation;
 
@@ -23,6 +24,7 @@ with Adacrypt.BLAKE2b;
 with Adacrypt.Argon2;
 with Adacrypt.SHA2;
 with Adacrypt.HMAC;
+with Adacrypt.PBKDF2;
 with Adacrypt.Argon2.Parallel;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
@@ -65,6 +67,13 @@ procedure Bench_Main is
       end loop;
       Put_Line (Name & [1 .. 34 - Name'Length => ' ']
                 & Integer'Image (Integer (Best)) & " MB/s");
+      --  No operation here reaches 100 GB/s on one core: such a rate means
+      --  the compiler dropped the call (a Pure function whose result was
+      --  never read: SHA-2 measured "42 703 600 MB/s", #117, L-24).
+      if Best > 100_000.0 then
+         Put_Line ("  implausible: the operation was optimized away");
+         Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);
+      end if;
    end Measure;
 
    procedure Bench_AES is
@@ -314,7 +323,11 @@ procedure Bench_Main is
    procedure Bench_SHA2 (Wide : Boolean; Length : Positive; Label : String);
    procedure Bench_SHA2 (Wide : Boolean; Length : Positive; Label : String) is
       M : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
-      D : Bytes_64;
+      --  Volatile: SHA2 is Pure, so the compiler may drop a call whose
+      --  result is never read (the first version measured nothing: SHA-256
+      --  at "42 703 600 MB/s").
+      D : Bytes_64
+      with Volatile;
 
       procedure Digest is
       begin
@@ -351,6 +364,30 @@ procedure Bench_Main is
       HMAC.Wipe (Ctx);
       Free (M);
    end Bench_HMAC;
+
+   --  One PBKDF2-HMAC-SHA-256 derivation of a key of 32 bytes (seconds,
+   --  best of Rounds) with the iteration count of OWASP
+   --  (OWASP_2026_SHA256: 600 000).
+   procedure Bench_PBKDF2 (Label : String);
+   procedure Bench_PBKDF2 (Label : String) is
+      Password : constant Byte_Array (0 .. 11) := [others => 16#61#];
+      Salt     : constant Bytes_16 := [others => 16#73#];
+      Ctx      : PBKDF2.SHA256_Context;
+      Key      : Bytes_32;
+      Best     : Duration := Duration'Last;
+   begin
+      PBKDF2.Initialize (Ctx, PBKDF2.OWASP_2026_SHA256);
+      for R in 1 .. Rounds loop
+         declare
+            Start : constant Time := Clock;
+         begin
+            PBKDF2.Derive (Ctx, Password, Salt, Key);
+            Best := Duration'Min (Best, To_Duration (Clock - Start));
+         end;
+      end loop;
+      Put_Line (Label & [1 .. 34 - Label'Length => ' ']
+                & Integer'Image (Integer (Float (Best) * 1000.0)) & " ms");
+   end Bench_PBKDF2;
 
    procedure Bench_Random is
       Out_64K : Buffer_Access := new Byte_Array (0 .. 65_535);
@@ -446,6 +483,7 @@ begin
    Bench_SHA2 (True, 1_048_576, "SHA-512 1 MiB");
    Bench_HMAC (64, "HMAC-SHA-256 64 B");
    Bench_HMAC (1_048_576, "HMAC-SHA-256 1 MiB");
+   Bench_PBKDF2 ("PBKDF2-HMAC-SHA-256 600 000 it.");
    Bench_BLAKE2b (64, "64 B");
    Bench_BLAKE2b (1_048_576, "1 MiB");
    Bench_Random;

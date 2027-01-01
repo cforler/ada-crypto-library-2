@@ -52,7 +52,7 @@ GROUPS = [
     ("MAC and KDF", "#eef3e2",
      ["AES_CMAC", "AES_CMAC.KDF", "AES_CMAC.SecOC"]),
     ("Hash and password hashing", "#e6f2f5",
-     ["SHA2", "SHA2_Engine", "HMAC", "HMAC_Engine", "BLAKE2b", "Argon2", "Argon2.Engine"]),
+     ["SHA2", "SHA2_Engine", "HMAC", "HMAC_Engine", "PBKDF2", "PBKDF2_Engine", "BLAKE2b", "Argon2", "Argon2.Engine"]),
     ("AEAD", "#fbeee6",
      ["AES_GCM", "AES_GCM.Engine", "AES_GCM.Explicit_Nonce",
       "AES_GCM.Generic_Context", "AES_GCM_SIV", "AES_CCM", "AES_CMAC.SIV"]),

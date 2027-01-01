@@ -26,10 +26,10 @@ what the application or the platform supplies.
 ```
  application ──calls──▶ public packages (README, "Status")
                          │  AES_GCM, AES_GCM_SIV, AES_CMAC.SIV, AES.KW, AES_CMAC,
-                         │  AES_CMAC.KDF, AES_CMAC.SecOC, SHA2, HMAC, BLAKE2b, Argon2(.Parallel), Random.*, Nonce_Counters.*,
+                         │  AES_CMAC.KDF, AES_CMAC.SecOC, SHA2, HMAC, PBKDF2, BLAKE2b, Argon2(.Parallel), Random.*, Nonce_Counters.*,
                          │  Self_Test, Memory
                          ▼
-                        core (proved with SPARK): AES_Core, AES_CTR, GF128, Argon2.Engine, SHA2_Engine, HMAC_Engine,
+                        core (proved with SPARK): AES_Core, AES_CTR, GF128, Argon2.Engine, SHA2_Engine, HMAC_Engine, PBKDF2_Engine,
                          │  Random_Nonces, Constant_Time, Fault, Memory.Scrub_Stack
                          ▼
  platform ◀──calls──── Random.Entropy (getrandom), Fork (fork detection),

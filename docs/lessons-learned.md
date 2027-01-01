@@ -41,6 +41,9 @@ how we know the change works (a check that can fail).
 - [L-21: a fresh machine could not build the project (2026-12-31)](#l-21-a-fresh-machine-could-not-build-the-project-2026-12-31)
 - [L-22: scripts without the executable bit reached CI again (2027-01-01)](#l-22-scripts-without-the-executable-bit-reached-ci-again-2027-01-01)
 - [L-23: a rule of the checklist that nothing enforced (2027-01-01)](#l-23-a-rule-of-the-checklist-that-nothing-enforced-2027-01-01)
+- [L-24: a benchmark that measured nothing (2027-01-01)](#l-24-a-benchmark-that-measured-nothing-2027-01-01)
+- [L-25: a suppression the policy promised, but CI could not see (2027-01-01)](#l-25-a-suppression-the-policy-promised-but-ci-could-not-see-2027-01-01)
+- [L-26: pushed without running the checks (2027-01-01)](#l-26-pushed-without-running-the-checks-2027-01-01)
 
 <!-- /toc -->
 
@@ -653,3 +656,70 @@ added, the check reported exactly the three types still missing
 (`AES.Key_128`, `Key_192`, `AES_CMAC.SIV.Context`). The mutants it
 concerns (HMAC's `Wipe (Ctx.Work)` and the seven deleted calls of
 `test_hmac`) are now killed.
+
+## L-24: a benchmark that measured nothing (2027-01-01)
+
+**What happened.** While adding PBKDF2 to the benchmark (#117), SHA-256
+and SHA-512 showed "42 703 600 MB/s" for 1 MiB. The benchmark from the
+SHA-2 pull request (#108) assigned the results of the functions
+`SHA2.SHA256` and `SHA2.SHA512` to a variable that nothing read. `SHA2`
+is `Pure`, so GCC removed the calls. No document had used the numbers.
+
+**Why the process allowed it.** Nobody looked at the numbers: CI only
+builds the benchmark (`make bench-build`), and nothing in it rejects an
+impossible result.
+
+**What changed** (#117): the digest in `Bench_SHA2` is `Volatile`, which
+keeps every call. `Measure` now fails (exit status, and a line
+"implausible") for a rate above 100 GB/s, which no operation reaches on
+one core. Benchmarks of functions of `Pure` packages store the result in
+a `Volatile` object.
+
+**How we know it works.** The corrected benchmark shows SHA-256 at
+237 MB/s, the speed of HMAC-SHA-256 over 1 MiB, as it should be. The old
+result would have failed the new check.
+
+## L-25: a suppression the policy promised, but CI could not see (2027-01-01)
+
+**What happened.** CodeQL flagged `tools/gen_wycheproof_pbkdf2.py` (#117)
+for writing "passwords" to a file: the public inputs of Wycheproof's test
+vectors. `docs/analysis-policy.md` says a false positive is suppressed at
+its place, with the reason. The `# codeql[...]` comment did nothing: the
+step "No findings" skips results with `suppressions` in the SARIF, but
+CodeQL fills that field only when its suppression query runs, and the
+workflow did not run it.
+
+**Why the process allowed it.** The rule and the step were written
+together, but the way to suppress was never tried: no finding had needed
+it before.
+
+**What changed** (#117): the CodeQL job of CI runs
+`codeql/python-queries:AlertSuppression.ql` besides `security-extended`
+for the Python tools, so a `# codeql[rule]` comment on the line before a
+finding suppresses it in the SARIF. The first suppression,
+in `gen_wycheproof_pbkdf2.py`, has its reason next to it. GitHub's
+default setup (Security > Code scanning) does not read these comments:
+there the alert is dismissed with the same reason.
+
+**How we know it works.** The CodeQL job of #117 passes with the
+suppression in place, and failed without it.
+
+## L-26: pushed without running the checks (2027-01-01)
+
+**What happened.** In #117 a commit that added L-25 to this file was
+pushed without `make checks`: its table of contents was out of date, and
+the job "Changes" failed in CI. That meant another hour of CI, because
+the mutation shards start again with every push.
+
+**Why the process allowed it.** Running `make checks` before a push was a
+habit, not a check. It was skipped for "only a document".
+
+**What changed** (#117): `tools/git-hooks/pre-push` runs
+`tools/check_docs.py check` before every push (a few seconds), once it is
+enabled with `git config core.hooksPath tools/git-hooks` (docs/setup.md).
+That catches the documents that disagree with the code; the rest of
+`make checks` still runs in CI.
+
+**How we know it works.** With the table of contents of this file out of
+date, the hook refused the push; after `tools/check_docs.py render` it
+let it pass.

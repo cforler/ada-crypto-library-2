@@ -420,6 +420,20 @@ is
       Memory.Scrub_Stack;
    end Finish;
 
+   ------------------------------------------
+   -- Update_Unscrubbed, Finish_Unscrubbed --
+   ------------------------------------------
+
+   procedure Update_Unscrubbed (Ctx : in out Context; Data : Byte_Array) is
+   begin
+      Absorb (Ctx, Data);
+   end Update_Unscrubbed;
+
+   procedure Finish_Unscrubbed (Ctx : in out Context; Digest : out Byte_Array) is
+   begin
+      Final (Ctx, Digest);
+   end Finish_Unscrubbed;
+
    ----------
    -- Hash --
    ----------
