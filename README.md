@@ -12,9 +12,9 @@ dependencies, and usable on full as well as light/embedded runtimes.
 
 libadacrypt replaces the
 [Ada Crypto Library](https://github.com/cforler/Ada-Crypto-Library) 0.8.x,
-which is no longer maintained. Both come from the same author and serve
-the same purpose, but nothing else carries over: libadacrypt is a new
-design with new code, not a continuation of the old library.
+which is no longer maintained. Both originate from the same author and
+serve the same purpose, but libadacrypt starts from a clean slate: a new
+design and new code, nothing carried over from the old library.
 
 New to libadacrypt or to cryptographic code? Start with
 [Getting started](docs/getting-started.md): setup, a first program, which
