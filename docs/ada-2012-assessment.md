@@ -1,7 +1,7 @@
 # Ada 2012 for client projects: effort assessment
 
 Status: assessment, nothing changed yet. Measured on 2027-01-01 with GNAT
-16.1 (Alire toolchain `gnat_native`), on `main` plus the text and hex
+16.1 (Alire toolchain `gnat_native`), on `main` with the text and hex
 conversions of #120.
 
 <!-- toc -->
