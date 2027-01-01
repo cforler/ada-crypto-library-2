@@ -1,4 +1,4 @@
-/* Ada Crypto Library 2.0 -- constant-time check (make ct-check)
+/* libadacrypt -- constant-time check (make ct-check)
  * SPDX-License-Identifier: Apache-2.0
  *
  * Marks memory as secret or public for Valgrind's memcheck. Memcheck

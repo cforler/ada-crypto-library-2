@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of AES-CMAC for files
+--  libadacrypt -- tests of AES-CMAC for files
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Tags of files equal the tags of their contents in memory; changed

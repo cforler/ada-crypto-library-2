@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of HMAC for files
+--  libadacrypt -- tests of HMAC for files
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Tags of files equal the tags of their contents in memory, for every

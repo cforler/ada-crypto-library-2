@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of the AES-GCM contexts
+--  libadacrypt -- tests of the AES-GCM contexts
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The contexts manage keys and nonces and pack nonce, ciphertext and tag

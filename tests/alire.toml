@@ -1,5 +1,5 @@
 name = "adacrypt_tests"
-description = "Tests and proofs for the Ada Crypto Library 2.0"
+description = "Tests and proofs for the libadacrypt"
 version = "2.0.0-dev"
 authors = ["Christian Forler"]
 maintainers-logins = ["cforler"]

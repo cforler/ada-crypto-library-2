@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The platform's entropy source, for keys, seeds and other random values.

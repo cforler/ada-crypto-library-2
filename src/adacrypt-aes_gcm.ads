@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AES-GCM authenticated encryption (NIST SP 800-38D), with 96-bit nonces

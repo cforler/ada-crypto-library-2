@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of CTR_DRBG
+--  libadacrypt -- tests of CTR_DRBG
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. NIST ACVP vectors from vectors/ctr_drbg_acvp.txt

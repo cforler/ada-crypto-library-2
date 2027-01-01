@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  SP 800-38F in the indexed form of RFC 3394, 2.2: the wrapped key is

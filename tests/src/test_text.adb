@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of the text and hex conversions
+--  libadacrypt -- tests of the text and hex conversions
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Adacrypt.To_Bytes, To_String, To_Hex, Is_Hex, From_Hex (procedures)

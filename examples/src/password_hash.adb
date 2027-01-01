@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: storing and checking a password
+--  libadacrypt -- example: storing and checking a password
 --  with Argon2id
 --  SPDX-License-Identifier: Apache-2.0
 --

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 """Worst-case stack use of every public operation, computed statically.
 
@@ -9,7 +9,7 @@ call) and adds up the frames along the deepest call chain from each public
 operation: each subprogram declared in the visible part of a spec in
 --specs (overloads are reported together, with the largest bound).
 
-The bound is sound for the library itself because ACL 2.0 has
+The bound is sound for the library itself because libadacrypt has
   * no recursion (a cycle in the call graph is reported as an error),
   * no indirect calls (static binding only; one is reported as an error),
   * only frames of fixed size (a "dynamic" frame is reported as an error).

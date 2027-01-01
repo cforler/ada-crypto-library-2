@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- test access to Adacrypt.Random.Health
+--  libadacrypt -- test access to Adacrypt.Random.Health
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The bytes a Monitor keeps: the sample before (repetition count) and

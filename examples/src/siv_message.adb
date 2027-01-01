@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: AES-SIV, without polynomial MAC
+--  libadacrypt -- example: AES-SIV, without polynomial MAC
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AES-SIV (RFC 5297) from AES-CMAC and counter mode: a message with a

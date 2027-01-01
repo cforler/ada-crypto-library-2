@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: encrypting a message with AES-GCM
+--  libadacrypt -- example: encrypting a message with AES-GCM
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The sender encrypts a message under a random key; the receiver
@@ -20,7 +20,7 @@ procedure GCM_Message is
    use type Byte;
 
    Key     : AES.Key_256;
-   Message : constant Byte_Array := Text.To_Bytes ("Hello, ACL 2.0!");
+   Message : constant Byte_Array := Text.To_Bytes ("Hello, libadacrypt!");
 
    --  Associated data is authenticated but not encrypted: a header, a
    --  protocol version, the name of the recipient.

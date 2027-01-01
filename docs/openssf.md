@@ -10,7 +10,7 @@ security practices of a project visible to its users:
   scanning.
 - **[OpenSSF Best Practices badge](https://www.bestpractices.dev)** is a
   questionnaire the maintainer fills in once and keeps current; it links
-  every answer to evidence. ACL 2.0 holds the level "passing" and the
+  every answer to evidence. libadacrypt holds the level "passing" and the
   OSPS Baseline level 2 ([project 18698](https://www.bestpractices.dev/projects/18698),
   both badges in the README); the answers are below.
 
@@ -198,7 +198,7 @@ of the last 6 months answered within 14 days).
 ## OSPS Baseline, level 1 (baseline-1)
 
 The Best Practices site also assesses the
-[OSPS Baseline](https://baseline.openssf.org). ACL 2.0 holds level 1
+[OSPS Baseline](https://baseline.openssf.org). libadacrypt holds level 1
 and level 2 since 2026-12-25 ([project 18698](https://www.bestpractices.dev/projects/18698),
 badge in the README). The answers, to be kept true:
 
@@ -293,7 +293,7 @@ required approval".
 | OSPS-QA-06.03 | Met | Every major change adds or updates tests; a fixed bug gets a test that fails without the fix: [CONTRIBUTING.md#requirements-for-a-change](../CONTRIBUTING.md#requirements-for-a-change) |
 | OSPS-QA-07.01 | Unmet | Single maintainer: every pull request is opened under the maintainer's account, and GitHub does not allow approving one's own pull request; planned once a second reviewer exists: [docs/openssf.md#osps-baseline-level-3-baseline-3](../docs/openssf.md#osps-baseline-level-3-baseline-3) |
 | OSPS-SA-03.02 | Met | Attack surface (entry points, critical paths, protection) and threat model: [docs/design.md#attack-surface](../docs/design.md#attack-surface) |
-| OSPS-VM-04.02 | N/A | No known vulnerability in a component of ACL 2.0; a non-exploitable one would get a VEX statement: [docs/analysis-policy.md#software-composition-analysis](../docs/analysis-policy.md#software-composition-analysis) |
+| OSPS-VM-04.02 | N/A | No known vulnerability in a component of libadacrypt; a non-exploitable one would get a VEX statement: [docs/analysis-policy.md#software-composition-analysis](../docs/analysis-policy.md#software-composition-analysis) |
 | OSPS-VM-05.01 | Met | Thresholds for remediation of SCA findings by severity and for licences: [docs/analysis-policy.md#software-composition-analysis](../docs/analysis-policy.md#software-composition-analysis) |
 | OSPS-VM-05.02 | Met | No open SCA finding above the thresholds before a release: [docs/analysis-policy.md#software-composition-analysis](../docs/analysis-policy.md#software-composition-analysis) |
 | OSPS-VM-05.03 | Met | The CI job Dependency review blocks pull requests that add dependencies with known vulnerabilities or malware advisories: [.github/workflows/ci.yml](../.github/workflows/ci.yml), [docs/analysis-policy.md#software-composition-analysis](../docs/analysis-policy.md#software-composition-analysis) |

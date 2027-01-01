@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AES-SIV (RFC 5297): authenticated encryption that needs no nonce, or

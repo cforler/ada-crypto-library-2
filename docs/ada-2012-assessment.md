@@ -29,8 +29,8 @@ conversions of #120.
 A client project must compile in Ada 2022 today
 ([getting-started.md](getting-started.md), section 1; L-27). A new Alire
 crate compiles in Ada 2012, and so do many existing projects, coding
-standards and qualified toolchains. How much work would it take for ACL
-2.0 to work with client projects in Ada 2012?
+standards and qualified toolchains. How much work would it take for
+libadacrypt to work with client projects in Ada 2012?
 
 ## What a client compiler reads
 
@@ -155,7 +155,7 @@ old or qualified toolchain), or who builds with `-gnatN`:
 - about two days. And it does not make the library build on an old
   compiler by itself: the SPARK aspects `Exceptional_Cases` and
   `Always_Terminates` need a recent GNAT in any language mode. Which is
-  the oldest GNAT that builds ACL 2.0 was not measured here.
+  the oldest GNAT that builds libadacrypt was not measured here.
 
 Recommended only on a concrete request.
 

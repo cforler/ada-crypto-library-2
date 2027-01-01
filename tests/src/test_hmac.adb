@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of HMAC
+--  libadacrypt -- tests of HMAC
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. RFC 4231 (vectors/hmac_rfc4231.txt, from tools/gen_rfc4231.py):

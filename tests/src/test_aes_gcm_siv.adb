@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of AES-GCM-SIV
+--  libadacrypt -- tests of AES-GCM-SIV
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. Project Wycheproof (vectors/aes_gcm_siv_wycheproof.txt, from

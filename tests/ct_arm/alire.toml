@@ -1,5 +1,5 @@
 name = "adacrypt_ct_arm"
-description = "Constant time of the Ada Crypto Library 2.0 on ARM Cortex-M, in QEMU"
+description = "Constant time of the libadacrypt on ARM Cortex-M, in QEMU"
 version = "2.0.0-dev"
 authors = ["Christian Forler"]
 maintainers-logins = ["cforler"]

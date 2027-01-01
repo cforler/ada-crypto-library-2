@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- continuous health tests (Random.Health.Checked_Fill)
+--  libadacrypt -- continuous health tests (Random.Health.Checked_Fill)
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The health tests of the entropy source run continuously, from one

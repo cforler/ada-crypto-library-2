@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- test access to Adacrypt.Random.CTR_DRBG
+--  libadacrypt -- test access to Adacrypt.Random.CTR_DRBG
 --  SPDX-License-Identifier: Apache-2.0
 
 package body Adacrypt.Random.CTR_DRBG.Testing is

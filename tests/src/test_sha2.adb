@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of SHA-2
+--  libadacrypt -- tests of SHA-2
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. NIST CAVP (vectors/sha2_cavp.txt, from tools/gen_cavp_sha2.py):

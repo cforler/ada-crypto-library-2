@@ -28,10 +28,10 @@ packages, AFL++, the toolchain.
 
 | Finding | Threshold |
 |---|---|
-| a vulnerability in a dependency of the library at runtime (GNAT runtime, C library) that affects ACL 2.0 | treated like a vulnerability of the library (SECURITY.md): disclosed and documented in the next release at the latest |
+| a vulnerability in a dependency of the library at runtime (GNAT runtime, C library) that affects libadacrypt | treated like a vulnerability of the library (SECURITY.md): disclosed and documented in the next release at the latest |
 | a vulnerability of severity critical or high in a tool of build, CI or release | fixed (updated, replaced or removed) within 14 days, and before any release |
 | medium or low | fixed within 90 days, and before the next release |
-| a vulnerability that does not affect ACL 2.0 (the vulnerable function is not used) | declared non-exploitable: a VEX statement (OpenVEX, in the security advisory or `vex/`) and the suppression in the same pull request |
+| a vulnerability that does not affect libadacrypt (the vulnerable function is not used) | declared non-exploitable: a VEX statement (OpenVEX, in the security advisory or `vex/`) and the suppression in the same pull request |
 | a malware advisory | removed at once; any release built with it is examined and, if affected, disclosed |
 | licence | the library itself takes no dependency under a licence other than the GNAT runtime exception or the C library's LGPL; tools must be under an OSI-approved licence; a tool under another licence is replaced before the next release |
 

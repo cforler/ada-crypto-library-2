@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 #
 # Prints the section of VERSION from CHANGELOG.md (without its heading),

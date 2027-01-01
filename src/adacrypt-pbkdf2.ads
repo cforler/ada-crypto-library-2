@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  PBKDF2 (RFC 8018, 5.2; NIST SP 800-132) with HMAC over SHA-2: a key

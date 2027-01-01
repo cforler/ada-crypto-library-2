@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest in the Ada Crypto Library 2.0.
+Thank you for your interest in the libadacrypt.
 
 <!-- toc -->
 **Contents**

@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Architecture variant "aesni" (ADACRYPT_ARCH): x86-64 CPUs with the AES

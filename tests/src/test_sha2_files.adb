@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of SHA-2 for files
+--  libadacrypt -- tests of SHA-2 for files
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Digests of files equal the digests of their contents in memory, for

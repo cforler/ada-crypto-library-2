@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- stack use of the main operations (make bench)
+--  libadacrypt -- stack use of the main operations (make bench)
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Measured, not estimated: an area below the caller is filled with a

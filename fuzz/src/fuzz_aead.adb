@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: authenticated encryption
+--  libadacrypt -- fuzz target: authenticated encryption
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AES-GCM, AES-GCM-SIV, AES-SIV and deterministic AES-SIV with inputs

@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: HMAC of a message and of a file
+--  libadacrypt -- example: HMAC of a message and of a file
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  HMAC-SHA-256 of a message, and of a file with HMAC.Files (the tag of

@@ -1,6 +1,6 @@
 # Releases
 
-How a release of the Ada Crypto Library 2.0 is made, what it contains,
+How a release of the libadacrypt is made, what it contains,
 and how to check that what you downloaded is what was released.
 
 <!-- toc -->

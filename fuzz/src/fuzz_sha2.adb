@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: SHA-2
+--  libadacrypt -- fuzz target: SHA-2
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Any message, every algorithm. Input layout:

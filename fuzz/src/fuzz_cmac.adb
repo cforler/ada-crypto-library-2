@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: AES-CMAC
+--  libadacrypt -- fuzz target: AES-CMAC
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Input layout:

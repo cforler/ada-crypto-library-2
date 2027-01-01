@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 #
 # Creates the signed release tag. The tag name is taken from the version

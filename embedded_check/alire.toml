@@ -1,5 +1,5 @@
 name = "adacrypt_embedded_check"
-description = "Builds the Ada Crypto Library 2.0 for ARM Cortex-M with a light runtime"
+description = "Builds the libadacrypt for ARM Cortex-M with a light runtime"
 version = "2.0.0-dev"
 authors = ["Christian Forler"]
 maintainers-logins = ["cforler"]

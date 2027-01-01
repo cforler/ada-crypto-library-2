@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: encrypting a file with AES-GCM
+--  libadacrypt -- example: encrypting a file with AES-GCM
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Encrypts a file of any size into a segmented file and decrypts it

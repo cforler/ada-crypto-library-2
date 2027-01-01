@@ -1,8 +1,8 @@
 #!/bin/sh
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 #
-# Checks a release of ACL 2.0 the way docs/releases.md describes, in one
+# Checks a release of libadacrypt the way docs/releases.md describes, in one
 # go: downloads the release files and checks
 #
 #   1. checksums      SHA256SUMS and SHA512SUMS match the files;
@@ -121,7 +121,7 @@ work=$(mktemp -d); trap 'rm -rf "$work"; [ -n "$keep" ] || rm -rf "$dir"' EXIT
 
 archive=adacrypt-$version.tar.gz
 sbom=adacrypt-$version.cdx.json
-echo "ACL 2.0 release $tag"
+echo "libadacrypt release $tag"
 echo "Files in $dir"
 
 # --- Download --------------------------------------------------------------

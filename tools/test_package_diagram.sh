@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 #
 # tools/package_diagram.py check can fail: in a copy of the repository it

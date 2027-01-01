@@ -1,4 +1,4 @@
-/* Ada Crypto Library 2.0 -- constant time on ARM Cortex-M (make ct-arm)
+/* libadacrypt -- constant time on ARM Cortex-M (make ct-arm)
  * SPDX-License-Identifier: Apache-2.0
  *
  * Reads the QEMU log of tests/ct_arm (-d exec,nochain,cpu, one

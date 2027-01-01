@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests that no trace of a secret is left on the stack
+--  libadacrypt -- tests that no trace of a secret is left on the stack
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Test_Wipe_Stack looks for secrets in the form in which an object stores

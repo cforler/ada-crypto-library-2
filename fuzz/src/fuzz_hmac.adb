@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: HMAC
+--  libadacrypt -- fuzz target: HMAC
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Any key, any message, every hash function. Input layout:

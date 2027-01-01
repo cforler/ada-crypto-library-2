@@ -1,4 +1,4 @@
-# Ada Crypto Library 2.0 -- release provenance
+# libadacrypt -- release provenance
 # SPDX-License-Identifier: Apache-2.0
 #
 # Called by release.yml only. Attests the build provenance of the release

@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --
 --  Scenario variables:
 --    ADACRYPT_RANDOM       linux | none

@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  ADACRYPT_STACK_SCRUB = "on": clears 8 KiB of stack below the caller.

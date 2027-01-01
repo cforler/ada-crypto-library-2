@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of AES-KW and AES-KWP
+--  libadacrypt -- tests of AES-KW and AES-KWP
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. RFC 3394, 4.1 .. 4.6 (KW) and RFC 5649, 6 (KWP).
@@ -8,7 +8,7 @@
 --       invalid:    Unwrap fails and returns only zeros, also for lengths
 --                   the mode never produces;
 --       acceptable: wrapping an 8-byte key with KW (one block, outside
---                   RFC 3394); ACL 2.0 rejects it.
+--                   RFC 3394); libadacrypt rejects it.
 --  3. NIST ACVP (vectors/aes_kw_acvp.txt and aes_kwp_acvp.txt, from
 --     tools/gen_acvp_kw.py): wrap and unwrap, every key size.
 --  4. A reference implementation of W in this test (on AES.Encrypt_Block)

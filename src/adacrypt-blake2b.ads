@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  BLAKE2b (RFC 7693): a hash function with digests of 1 to 64 bytes,

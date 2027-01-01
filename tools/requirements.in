@@ -1,4 +1,4 @@
-# Ada Crypto Library 2.0 -- Python packages of the CI and release workflows
+# libadacrypt -- Python packages of the CI and release workflows
 # SPDX-License-Identifier: Apache-2.0
 #
 # The direct requirements; tools/requirements.txt pins them and every

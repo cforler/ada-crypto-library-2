@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: SHA-2 and BLAKE2b, of data and of files
+--  libadacrypt -- example: SHA-2 and BLAKE2b, of data and of files
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The SHA-256 digest of "abc" (FIPS 180-4), the same digest of a file

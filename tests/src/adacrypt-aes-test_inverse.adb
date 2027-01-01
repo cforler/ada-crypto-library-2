@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of the inverse AES cipher
+--  libadacrypt -- tests of the inverse AES cipher
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  A child of Adacrypt.AES, so that it may use the private packages

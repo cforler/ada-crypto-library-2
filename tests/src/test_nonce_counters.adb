@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of the nonce counters
+--  libadacrypt -- tests of the nonce counters
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Nonce_Counter: sequences, carries, the fixed part, exhaustion and

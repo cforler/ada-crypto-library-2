@@ -2,7 +2,7 @@
 
 [`docs/oscal/acl2-component-definition.json`](oscal/acl2-component-definition.json)
 describes, in the machine-readable format OSCAL (Open Security Controls
-Assessment Language, NIST, version 1.1.2), how ACL 2.0 supports the
+Assessment Language, NIST, version 1.1.2), how libadacrypt supports the
 requirements of the BSI catalogue **Grundschutz++** (Anwenderkatalog)
 when an institution uses the library in its software.
 
@@ -10,7 +10,7 @@ when an institution uses the library in its software.
 
 Grundschutz++ certifies the information security management of an
 institution, not a product. An institution that builds or operates
-software with ACL 2.0 has to show how its requirements are met. A
+software with libadacrypt has to show how its requirements are met. A
 component definition is the form in which a supplier states what its
 component contributes: the institution's tools (for example the BSI's
 Stand-der-Technik-Bibliothek and OSCAL editors) import it into the
@@ -21,7 +21,7 @@ For every requirement it lists:
 
 - the requirement (`control-id` from the catalogue, with its German
   title);
-- what ACL 2.0 does to meet or support it (`description`);
+- what libadacrypt does to meet or support it (`description`);
 - what remains the application's or institution's part (`remarks`,
   "Responsibility of the application: ...");
 - the evidence in this repository (`links` to the documents in

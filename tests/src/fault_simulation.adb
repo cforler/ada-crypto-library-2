@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fault simulation for the tests
+--  libadacrypt -- fault simulation for the tests
 --  SPDX-License-Identifier: Apache-2.0
 
 with Interfaces;

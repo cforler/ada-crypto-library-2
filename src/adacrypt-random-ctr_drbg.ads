@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  CTR_DRBG with AES-256 and derivation function (NIST SP 800-90A Rev. 1,

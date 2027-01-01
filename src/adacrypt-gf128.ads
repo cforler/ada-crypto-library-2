@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Multiplication in GF(2^128) as GHASH defines it (NIST SP 800-38D,

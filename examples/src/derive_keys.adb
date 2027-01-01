@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: deriving keys from a master key
+--  libadacrypt -- example: deriving keys from a master key
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  A control unit holds one master key and derives from it a key for

@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: AES-CCM as a protocol prescribes it
+--  libadacrypt -- example: AES-CCM as a protocol prescribes it
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Protocols with AES-CCM (Bluetooth LE, IEEE 802.15.4, CoAP/OSCORE) fix

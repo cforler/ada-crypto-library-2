@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of Wipe
+--  libadacrypt -- tests of Wipe
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Wipe promises that no secret is left in an object. The postconditions

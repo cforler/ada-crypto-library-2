@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of fork detection (Linux)
+--  libadacrypt -- tests of fork detection (Linux)
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Objects with state set up before fork must refuse to work in the

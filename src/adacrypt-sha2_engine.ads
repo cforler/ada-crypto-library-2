@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The engine of SHA-2 (FIPS 180-4): SHA-256, SHA-384, SHA-512 and

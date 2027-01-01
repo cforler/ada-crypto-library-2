@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of AES in counter mode
+--  libadacrypt -- tests of AES in counter mode
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  A child of Adacrypt, so that it may use the private package AES_CTR.

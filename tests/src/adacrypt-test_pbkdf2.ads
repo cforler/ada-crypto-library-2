@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of PBKDF2
+--  libadacrypt -- tests of PBKDF2
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  A child of Adacrypt, so that it can run the vectors below the minimums

@@ -1,6 +1,6 @@
 # High-integrity use
 
-The Ada Crypto Library 2.0 is meant to be usable in safety- and
+The libadacrypt is meant to be usable in safety- and
 security-critical systems: automotive (ISO 26262, ISO/SAE 21434,
 UNECE R155/R156) and avionics (DO-178C with its supplements DO-333 on
 formal methods and DO-332 on object-oriented technology, DO-326A/ED-202A

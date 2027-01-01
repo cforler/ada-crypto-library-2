@@ -250,7 +250,7 @@
   "osps_sa_03_02_status": "Met",
   "osps_sa_03_02_justification": "Attack surface (entry points, critical paths, protection) and threat model: https://github.com/cforler/libadacrypt/blob/main/docs/design.md#attack-surface",
   "osps_vm_04_02_status": "N/A",
-  "osps_vm_04_02_justification": "No known vulnerability in a component of ACL 2.0; a non-exploitable one would get a VEX statement: https://github.com/cforler/libadacrypt/blob/main/docs/analysis-policy.md#software-composition-analysis",
+  "osps_vm_04_02_justification": "No known vulnerability in a component of libadacrypt; a non-exploitable one would get a VEX statement: https://github.com/cforler/libadacrypt/blob/main/docs/analysis-policy.md#software-composition-analysis",
   "osps_vm_05_01_status": "Met",
   "osps_vm_05_01_justification": "Thresholds for remediation of SCA findings by severity and for licences: https://github.com/cforler/libadacrypt/blob/main/docs/analysis-policy.md#software-composition-analysis",
   "osps_vm_05_02_status": "Met",

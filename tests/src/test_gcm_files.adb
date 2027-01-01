@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of AES-GCM file encryption
+--  libadacrypt -- tests of AES-GCM file encryption
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Encrypted files are compared byte for byte with a reference built here

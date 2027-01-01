@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- benchmarks (make bench)
+--  libadacrypt -- benchmarks (make bench)
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Throughput of the main operations in MB/s (10**6 bytes per second).

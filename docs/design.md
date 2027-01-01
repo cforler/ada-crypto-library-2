@@ -1,6 +1,6 @@
 # Design and security assessment
 
-What ACL 2.0 consists of, who acts on it and how, and what is most
+What libadacrypt consists of, who acts on it and how, and what is most
 likely to go wrong. The details are in the documents linked from each
 section; the security checklist ([security-checklist.md](security-checklist.md))
 records how every risk is guarded and what has been found.
@@ -19,7 +19,7 @@ records how every risk is guarded and what has been found.
 
 ## The library in one picture
 
-ACL 2.0 is a library: it has no process, network connection, daemon or
+libadacrypt is a library: it has no process, network connection, daemon or
 configuration of its own. An application calls it; it calls back only
 what the application or the platform supplies.
 

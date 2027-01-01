@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: authenticating a file with AES-CMAC
+--  libadacrypt -- example: authenticating a file with AES-CMAC
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Writes the tag of a file next to it (firmware.bin.acmac) and checks

@@ -1,6 +1,6 @@
 # Choosing a variant
 
-ACL 2.0 comes in architecture variants (`ADACRYPT_ARCH`) that compute the
+libadacrypt comes in architecture variants (`ADACRYPT_ARCH`) that compute the
 same results but differ in speed and in what they need from the CPU to
 keep secrets out of the running time. This guide explains the trade-off,
 so that you can pick the variant that fits your project. When in doubt,
@@ -33,7 +33,7 @@ injection has countermeasures of its own (`ADACRYPT_FAULT=detect`, see
 [High integrity](high-integrity.md#fault-injection)); power analysis
 needs measures of the hardware.
 
-## How ACL 2.0 keeps secrets out of the running time
+## How libadacrypt keeps secrets out of the running time
 
 - **AES** is bitsliced in `portable`, `32` and `64`: no tables, no
   memory addresses and no branches that depend on keys or data. `aesni`

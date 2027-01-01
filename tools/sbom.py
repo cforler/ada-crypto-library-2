@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 """SBOM of a release archive, after BSI TR-03183-2 v2.1.0 (CycloneDX 1.6, JSON).
 
@@ -79,14 +79,14 @@ def main():
                 "type": "application", "name": "tools/sbom.py", "version": version,
                 "manufacturer": {"url": [REPO]}}]},
             # Creator of the SBOM (5.2.1): no email address, so the project's URL.
-            "manufacturer": {"name": "Ada Crypto Library project", "url": [REPO]},
+            "manufacturer": {"name": "libadacrypt project", "url": [REPO]},
             "component": {
                 "type": "library",
                 "bom-ref": primary,
                 "manufacturer": {"name": "Christian Forler", "url": [REPO]},
                 "name": "adacrypt",
                 "version": version,
-                "description": "Ada Crypto Library 2.0: cryptographic primitives in SPARK/Ada "
+                "description": "libadacrypt: cryptographic primitives in SPARK/Ada "
                                "(source code release)",
                 # Distribution licence (5.2.2); CycloneDX 1.6 allows one
                 # expression. The original licence (5.2.4) is the same: the

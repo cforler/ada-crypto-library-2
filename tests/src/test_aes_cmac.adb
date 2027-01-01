@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of AES-CMAC
+--  libadacrypt -- tests of AES-CMAC
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. RFC 4493, Section 4: the four examples (AES-128).

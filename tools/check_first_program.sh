@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 #
 # Follows section 2 of docs/getting-started.md ("A first program") in an
@@ -26,7 +26,7 @@ alr -n with adacrypt --use=../libadacrypt > /dev/null
 cp "$repo/examples/src/first.adb" ./src/first.adb
 alr -n build > build.log 2>&1 || { cat build.log; exit 1; }
 out=$(./bin/first)
-if [ "$out" != "Decrypted: Hello, ACL 2.0!" ]; then
+if [ "$out" != "Decrypted: Hello, libadacrypt!" ]; then
   echo "first-program-check: unexpected output: $out"
   exit 1
 fi

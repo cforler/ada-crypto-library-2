@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of the fast-key-erasure generators
+--  libadacrypt -- tests of the fast-key-erasure generators
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Compares RNG_256 and RNG_768 against vectors/fast_key_erasure.txt,

@@ -1,4 +1,4 @@
-# Ada Crypto Library 2.0 -- release
+# libadacrypt -- release
 # SPDX-License-Identifier: Apache-2.0
 #
 # Runs when the maintainer pushes a signed tag vX.Y.Z (docs/releases.md):
@@ -143,7 +143,7 @@ jobs:
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
           {
-            echo "Release $VERSION of the Ada Crypto Library 2.0."
+            echo "Release $VERSION of the libadacrypt."
             echo
             tools/changelog_section.sh "$VERSION"
             echo

@@ -1,4 +1,4 @@
-/* Ada Crypto Library 2.0 -- timing check (make dudect)
+/* libadacrypt -- timing check (make dudect)
  * SPDX-License-Identifier: Apache-2.0
  *
  * The cycle counter of the CPU, with barriers so that the timed call

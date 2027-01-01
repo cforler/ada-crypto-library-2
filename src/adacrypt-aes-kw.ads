@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AES key wrap: AES-KW (NIST SP 800-38F, 6.2; RFC 3394) and AES key wrap

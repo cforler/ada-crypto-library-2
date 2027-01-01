@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: nonces that survive a restart
+--  libadacrypt -- example: nonces that survive a restart
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  A control unit keeps its AES-GCM key for years. Its nonce counter must

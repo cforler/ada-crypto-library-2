@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: a key from a passphrase with PBKDF2
+--  libadacrypt -- example: a key from a passphrase with PBKDF2
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  PBKDF2-HMAC-SHA-256 (RFC 8018, NIST SP 800-132), where a standard

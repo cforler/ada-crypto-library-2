@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- benchmarks (make bench)
+--  libadacrypt -- benchmarks (make bench)
 --  SPDX-License-Identifier: Apache-2.0
 
 with "../adacrypt.gpr";

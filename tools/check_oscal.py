@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
-"""Checks the OSCAL component definition of ACL 2.0 (docs/oscal.md).
+"""Checks the OSCAL component definition of libadacrypt (docs/oscal.md).
 
   - valid against the OSCAL 1.1.2 component-definition schema
     (tools/oscal/, NIST's schema; Python's re lacks the Unicode classes
