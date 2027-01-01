@@ -45,6 +45,7 @@ how we know the change works (a check that can fail).
 - [L-25: a suppression the policy promised, but CI could not see (2027-01-01)](#l-25-a-suppression-the-policy-promised-but-ci-could-not-see-2027-01-01)
 - [L-26: pushed without running the checks (2027-01-01)](#l-26-pushed-without-running-the-checks-2027-01-01)
 - [L-27: a guide nobody had followed (2027-01-01)](#l-27-a-guide-nobody-had-followed-2027-01-01)
+- [L-28: constant-time code checked at one optimization level only (2027-01-01)](#l-28-constant-time-code-checked-at-one-optimization-level-only-2027-01-01)
 
 <!-- /toc -->
 
@@ -751,3 +752,33 @@ followed the steps of the guide.
 **How we know it works.** Without the Ada 2022 switch the script fails
 with the error a new user saw; with it, the program prints its message.
 A changed line in the guide's code block fails `tools/check_docs.py`.
+
+## L-28: constant-time code checked at one optimization level only (2027-01-01)
+
+**What happened.** #120 added hex conversions in constant time. Locally
+they passed `make ct-check` and the stack test, at the default level.
+In CI the jobs "Optimization levels" and "ARM64" failed: at `-O0`,
+`Character'Val (Natural (C and 16#FF#))` kept its range check, a branch
+on a digit of a key; at `-O3`, the helper `Decode` was inlined into
+`Is_Hex` and left characters of a key in its frame, below which
+`Scrub_Stack` clears. Checklist item C3 already said "write `Byte'Mod
+(X)`, never `Byte (X and 16#FF#)`".
+
+**Why the process allowed it.** C3 was a rule to remember; only the CI
+job that compiles at every level could see a break of it, and the list
+of checks run before a pull request had `make ct-check` at one level
+only. `make opt-check` takes about 15 minutes, so it was left out.
+
+**What changed** (#120):
+- `tools/check_docs.py` (check `narrowing`, in `make checks` and the
+  pre-push hook) rejects a narrowing conversion of a value masked with
+  `16#FF#` in `src/`. The two such conversions of public values (KDF,
+  SecOC) became `Byte'Mod` too, so the rule has no exceptions.
+- Helpers that handle a secret digit (`Digit`, `Decode`) are
+  `No_Inline`, so their temporaries stay in frames that the scrub clears.
+- Before a pull request that changes code in `src/` that handles
+  secrets, `make opt-check` runs too (docs/setup.md, section 4).
+
+**How we know it works.** The conversion as first written fails
+`tools/check_docs.py`; `make opt-check` passes at `-O0`, `-O1`, `-O3` and
+with `-flto`.

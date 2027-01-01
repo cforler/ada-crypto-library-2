@@ -22,19 +22,26 @@ is
 
    --  The hex digit of N (0 .. 15): '0' .. '9' are 48 .. 57, 'a' .. 'f'
    --  97 .. 102 = 48 + N + 39. The 39 is masked in for N > 9.
+   --  Digit and Decode are never inlined: their temporaries (a nibble,
+   --  a character of a key in hex) then live in their own frames, below
+   --  the caller, where Memory.Scrub_Stack clears them. Inlined at -O3,
+   --  they were spilled into the frame of Is_Hex, which the scrub does
+   --  not reach (Test_Stack_Scrub, make opt-check).
    function Digit (N : U32) return Character
-   with Pre => N < 16;
+   with Pre => N < 16, No_Inline;
 
    function Digit (N : U32) return Character is
       C : constant U32 := 48 + N + (39 and (0 - Less (9, N)));
    begin
-      return Character'Val (Natural (C and 16#FF#));
+      --  'Mod and a Byte: no range check, which at -O0 GNAT would
+      --  compile into a branch on the digit (make opt-check).
+      return Character'Val (Byte'Mod (C));
    end Digit;
 
    --  The value of the hex digit C, and Bad = 1 if C is none (then Value
    --  is 0). No branch on C.
    procedure Decode (C : Character; Value : out U32; Bad : out U32)
-   with Post => Value < 16 and then Bad <= 1;
+   with Post => Value < 16 and then Bad <= 1, No_Inline;
 
    procedure Decode (C : Character; Value : out U32; Bad : out U32) is
       X     : constant U32 := Character'Pos (C);
@@ -148,7 +155,7 @@ is
          pragma Loop_Invariant (Bad <= 1 and then Bytes'Length = Text'Length / 2);
          Decode (Text (Text'First + 2 * I), Hi, B1);
          Decode (Text (Text'First + 2 * I + 1), Lo, B2);
-         Bytes (Bytes'First + I) := Byte (Hi * 16 + Lo);
+         Bytes (Bytes'First + I) := Byte'Mod (Hi * 16 + Lo);   --  no range check
          Bad := Bad or B1 or B2;
       end loop;
 

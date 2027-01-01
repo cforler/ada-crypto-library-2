@@ -101,6 +101,14 @@ seconds): a push whose documents disagree with the code (a table of
 contents, a generated table, a link) is refused. `make checks` is the
 full set, which CI runs.
 
+A change to code in `src/` that handles secrets also needs `make
+opt-check` (about 15 minutes) before the pull request: the
+constant-time and stack checks at `-O0`, `-O1`, `-O3` and with `-flto`.
+Each level has broken such code once: at `-O0` range checks become
+branches, at `-O3` inlining moves temporaries into frames the stack
+scrubbing does not reach (L-28). The ARM64 job of CI has no local
+counterpart on x86-64.
+
 ## Other tools
 
 Some targets need tools outside Alire; `make` names them when they are

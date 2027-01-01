@@ -58,7 +58,7 @@ is
    is
       St : State;
       ID : constant Byte_Array (0 .. 1) :=
-        [Byte (Shift_Right (Data_ID, 8)), Byte (Data_ID and 16#FF#)];
+        [Byte (Shift_Right (Data_ID, 8)), Byte'Mod (Data_ID)];
       F  : Byte_Array (0 .. Max_Freshness_Bits / 8 - 1) := [others => 0];
       N  : constant Natural := Freshness'Length;
    begin

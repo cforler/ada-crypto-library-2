@@ -137,7 +137,6 @@ af4494a538bc AES_CCM.Compute_Tag: Clear (S) of the CBC-MAC state deleted: the fr
 fcddb0673b1f AES_CCM.Decrypt (fault detection): "and" of the second tag check turned into "or": the second check guards against a fault in the masked decryption outside AES (the XOR of the keystream); the simulated faults are injected only at Fault.Inject points, all inside AES and Tag_Compare, which detect them first, so no simulated fault reaches the combination (as for AES-GCM-SIV, backlog 65ca65cec285).
 #
 # src/adacrypt.adb (text and hex conversions, #120)
-ccaadecbdc67 Adacrypt.Digit: C and 16#FF# -> 16#7F#: equivalent; C is at most 48 + 15 + 39 = 102, below 128. The mask only makes the conversion to Character provable.
 6e94db4a4a17 Adacrypt.Decode: X - 48 -> X + 48: equivalent; the result is taken modulo 16 (and 16#F#), and 48 = 3 * 16.
 ed143013b684 Adacrypt.To_Hex: defensive check Bytes'Length > Natural'Last / 2 -> >=: differs only for a Byte_Array of exactly Natural'Last / 2 bytes (1 GiB), too large for a test; the other half of the check (the length of Text) is tested.
 51b44a61eb9b Adacrypt.To_Bytes: Memory.Scrub_Stack deleted: the loop calls nothing, so no frame below is left to clear; the call clears the call-used registers that held characters of a password (checklist Z5), which the stack test cannot see.
