@@ -277,6 +277,20 @@ is
       pragma Inspection_Point (Ctx);
    end Wipe;
 
+   --------------
+   -- Copy_Key --
+   --------------
+
+   procedure Copy_Key (Source : Context; Target : out Context) is
+   begin
+      SHA2_Engine.Copy (Source.Inner, Target.Inner);
+      SHA2_Engine.Copy (Source.Outer, Target.Outer);
+      SHA2_Engine.Wipe (Target.Work);
+      Target.Alg         := Source.Alg;
+      Target.Initialized := True;
+      Target.Started     := False;
+   end Copy_Key;
+
    -------------------
    -- Generate_Once --
    -------------------

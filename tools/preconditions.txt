@@ -81,6 +81,12 @@ BLAKE2b.Verify b47883e4 result: "BLAKE2b: Verify of a (correct) tag of 15 bytes 
 Constant_Time.Apply_Mask 13d04811 harmless: the mask comes from Equal_Mask (0 or 16#FF#) everywhere in the library; another value clears only some bits of Data, which is what such a caller asked for, and reveals nothing
 Constant_Time.Equal 23d75b4a result: "Equal: arrays of different lengths are not equal"
 Constant_Time.Equal_Mask 23d75b4a result: "Equal_Mask: arrays of different lengths are not equal"
+HMAC.Files.Generate 0d36c21f checked: "HMAC files: Generate with a context without a key"
+HMAC.Files.Verify 5f917818 result: "HMAC files: Verify of a tag of 15 bytes is refused" (False); checked: "HMAC files: Verify with a context without a key"
+HMAC.Files.Verify_SHA256 9f889eba result: "HMAC files: Verify_SHA256 of a tag of 15 bytes is refused" (False); also "HMAC files: Verify_SHA256 of a tag longer than the digest is refused"
+HMAC.Files.Verify_SHA384 86980582 result: "HMAC files: Verify_SHA384 of a tag of 15 bytes is refused" (False)
+HMAC.Files.Verify_SHA512 06409ec4 result: "HMAC files: Verify_SHA512 of a tag of 15 bytes is refused" (False)
+HMAC.Files.Verify_SHA512_256 9f889eba result: "HMAC files: Verify_SHA512_256 of a tag of 15 bytes is refused" (False)
 HMAC.Finish 420b0754 callee: "HMAC: Finish without Start"; Finish passes the context to HMAC_Engine.Finish, which checks it and ends the message
 HMAC.Finish_Verify 16227e64 callee: "HMAC: Finish_Verify of a tag of 15 bytes (ends the message)"; HMAC_Engine.Finish_Verify checks the context and the tag length and ends the message
 HMAC.Generate 0d36c21f callee: "HMAC: Generate without a key"; HMAC_Engine.Generate checks the context (the tag length is fixed by the type)

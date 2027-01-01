@@ -57,6 +57,7 @@ a5eb7fabfa8e HMAC_Engine.Update: Memory.Scrub_Stack deleted: as d9a2731437d0; SH
 0b14754eda0c HMAC_Engine.Finish: Memory.Scrub_Stack deleted: as cc341022adcc (Final ends with SHA2_Engine.Finish).
 3a4202b418c7 HMAC_Engine.Generate_Once: Memory.Scrub_Stack deleted: as cc341022adcc; the local context is wiped before.
 29884f0e170f HMAC_Engine.Generate: defensive check "no key or tag length" or else -> and then: a public Generate always passes a tag of the digest's length (fixed tag types), so the mutant differs only without a key; then Compute finishes a copy of the unstarted inner state, which SHA2_Engine.Finish refuses with Program_Error as well. Kept so that the refusal names HMAC and nothing is hashed.
+331e2f05acb4 HMAC_Engine.Copy_Key: SHA2_Engine.Wipe (Target.Work) deleted: every caller starts a message right after it (HMAC.Files), and Start sets all of Work; the wipe makes the out parameter whole (SPARK flow analysis) and keeps a copy that is never started clean.
 8e5775946f9b HMAC_Engine.Update: length limit > -> >=: differs only for a message of exactly the limit of the hash (2 EiB for SHA-256), as 9289c0b96817 for SHA-2.
 ee8209204a71 HMAC_Engine.Update: SHA2_Engine.Wipe (Ctx.Work) on refusal deleted: the refusal is reached for a context without a started message (Work already erased by Finish, Finish_Verify or Set_Key) or at the length limit (unreachable in a test, as 8e5775946f9b).
 470779b5047a HMAC_Engine.Finish: SHA2_Engine.Wipe (Ctx.Work) on refusal deleted: the refusal is reached for a context without a started message (nothing to erase) or a tag of the wrong length, which no caller can pass (the public Finish takes the fixed tag type). The same wipe in Finish_Verify, where a short tag is reachable, is tested (Test_Wipe).
@@ -75,6 +76,20 @@ d21dd04ff2a3 SHA2.Files.File_Hash: Memory.Wipe (Buffer) deleted: as 6f33c70bb85d
 b06823d131d1 SHA2.Files.File_Hash: Memory.Wipe (Buffer) on an error of the file system deleted: as d21dd04ff2a3.
 65802c47cbe5 SHA2.Files.File_Hash: Wipe (Ctx) on an error of the file system deleted: Ctx is local to File_Hash and gone after the exception; the test of a missing file cannot look into it. Kept: the state depends on what was read before the error.
 #
+# src/full/adacrypt-hmac-files.adb (HMAC.Files)
+8c4245d57182 HMAC.Files Key_Tag: Memory.Scrub_Stack deleted: File_Tag ends with HMAC_Engine.Finish (SHA2_Engine.Finish clears the stack below itself) and wipes its copy of the key and its buffer; Keyed is wiped before. The call clears the call-used registers (checklist Z5), which the stack test cannot see (Test_Stack_Scrub checks the procedure forms and the context).
+d4936793545b HMAC.Files Key_Tag: Memory.Scrub_Stack on the way out of an exception deleted: as 8c4245d57182; File_Tag's handler wipes its copy of the key and its buffer.
+81b862fd2723 HMAC.Files Verify_Mask: Memory.Scrub_Stack deleted: as 8c4245d57182; the full tag is wiped before.
+8badad4db3c9 HMAC.Files Verify_Mask: Memory.Scrub_Stack on the way out of an exception deleted: as d4936793545b.
+21fb89f5f145 HMAC.Files Key_Verify_Mask: Memory.Scrub_Stack deleted: as 81b862fd2723; Verify_Mask, the call before, scrubs too.
+7253dba288e7 HMAC.Files Key_Verify_Mask: Memory.Scrub_Stack on the way out of an exception deleted: as d4936793545b.
+4c7d4e8f57c4 HMAC.Files Generate (SHA-256 context): Memory.Scrub_Stack deleted: as 8c4245d57182.
+3acfb630a8cf HMAC.Files Generate (SHA-384 context): Memory.Scrub_Stack deleted: as 8c4245d57182.
+98a0807f3cdc HMAC.Files Generate (SHA-512 context): Memory.Scrub_Stack deleted: as 8c4245d57182.
+e1a9e6938c0a HMAC.Files Generate (SHA-512/256 context): Memory.Scrub_Stack deleted: as 8c4245d57182.
+d27d25f39a99 HMAC.Files File_Tag: Memory.Wipe (Buffer) deleted: the buffer holds the contents of the file, not the key, so the stack test (two keys) cannot see it; the Scrub_Stack of every caller clears it too. Kept for builds with ADACRYPT_STACK_SCRUB=off, where the contents of the file would stay on the stack.
+b9b80ff489ec HMAC.Files File_Tag: Memory.Wipe (Buffer) on the way out of an exception deleted: as d27d25f39a99.
+
 # src/full/adacrypt-blake2b-files.adb (BLAKE2b.Files)
 6f33c70bb85d BLAKE2b.Files.Digest_Of_File: Memory.Wipe (Buffer) deleted: the read window holds the contents of the file, secret only for files with secret contents; Test_Stack_Scrub compares runs that differ in the key, and cannot give the file other contents per run. Kept for such files.
 00cfead62c01 BLAKE2b.Files.Digest_Of_File: Memory.Wipe (Buffer) on an error of the file system deleted: as 6f33c70bb85d.
