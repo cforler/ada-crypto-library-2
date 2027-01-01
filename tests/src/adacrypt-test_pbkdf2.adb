@@ -114,6 +114,40 @@ procedure Adacrypt.Test_PBKDF2 is
    package P_512 is new Public (P.SHA512_Context, P.Initialize, P.Derive, P.Verify);
    package P_512_256 is new Public (P.SHA512_256_Context, P.Initialize, P.Derive, P.Verify);
 
+   --  Verify refuses a salt of 15 bytes also for the key that was derived
+   --  with that salt: only the length check can refuse it (a key derived
+   --  with another salt would fail the comparison anyway).
+   generic
+      type Context is private;
+      Alg : H.Algorithm;
+      with procedure Initialize (Ctx : out Context; Iterations : Positive);
+      with procedure Verify
+        (Ctx : Context; Password, Salt, Stored : Byte_Array; Valid : out Boolean);
+   function Refuses_Short_Salt return Boolean;
+
+   function Refuses_Short_Salt return Boolean is
+      Ctx    : Context;
+      Salt   : constant Byte_Array (0 .. 14) := [others => 3];
+      Stored : Bytes_32;
+      Valid  : Boolean := True;
+   begin
+      E.Derive (Alg, [1, 2], Salt, 1000, Stored);
+      Initialize (Ctx, 1000);
+      Verify (Ctx, [1, 2], Salt, Stored, Valid);
+      return not Valid;
+   exception
+      when Ada.Assertions.Assertion_Error => return True;
+   end Refuses_Short_Salt;
+
+   function Short_256 is
+     new Refuses_Short_Salt (P.SHA256_Context, H.SHA_256, P.Initialize, P.Verify);
+   function Short_384 is
+     new Refuses_Short_Salt (P.SHA384_Context, H.SHA_384, P.Initialize, P.Verify);
+   function Short_512 is
+     new Refuses_Short_Salt (P.SHA512_Context, H.SHA_512, P.Initialize, P.Verify);
+   function Short_512_256 is
+     new Refuses_Short_Salt (P.SHA512_256_Context, H.SHA_512_256, P.Initialize, P.Verify);
+
    procedure Run (Name, Alg : String; Password, Salt : Byte_Array; Iterations : Positive;
                   Expected : Byte_Array);
    procedure Run (Name, Alg : String; Password, Salt : Byte_Array; Iterations : Positive;
@@ -218,6 +252,8 @@ begin
    end;
 
    --  3. Misuse.
+   Check ("PBKDF2: Verify with a salt of 15 bytes is refused, for every hash",
+          Short_256 and then Short_384 and then Short_512 and then Short_512_256);
    declare
       Ctx    : P.SHA512_Context;
       Salt   : constant Bytes_16 := [others => 1];

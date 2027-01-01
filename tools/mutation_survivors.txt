@@ -62,6 +62,9 @@ a5eb7fabfa8e HMAC_Engine.Update: Memory.Scrub_Stack deleted: as d9a2731437d0; SH
 ee8209204a71 HMAC_Engine.Update: SHA2_Engine.Wipe (Ctx.Work) on refusal deleted: the refusal is reached for a context without a started message (Work already erased by Finish, Finish_Verify or Set_Key) or at the length limit (unreachable in a test, as 8e5775946f9b).
 470779b5047a HMAC_Engine.Finish: SHA2_Engine.Wipe (Ctx.Work) on refusal deleted: the refusal is reached for a context without a started message (nothing to erase) or a tag of the wrong length, which no caller can pass (the public Finish takes the fixed tag type). The same wipe in Finish_Verify, where a short tag is reachable, is tested (Test_Wipe).
 
+# src/adacrypt-pbkdf2_engine.adb (PBKDF2, private engine of PBKDF2, #117)
+074f8d983e5f PBKDF2_Engine.Compute: HMAC_Engine.Wipe (H) deleted: H, the password's HMAC state, lies in the frame of Compute, and both callers (Derive, Verify_Mask) end with Memory.Scrub_Stack, which clears it, so the stack test cannot see the deletion. Kept for builds with ADACRYPT_STACK_SCRUB=off, where the state would stay on the stack.
+
 # src/adacrypt-sha2_engine.adb (SHA-2, private engine of SHA2)
 4657e1973edd SHA2_Engine.Absorb: Data'Length - Pos >= BL -> > BL: equivalent; exactly one block left with an empty buffer is then copied into the buffer and compressed from there, the same block.
 9289c0b96817 SHA2_Engine.Update_Checked: length limit > -> >=: differs only for a message of exactly Max_Message_Length bytes (2 EiB for SHA-256); no test can hash that much.
