@@ -28,6 +28,9 @@ with "illegal character, replaced by "("" in `adacrypt.ads`. Add to its
 "*".ada_version = "ada2022"
 ```
 
+(What it would take to lift this requirement:
+[Ada 2012 for client projects](ada-2012-assessment.md).)
+
 Without Alire, add the project file to yours and compile with
 `-gnat2022`:
 
