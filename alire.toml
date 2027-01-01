@@ -1,7 +1,8 @@
 name = "adacrypt"
 description = "Constant-time, SPARK-verified interoperable cryptography in pure Ada"
 long-description = """
-libadacrypt: standardised cryptographic primitives in SPARK, free
+libadacrypt, the Ada Crypto Library 2.0: standardised cryptographic
+primitives in SPARK, free
 of C dependencies, constant-time and usable on full as well as light
 runtimes: AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, the AES-CMAC KDF
 of SP 800-108r1, AES-KW and AES-KWP, AES-CMAC for AUTOSAR SecOC, SHA-2,

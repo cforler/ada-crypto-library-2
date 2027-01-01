@@ -4,11 +4,18 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18698/badge)](https://www.bestpractices.dev/projects/18698)
 [![OpenSSF Baseline](https://www.bestpractices.dev/projects/18698/baseline)](https://www.bestpractices.dev/projects/18698)
 
-Standardised cryptography in pure Ada/SPARK: constant-time, free of C
-dependencies, and usable on full as well as light/embedded runtimes.
+libadacrypt, the Ada Crypto Library 2.0: standardised cryptography in
+pure Ada/SPARK, constant-time, free of C dependencies, and usable on full
+as well as light/embedded runtimes.
 
 > **Pre-release.** Nothing here is ready for production use. The API will
 > change. Use at your own risk; see [No warranty](#no-warranty).
+
+libadacrypt replaces the
+[Ada Crypto Library](https://github.com/cforler/Ada-Crypto-Library) 0.8.x,
+which is no longer maintained. Both come from the same author and serve
+the same purpose, but nothing else carries over: libadacrypt is a new
+design with new code, not a continuation of the old library.
 
 New to libadacrypt or to cryptographic code? Start with
 [Getting started](docs/getting-started.md): setup, a first program, which
