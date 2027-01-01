@@ -10,11 +10,12 @@ dependencies, and usable on full as well as light/embedded runtimes.
 > **Pre-release.** Nothing here is ready for production use. The API will
 > change. Use at your own risk; see [No warranty](#no-warranty).
 
-libadacrypt replaces the
+libadacrypt succeeds the
 [Ada Crypto Library](https://github.com/cforler/Ada-Crypto-Library) 0.8.x,
 which is no longer maintained. Both originate from the same author and
-serve the same purpose, but libadacrypt starts from a clean slate: a new
-design and new code, nothing carried over from the old library.
+share a single aim: secure cryptography in Ada for everyone. Beyond that,
+libadacrypt starts from a clean slate — new design, new code, new
+everything.
 
 New to libadacrypt or to cryptographic code? Start with
 [Getting started](docs/getting-started.md): setup, a first program, which
