@@ -934,9 +934,9 @@ begin
          Fault_Simulation.Points := 0;
          Self_Test.Known_Answers (Result);
          --  The same in every architecture variant, like the key setup.
-         Check ("Fault: Self_Test.Known_Answers passes with 697 injection points ("
+         Check ("Fault: Self_Test.Known_Answers passes with 701 injection points ("
                 & Fault_Simulation.Points'Image & ")",
-                Result = Self_Test.Passed and then Fault_Simulation.Points = 697);
+                Result = Self_Test.Passed and then Fault_Simulation.Points = 701);
       end if;
    end;
 end Test_Fault;

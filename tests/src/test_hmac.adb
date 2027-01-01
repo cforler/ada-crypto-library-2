@@ -69,6 +69,10 @@ procedure Test_HMAC is
       type Context is limited private;
       type Tag is private;
       with function Bytes (T : Tag) return Byte_Array;
+      --  Every bit of a full tag flipped: an out tag is set to it before
+      --  each call, so a call that writes nothing cannot pass with the
+      --  tag the call before it left there.
+      with function Inverse (Auth_Tag : Byte_Array) return Tag;
       with function One (Key : Byte_Array; Message : Byte_Array) return Tag;
       with procedure One_P (Key : Byte_Array; Message : Byte_Array; Auth_Tag : out Tag);
       with function Verify_One (Key : Byte_Array; Message : Byte_Array; Auth_Tag : Byte_Array)
@@ -121,15 +125,18 @@ procedure Test_HMAC is
             if Bytes (One (Key, Message)) /= Auth_Tag then
                Fail (Name & " (function)");
             end if;
+            T := Inverse (Auth_Tag);
             One_P (Key, Message, T);
             if Bytes (T) /= Auth_Tag then
                Fail (Name & " (procedure)");
             end if;
+            T := Inverse (Auth_Tag);
             Generate (Ctx, Message, T);
             if Bytes (T) /= Auth_Tag then
                Fail (Name & " (Generate)");
             end if;
             Feed (Ctx, Message);
+            T := Inverse (Auth_Tag);
             Finish (Ctx, T);
             if Bytes (T) /= Auth_Tag then
                Fail (Name & " (Finish)");
@@ -184,21 +191,35 @@ procedure Test_HMAC is
    function B32 (T : H.Tag_256) return Byte_Array is (T);
    function B48 (T : H.Tag_384) return Byte_Array is (T);
    function B64 (T : H.Tag_512) return Byte_Array is (T);
+   function Flip (Good : Byte_Array) return Byte_Array;
+   function Flip (Good : Byte_Array) return Byte_Array is
+      Result : Byte_Array (Good'Range);
+   begin
+      for I in Good'Range loop
+         Result (I) := not Good (I);
+      end loop;
+      return Result;
+   end Flip;
+
+   function I32 (Good : Byte_Array) return H.Tag_256 is (Flip (Good));
+   function I48 (Good : Byte_Array) return H.Tag_384 is (Flip (Good));
+   function I64 (Good : Byte_Array) return H.Tag_512 is (Flip (Good));
 
    package A_256 is new Algorithm
-     (H.SHA256_Context, H.Tag_256, B32, H.SHA256, H.SHA256, H.Verify_SHA256,
+     (H.SHA256_Context, H.Tag_256, B32, I32, H.SHA256, H.SHA256, H.Verify_SHA256,
       H.Is_Initialized, H.Is_Started, H.Initialize, H.Generate, H.Verify, H.Start, H.Update,
       H.Finish, H.Finish_Verify, H.Wipe, 32);
    package A_384 is new Algorithm
-     (H.SHA384_Context, H.Tag_384, B48, H.SHA384, H.SHA384, H.Verify_SHA384,
+     (H.SHA384_Context, H.Tag_384, B48, I48, H.SHA384, H.SHA384, H.Verify_SHA384,
       H.Is_Initialized, H.Is_Started, H.Initialize, H.Generate, H.Verify, H.Start, H.Update,
       H.Finish, H.Finish_Verify, H.Wipe, 48);
    package A_512 is new Algorithm
-     (H.SHA512_Context, H.Tag_512, B64, H.SHA512, H.SHA512, H.Verify_SHA512,
+     (H.SHA512_Context, H.Tag_512, B64, I64, H.SHA512, H.SHA512, H.Verify_SHA512,
       H.Is_Initialized, H.Is_Started, H.Initialize, H.Generate, H.Verify, H.Start, H.Update,
       H.Finish, H.Finish_Verify, H.Wipe, 64);
    package A_512_256 is new Algorithm
-     (H.SHA512_256_Context, H.Tag_256, B32, H.SHA512_256, H.SHA512_256, H.Verify_SHA512_256,
+     (H.SHA512_256_Context, H.Tag_256, B32, I32, H.SHA512_256, H.SHA512_256,
+      H.Verify_SHA512_256,
       H.Is_Initialized, H.Is_Started, H.Initialize, H.Generate, H.Verify, H.Start, H.Update,
       H.Finish, H.Finish_Verify, H.Wipe, 32);
 

@@ -53,6 +53,18 @@ is
       Ctx.Alg         := Alg;
       Ctx.Initialized := True;
       Ctx.Started     := False;
+
+      --  K0 is the key, Pad the key xor a constant: both lie in this
+      --  frame, which the Scrub_Stack of the callers does not clear in
+      --  builds with ADACRYPT_STACK_SCRUB=off (checklist Z3).
+      pragma Warnings (GNATprove, Off, "statement has no effect", Reason => "zeroization");
+      pragma Warnings (GNATprove, Off, "*is set by*but not used after the call",
+                       Reason => "zeroization");
+      Memory.Wipe (K0);
+      Memory.Wipe (Pad);
+      pragma Inspection_Point (K0, Pad);
+      pragma Warnings (GNATprove, On, "*is set by*but not used after the call");
+      pragma Warnings (GNATprove, On, "statement has no effect");
    end Set_Key;
 
    --  The outer hash: the tag of the inner digest D (4, steps 8 and 9).

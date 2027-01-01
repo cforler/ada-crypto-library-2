@@ -494,6 +494,14 @@ procedure Test_Stack_Scrub is
       HMAC.Wipe (HM_Ctx.all);
    end Operate_HMAC_Context;
 
+   --  Initialize alone: a later operation would overwrite what it leaves
+   --  (the key and the padded key of Set_Key).
+   procedure Operate_HMAC_Initialize;
+   procedure Operate_HMAC_Initialize is
+   begin
+      HMAC.Initialize (HM_Ctx.all, Byte_Array (Key.all));
+   end Operate_HMAC_Initialize;
+
    procedure Operate_HMAC_Stream;
    procedure Operate_HMAC_Stream is
       Ok : Boolean;
@@ -1053,6 +1061,7 @@ procedure Test_Stack_Scrub is
    procedure Check_SHA2_Stream is new Check_Scrub (Operate_SHA2_Stream);
    procedure Check_SHA2_Update is new Check_Scrub (Operate_SHA2_Update);
    procedure Check_HMAC_Once is new Check_Scrub (Operate_HMAC_Once);
+   procedure Check_HMAC_Initialize is new Check_Scrub (Operate_HMAC_Initialize);
    procedure Check_HMAC_Context is new Check_Scrub (Operate_HMAC_Context);
    procedure Check_HMAC_Stream is new Check_Scrub (Operate_HMAC_Stream);
    procedure Check_Argon2_Derive is new Check_Scrub (Operate_Argon2_Derive);
@@ -1088,6 +1097,7 @@ begin
    Check_SHA2_Stream ("Scrub: SHA-384 of a secret, in pieces, Finish last");
    Check_SHA2_Update ("Scrub: SHA-256 of a secret, Update then Wipe");
    Check_HMAC_Once ("Scrub: HMAC-SHA-256 under a secret key, one call and Verify_SHA256");
+   Check_HMAC_Initialize ("Scrub: HMAC-SHA-256, Initialize with a secret key");
    Check_HMAC_Context ("Scrub: HMAC-SHA-256 under a secret key, context, Generate and Verify");
    Check_HMAC_Stream ("Scrub: HMAC-SHA-512 under a secret key, in pieces, Finish_Verify");
    Check_Argon2_Derive ("Scrub: Argon2id Derive of a secret password");
