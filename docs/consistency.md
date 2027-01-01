@@ -28,6 +28,7 @@ what is covered, and what is not and why.
 | versions of Alire and the toolchain | `.github/workflows/mutation.yml` | `.github/workflows/ci.yml` | checked (CI step "Toolchain versions equal in every workflow") |
 | the reaction to a detected fault (`Stop`, `Check`, `Check_Equal`) | `src/fault/detect/adacrypt-fault.adb` | `src/fault/inject/adacrypt-fault.adb`, which the fault campaign tests | the same text: `tools/check_docs.py` |
 | types with a `Wipe` checked byte by byte | `tests/src/test_wipe.adb` (an instance of `Check_Wipe` per type) | the public specs in `src/` | every type of a public unit with a `Wipe` has one, or a reason in `WIPE_ELSEWHERE`: `tools/check_docs.py` |
+| the first program of the guide | docs/getting-started.md (code block after `<!-- example: ... -->`) | `examples/src/first.adb` | the same, word for word: `tools/check_docs.py`; built and run by `make examples`; the steps around it (a new Alire project) run by `make first-program-check` (CI) |
 | reviewed survivors of mutation testing | `tools/mutation_survivors.txt`, `tools/mutation_backlog.txt` | the sources | checked: `tools/mutation.py lint` |
 
 `tools/check_docs.py check` runs in the job "Changes" of CI; its own test

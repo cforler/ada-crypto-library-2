@@ -31,7 +31,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build setup-check fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz fuzz-check gcc-modref-check high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
+.PHONY: all build setup-check first-program-check fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz fuzz-check gcc-modref-check high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
 
 all: build test prove
 
@@ -171,7 +171,8 @@ release-tag:
 
 # The programs in examples/, built and run in examples/run/; each checks
 # its own results and fails otherwise.
-EXAMPLES := gcm_message cmac_message gcm_file cmac_file persistent_counter derive_keys
+EXAMPLES := first gcm_message cmac_message gcm_file cmac_file persistent_counter derive_keys \
+            key_wrap ccm_message secoc_pdu hashes hmac_file password_hash
 
 # The tests without assertions and the constant-time check at the other
 # optimization levels and with link-time optimization (the default, -O2,
@@ -192,6 +193,11 @@ hardening-check:
 	@cd tests && $(ALR) printenv | grep ADACRYPT_HARDENING || echo 'ADACRYPT_HARDENING not set by Alire (default: generic)'
 	cd tests && $(ALR) build -- $(X) -XADACRYPT_BUILD_MODE=release -s
 	tools/hardening_check.sh lib/*/$(ARCH)-linux-full-release/libadacrypt.a
+
+# The steps of docs/getting-started.md ("A first program") in an empty
+# folder: a new Alire project with this checkout, built and run.
+first-program-check:
+	tools/check_first_program.sh
 
 examples:
 	cd tests && $(ALR) exec -- gprbuild -q -P ../examples/adacrypt_examples.gpr $(X) -XADACRYPT_BUILD_MODE=dev

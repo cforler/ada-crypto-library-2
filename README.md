@@ -166,12 +166,19 @@ Complete programs in [`examples/`](examples/src), built and run in CI
 
 | Program                                                    | Shows                                                    |
 |------------------------------------------------------------|----------------------------------------------------------|
+| [`first.adb`](examples/src/first.adb)                      | The first program of [Getting started](docs/getting-started.md#2-a-first-program) |
 | [`gcm_message.adb`](examples/src/gcm_message.adb)          | AES-GCM: encrypt and decrypt a message; changes rejected |
 | [`cmac_message.adb`](examples/src/cmac_message.adb)        | AES-CMAC: generate and verify a tag; truncated tags; pieces |
 | [`gcm_file.adb`](examples/src/gcm_file.adb)                | AES-GCM: encrypt and decrypt a file (profile `full`)    |
 | [`cmac_file.adb`](examples/src/cmac_file.adb)              | AES-CMAC: tag a file and check it before use (`full`)   |
 | [`persistent_counter.adb`](examples/src/persistent_counter.adb) | AES-GCM nonces that survive a restart              |
 | [`derive_keys.adb`](examples/src/derive_keys.adb)          | AES-CMAC KDF: one key per purpose and partner from a master key |
+| [`key_wrap.adb`](examples/src/key_wrap.adb)                | AES-KW and AES-KWP: wrap and unwrap keys; forgeries rejected |
+| [`ccm_message.adb`](examples/src/ccm_message.adb)          | AES-CCM with a protocol's nonce (address and frame counter) and an 8-byte tag |
+| [`secoc_pdu.adb`](examples/src/secoc_pdu.adb)              | AUTOSAR SecOC: secure a PDU; freshness rebuilt; replays rejected |
+| [`hashes.adb`](examples/src/hashes.adb)                    | SHA-2 and BLAKE2b: digests of data and files; keyed BLAKE2b |
+| [`hmac_file.adb`](examples/src/hmac_file.adb)              | HMAC: tags of a message and of a file (`full`)          |
+| [`password_hash.adb`](examples/src/password_hash.adb)      | Argon2id: store a password's tag, check a login          |
 
 ### Using AES-GCM
 
