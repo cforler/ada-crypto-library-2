@@ -37,6 +37,7 @@ with Adacrypt.BLAKE2b;
 with Adacrypt.BLAKE2b.Files;
 with Adacrypt.SHA2;
 with Adacrypt.HMAC;
+with Adacrypt.HMAC.Files;
 with Adacrypt.Argon2;
 with Adacrypt.Argon2.Parallel;
 with Adacrypt.AES_GCM.Explicit_Nonce;
@@ -676,6 +677,54 @@ procedure Test_Stack_Scrub is
       when Ada.IO_Exceptions.Device_Error => null;
    end Operate_B2_File_Verify_Error;
 
+   --  HMAC of files under the key under test (the procedure forms: a
+   --  function's result passes through the caller's frame): with the key,
+   --  its check (a
+   --  forgery), and with a context (set up in the same call; Initialize
+   --  scrubs on its own); and a directory, whose reading fails after the
+   --  key is copied (Device_Error).
+   procedure Operate_HMAC_File;
+   procedure Operate_HMAC_File is
+   begin
+      HMAC.Files.SHA256 (Byte_Array (Key.all), "tmp/scrub_plain.bin", S2_Digest (0 .. 31));
+   end Operate_HMAC_File;
+
+   procedure Operate_HMAC_File_Verify;
+   procedure Operate_HMAC_File_Verify is
+   begin
+      Valid := HMAC.Files.Verify_SHA256
+        (Byte_Array (Key.all), "tmp/scrub_plain.bin", Data (1 .. 32));
+   end Operate_HMAC_File_Verify;
+
+   procedure Operate_HMAC_File_Context;
+   procedure Operate_HMAC_File_Context is
+   begin
+      HMAC.Initialize (HM_Ctx.all, Byte_Array (Key.all));
+      HMAC.Files.Generate (HM_Ctx.all, "tmp/scrub_plain.bin", S2_Digest (0 .. 31));
+      Valid := HMAC.Files.Verify (HM_Ctx.all, "tmp/scrub_plain.bin", Data (1 .. 32));
+      HMAC.Wipe (HM_Ctx.all);
+   end Operate_HMAC_File_Context;
+
+   procedure Operate_HMAC_File_Error;
+   procedure Operate_HMAC_File_Error is
+   begin
+      HMAC.Files.SHA256 (Byte_Array (Key.all), "tmp", S2_Digest (0 .. 31));
+   exception
+      when Ada.IO_Exceptions.Device_Error => null;
+   end Operate_HMAC_File_Error;
+
+   procedure Operate_HMAC_File_Context_Error;
+   procedure Operate_HMAC_File_Context_Error is
+   begin
+      HMAC.Initialize (HM_Ctx.all, Byte_Array (Key.all));
+      begin
+         Valid := HMAC.Files.Verify (HM_Ctx.all, "tmp", Data (1 .. 32));
+      exception
+         when Ada.IO_Exceptions.Device_Error => null;
+      end;
+      HMAC.Wipe (HM_Ctx.all);
+   end Operate_HMAC_File_Context_Error;
+
    procedure Operate_File_Decrypt;
 
    procedure Operate_File_Decrypt is
@@ -1073,6 +1122,11 @@ procedure Test_Stack_Scrub is
    procedure Check_B2_File_Verify is new Check_Scrub (Operate_B2_File_Verify);
    procedure Check_B2_File_Error is new Check_Scrub (Operate_B2_File_Error);
    procedure Check_B2_File_Verify_Error is new Check_Scrub (Operate_B2_File_Verify_Error);
+   procedure Check_HMAC_File is new Check_Scrub (Operate_HMAC_File);
+   procedure Check_HMAC_File_Verify is new Check_Scrub (Operate_HMAC_File_Verify);
+   procedure Check_HMAC_File_Context is new Check_Scrub (Operate_HMAC_File_Context);
+   procedure Check_HMAC_File_Error is new Check_Scrub (Operate_HMAC_File_Error);
+   procedure Check_HMAC_File_Context_Error is new Check_Scrub (Operate_HMAC_File_Context_Error);
    procedure Check_GCM_Decrypt is new Check_Scrub (Operate_GCM_Decrypt);
    procedure Check_File_Decrypt is new Check_Scrub (Operate_File_Decrypt, Noisy => True);
    procedure Check_GCM_Explicit is new Check_Scrub (Operate_GCM_Explicit);
@@ -1114,6 +1168,12 @@ begin
    Warm_Up_Exceptions;
    Check_B2_File_Error ("Scrub: BLAKE2b keyed digest of a directory (Device_Error)");
    Check_B2_File_Verify_Error ("Scrub: BLAKE2b check of a directory (Device_Error)");
+   Check_HMAC_File ("Scrub: HMAC-SHA-256 of a file under a secret key");
+   Check_HMAC_File_Verify ("Scrub: HMAC-SHA-256 check of a file (a forgery)");
+   Check_HMAC_File_Context ("Scrub: HMAC-SHA-256 of a file with a context, and its check");
+   Check_HMAC_File_Error ("Scrub: HMAC-SHA-256 of a directory (Device_Error)");
+   Check_HMAC_File_Context_Error
+     ("Scrub: HMAC-SHA-256 check of a directory with a context (Device_Error)");
    Check_GCM_Explicit ("Scrub: AES-GCM explicit nonce");
    Check_GCM_SIV ("Scrub: AES-GCM-SIV encryption and decryption (tag check fails)");
    Check_CCM ("Scrub: AES-CCM encryption and decryption (tag check fails)");

@@ -110,6 +110,15 @@ is
    procedure Wipe (Ctx : out Context)
    with Post => not Is_Initialized (Ctx) and then not Is_Started (Ctx);
 
+   --  Target gets the key of Source, with no message started: a message
+   --  under the key of a context that must stay as it is (HMAC.Files takes
+   --  the context as "in"). Target holds the key as well; wipe it.
+   procedure Copy_Key (Source : Context; Target : out Context)
+   with
+     Pre  => Is_Initialized (Source),
+     Post => Is_Initialized (Target) and then not Is_Started (Target)
+             and then Algorithm_Of (Target) = Algorithm_Of (Source);
+
    ------------------------
    -- Keys used only once --
    ------------------------

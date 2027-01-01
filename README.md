@@ -87,6 +87,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.SHA2`                            | SHA-256, SHA-384, SHA-512, SHA-512/256 (FIPS 180-4) | no runtime errors proved                 |
 | `Adacrypt.SHA2.Files`                      | SHA-2 digests of files of any size         | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.HMAC`                            | HMAC-SHA-256/384/512/512-256 (FIPS 198-1, RFC 4231) | no runtime errors proved                 |
+| `Adacrypt.HMAC.Files`                      | HMAC tags of files of any size             | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.BLAKE2b`                         | BLAKE2b (RFC 7693), unkeyed and keyed      | no runtime errors proved                          |
 | `Adacrypt.BLAKE2b.Files`                   | BLAKE2b digests of files of any size       | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.Argon2`                          | Argon2id password hashing (RFC 9106), sequential | no runtime errors proved; memory zero after every call proved |
@@ -528,6 +529,16 @@ with a password as key protects nothing (use Argon2id). Where HMAC
 derives a secret, use the procedure form (`HMAC.SHA256 (Key, Message,
 Auth_Tag)`): a function's result passes through the caller's frame,
 which the library's stack scrubbing does not reach.
+
+Files of any size (profile `full`), read in pieces; the tags are those
+of `openssl dgst -sha256 -hmac`:
+
+```ada
+Auth_Tag := HMAC.Files.SHA256 (Key, "firmware.bin");  --  or the procedure form, as for HMAC
+if HMAC.Files.Verify_SHA256 (Key, "firmware.bin", Auth_Tag) then ...
+HMAC.Files.Generate (Ctx, "firmware.bin", Auth_Tag);    --  with a context, which stays as it is
+if HMAC.Files.Verify (Ctx, "firmware.bin", Auth_Tag) then ...
+```
 
 ### Hashing: BLAKE2b
 
