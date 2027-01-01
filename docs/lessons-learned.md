@@ -676,3 +676,28 @@ a `Volatile` object.
 **How we know it works.** The corrected benchmark shows SHA-256 at
 237 MB/s, the speed of HMAC-SHA-256 over 1 MiB, as it should be. The old
 result would have failed the new check.
+
+## L-25: a suppression the policy promised, but CI could not see (2027-01-01)
+
+**What happened.** CodeQL flagged `tools/gen_wycheproof_pbkdf2.py` (#117)
+for writing "passwords" to a file: the public inputs of Wycheproof's test
+vectors. `docs/analysis-policy.md` says a false positive is suppressed at
+its place, with the reason. The `# codeql[...]` comment did nothing: the
+step "No findings" skips results with `suppressions` in the SARIF, but
+CodeQL fills that field only when its suppression query runs, and the
+workflow did not run it.
+
+**Why the process allowed it.** The rule and the step were written
+together, but the way to suppress was never tried: no finding had needed
+it before.
+
+**What changed** (#117): the CodeQL job of CI runs
+`codeql/python-queries:AlertSuppression.ql` besides `security-extended`
+for the Python tools, so a `# codeql[rule]` comment on the line before a
+finding suppresses it in the SARIF. The first suppression,
+in `gen_wycheproof_pbkdf2.py`, has its reason next to it. GitHub's
+default setup (Security > Code scanning) does not read these comments:
+there the alert is dismissed with the same reason.
+
+**How we know it works.** The CodeQL job of #117 passes with the
+suppression in place, and failed without it.
