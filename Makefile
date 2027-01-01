@@ -245,6 +245,7 @@ bench-build:
 # diagram, documentation against the code, mutation lists, OpenSSF
 # answers. Seconds; run before every push (docs/lessons-learned.md L-12).
 checks: fuzz-check
+	sh tools/check_exec.sh
 	python3 tools/package_diagram.py check
 	python3 tools/check_docs.py check
 	python3 tools/mutation.py lint

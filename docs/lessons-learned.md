@@ -39,6 +39,7 @@ how we know the change works (a check that can fail).
 - [L-19: a fuzz target broken by an API change reached CI (2026-12-31)](#l-19-a-fuzz-target-broken-by-an-api-change-reached-ci-2026-12-31)
 - [L-20: a stack-scrub check failed on one machine only (2026-12-31)](#l-20-a-stack-scrub-check-failed-on-one-machine-only-2026-12-31)
 - [L-21: a fresh machine could not build the project (2026-12-31)](#l-21-a-fresh-machine-could-not-build-the-project-2026-12-31)
+- [L-22: scripts without the executable bit reached CI again (2027-01-01)](#l-22-scripts-without-the-executable-bit-reached-ci-again-2027-01-01)
 
 <!-- /toc -->
 
@@ -597,3 +598,20 @@ an existing file of the same name before it is written.
 **How we know it works.** With a stand-in for `alr` that replays the
 outputs of that machine, the check reports each of the four states with
 its fix, and it passes on a correct setup.
+
+## L-22: scripts without the executable bit reached CI again (2027-01-01)
+
+**What happened.** The HMAC pull request (#116) brought back three
+vector scripts from an old branch (`tools/gen_rfc4231.py`,
+`gen_wycheproof_hmac.py`, `ref_hmac.py`) without the executable bit.
+The CI step from L-6 caught it, and three required jobs failed.
+
+**Why the process allowed it.** The check existed only in ci.yml, not in
+`make checks`, which every change runs locally before it is pushed. The
+local run passed, so the gap showed only after the push.
+
+**What changed** (#116): the check moved into `tools/check_exec.sh`.
+`make checks` and CI both run this one script, so they cannot drift.
+
+**How we know it works.** Run on the branch before the fix, it reported
+exactly the three scripts; after `git update-index --chmod=+x` it passes.
