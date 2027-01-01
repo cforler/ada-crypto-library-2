@@ -1,12 +1,11 @@
-# libadacrypt
+# Ada Crypto Library 2.0 (libadacrypt)
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cforler/libadacrypt/badge)](https://scorecard.dev/viewer/?uri=github.com/cforler/libadacrypt)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18698/badge)](https://www.bestpractices.dev/projects/18698)
 [![OpenSSF Baseline](https://www.bestpractices.dev/projects/18698/baseline)](https://www.bestpractices.dev/projects/18698)
 
-libadacrypt, the Ada Crypto Library 2.0: standardised cryptography in
-pure Ada/SPARK, constant-time, free of C dependencies, and usable on full
-as well as light/embedded runtimes.
+Standardised cryptography in pure Ada/SPARK: constant-time, free of C
+dependencies, and usable on full as well as light/embedded runtimes.
 
 > **Pre-release.** Nothing here is ready for production use. The API will
 > change. Use at your own risk; see [No warranty](#no-warranty).
