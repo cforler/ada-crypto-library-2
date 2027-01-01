@@ -17,31 +17,21 @@ You need Alire 2 (the `alire` package of Debian and Ubuntu is too old)
 and GNAT 14 or later; [Setting up](setup.md) installs both, and `make
 setup-check` in the copy checks them.
 
-**Your project must compile in Ada 2022.** The library's specifications
-use Ada 2022, and the compiler reads them with the language version of
-your project. A new Alire project compiles in Ada 2012, and then fails
-with "illegal character, replaced by "("" in `adacrypt.ads`. Add to its
-`alire.toml`:
-
-```toml
-[build-switches]
-"*".ada_version = "ada2022"
-```
-
-(What it would take to lift this requirement:
-[Ada 2012 for client projects](ada-2012-assessment.md).)
-
-Without Alire, add the project file to yours and compile with
-`-gnat2022`:
+**Any Ada version from Ada 2012 on.** The library builds itself in Ada
+2022 with its own switches; what your compiler reads of it (the
+specifications and the bodies of the generics you instantiate) is Ada
+2012, which `make ada2012-check` keeps so. A new Alire project (Ada
+2012) needs no switch. Without Alire, add the project file to yours:
 
 ```ada
 with "../ada-crypto-library-2/adacrypt.gpr";
 project My_Project is
-   package Compiler is
-      for Default_Switches ("Ada") use ("-gnat2022");
-   end Compiler;
 end My_Project;
 ```
+
+One exception: `-gnatN` (front-end inlining of every body) also reads
+the library's bodies, which are Ada 2022; use `-gnatn` or compile in Ada
+2022. Background: [Ada 2012 for client projects](ada-2012-assessment.md).
 
 The defaults are safe: the variant `portable` (constant time on any CPU)
 and the profile `full` (everything, including file encryption). Change
@@ -67,16 +57,9 @@ From an empty folder to a running program, with Alire:
    alr with adacrypt --use=../ada-crypto-library-2
    ```
 
-3. Switch the project to Ada 2022 (section 1): append to `alire.toml`
+3. Replace `first/src/first.adb` with the program below.
 
-   ```toml
-   [build-switches]
-   "*".ada_version = "ada2022"
-   ```
-
-4. Replace `first/src/first.adb` with the program below.
-
-5. Build and run it:
+4. Build and run it:
 
    ```sh
    alr build

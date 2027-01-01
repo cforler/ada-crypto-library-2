@@ -11,6 +11,10 @@
 --  words, no tables indexed by data; branches and loop bounds depend only
 --  on lengths.
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Interfaces;
 
 private package Adacrypt.SHA2_Engine
@@ -129,9 +133,9 @@ private
    type State_64 is array (0 .. 7) of Interfaces.Unsigned_64;
 
    type Context is limited record
-      H_32     : State_32 := [others => 0];   --  SHA-256
-      H_64     : State_64 := [others => 0];   --  the others
-      Buffer   : Byte_Array (0 .. Max_Block_Length - 1) := [others => 0];
+      H_32     : State_32 := (others => 0);   --  SHA-256
+      H_64     : State_64 := (others => 0);   --  the others
+      Buffer   : Byte_Array (0 .. Max_Block_Length - 1) := (others => 0);
       Buffered : Natural range 0 .. Max_Block_Length := 0;
       Count    : Interfaces.Unsigned_64 := 0;  --  bytes of the message so far
       Alg      : Algorithm := SHA_256;

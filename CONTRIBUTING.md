@@ -213,6 +213,20 @@ Names:
   (`Chosen_Nonce`, `Received_Nonce`).
 - Paths are `Input_Path` and `Output_Path`.
 
+Language version:
+
+- The library is Ada 2022 and SPARK, but what a client's compiler reads
+  must be Ada 2012: the specifications and the bodies of generics. There,
+  aggregates take parentheses (`(others => 0)`, not `[others => 0]`; an
+  empty array `(1 .. 0 => 0)`), and there are no iterated component
+  associations, declare expressions, delta aggregates or `@`. GNAT in
+  Ada 2022 calls aggregates in parentheses obsolescent (`-gnatwj`, part
+  of `-gnatwa`), so such a file starts with `pragma Warnings (Off, "array
+  aggregate using () is an obsolescent syntax*");` and a comment. Other
+  bodies may use all of Ada 2022. `make ada2012-check` (in `make checks`)
+  compiles what clients read with `-gnat2012`; see
+  [docs/ada-2012-assessment.md](docs/ada-2012-assessment.md).
+
 ## Releases
 
 Releases are made by the maintainer from signed tags on `main`, created

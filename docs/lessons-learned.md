@@ -753,6 +753,11 @@ followed the steps of the guide.
 with the error a new user saw; with it, the program prints its message.
 A changed line in the guide's code block fails `tools/check_docs.py`.
 
+**Follow-up** (#122): the switch is no longer needed. What a client's
+compiler reads is Ada 2012 now, kept so by `make ada2012-check`, and
+`tools/check_first_program.sh` builds the first program in Alire's
+default, Ada 2012 ([docs/ada-2012-assessment.md](ada-2012-assessment.md)).
+
 ## L-28: constant-time code checked at one optimization level only (2027-01-01)
 
 **What happened.** #120 added hex conversions in constant time. Locally

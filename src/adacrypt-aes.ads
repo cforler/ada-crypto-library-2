@@ -13,6 +13,10 @@
 --  Proved with SPARK: absence of runtime errors. Functional correctness
 --  is established by test vectors, not yet by proof.
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 private with Adacrypt.Arch;
 
 package Adacrypt.AES
@@ -78,7 +82,7 @@ private
 
    type Key_Schedule is limited record
       Rounds     : Round_Count     := 10;
-      Round_Keys : Round_Key_Array := [others => [others => 0]];
+      Round_Keys : Round_Key_Array := (others => (others => 0));
    end record;
 
    --  For the children of AES that must clear their output before a

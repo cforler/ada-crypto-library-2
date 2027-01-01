@@ -37,6 +37,10 @@
 --  computes learns about the password. The first half of the first pass
 --  does not depend on it (as in Argon2i).
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Interfaces;
 
 package Adacrypt.Argon2
@@ -165,9 +169,9 @@ private
    use type Interfaces.Unsigned_64;
 
    type Context (Blocks : Positive) is limited record
-      Memory        : Block_Array (1 .. Blocks) := [others => [others => 0]];   --  block i at i + 1
+      Memory        : Block_Array (1 .. Blocks) := (others => (others => 0));   --  block i at i + 1
       Params        : Parameters := (Passes => 1, Memory_KiB => 8, Lanes => 1);
-      Secret        : Byte_Array (0 .. Max_Secret_Length - 1) := [others => 0];
+      Secret        : Byte_Array (0 .. Max_Secret_Length - 1) := (others => 0);
       Secret_Length : Natural range 0 .. Max_Secret_Length := 0;
       Initialized   : Boolean := False;
    end record;

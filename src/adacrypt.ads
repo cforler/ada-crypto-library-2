@@ -3,6 +3,10 @@
 --
 --  Root package: basic byte types shared by all primitives.
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Interfaces;
 
 package Adacrypt
@@ -33,7 +37,7 @@ is
    subtype Bytes_64 is Byte_Array (0 .. 63);
 
    --  The empty byte string, e.g. for optional inputs.
-   No_Bytes : constant Byte_Array (1 .. 0) := [];
+   No_Bytes : constant Byte_Array (1 .. 0) := (1 .. 0 => 0);
 
    --------------------
    -- Text and bytes --

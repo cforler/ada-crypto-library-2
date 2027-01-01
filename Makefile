@@ -31,7 +31,7 @@ endif
 # -s: recompile when the switches changed, so no level reuses objects of another.
 O := -s $(if $(OPT_SWITCHES),-cargs $(OPT_SWITCHES) -largs $(OPT_SWITCHES))
 
-.PHONY: all build setup-check first-program-check fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz fuzz-check gcc-modref-check high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
+.PHONY: all build setup-check first-program-check ada2012-check fault-check test test-dev test-release prove embedded stack-check ct-arm release-check release-tag fuzz fuzz-check gcc-modref-check high-integrity coverage bench bench-build ct-check dudect opt-check hardening-check examples diagram mutation checks clean
 
 all: build test prove
 
@@ -200,6 +200,11 @@ hardening-check:
 first-program-check:
 	tools/check_first_program.sh
 
+# What a client project's compiler reads (specifications, bodies of
+# generics) compiled in Ada 2012; part of checks (docs/ada-2012-assessment.md).
+ada2012-check:
+	python3 tools/check_ada2012.py
+
 examples:
 	cd tests && $(ALR) exec -- gprbuild -q -P ../examples/adacrypt_examples.gpr $(X) -XADACRYPT_BUILD_MODE=dev
 	mkdir -p examples/run
@@ -251,7 +256,7 @@ bench-build:
 # The quick checks of the job "Changes" that need no build: package
 # diagram, documentation against the code, mutation lists, OpenSSF
 # answers. Seconds; run before every push (docs/lessons-learned.md L-12).
-checks: fuzz-check
+checks: fuzz-check ada2012-check
 	sh tools/check_exec.sh
 	python3 tools/package_diagram.py check
 	python3 tools/check_docs.py check

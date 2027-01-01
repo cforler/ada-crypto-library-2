@@ -18,6 +18,10 @@
 --
 --  Constant-time: built on Adacrypt.AES; branches depend only on lengths.
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Interfaces;
 with Adacrypt.AES;
 with Adacrypt.Fork;
@@ -150,7 +154,7 @@ private
 
    type State is limited record
       Cipher       : AES.Key_Schedule;
-      V            : AES.Block := [others => 0];
+      V            : AES.Block := (others => 0);
       Counter      : Interfaces.Unsigned_64 := 0;
       Initialized  : Boolean := False;
       Fork_Gen     : Fork.Generation := 0;  --  of the process at the last seed
