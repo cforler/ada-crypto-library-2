@@ -44,6 +44,11 @@ def main(target, directory):
                                        field(t["salt"]), str(t["iterationCount"]),
                                        t["dk"]]))
     with open(target, "w", encoding="utf-8") as f:
+        # The "passwords" are the public inputs of Wycheproof's test
+        # vectors, written into the vector file of the test suite; no real
+        # password passes through this tool (docs/analysis-policy.md: a
+        # false positive, suppressed here).
+        # codeql[py/clear-text-storage-sensitive-data]
         f.write("\n".join(lines) + "\n")
     print(f"{len(lines) - 3} tests", file=sys.stderr)
 
