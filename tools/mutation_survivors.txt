@@ -23,6 +23,8 @@
 #
 # src/adacrypt-argon2.adb (Argon2id)
 8db77182552d Argon2.Initialize (with a secret): Memory.Scrub_Stack deleted: the copy of the secret leaves nothing on the stack that the test finds; the call clears the call-used registers (checklist Z5), which the stack test cannot see.
+a46baa069fd0 Argon2.Derive: Memory.Scrub_Stack deleted: redundant with the explicit wipes below it (Compute wipes H0, Engine.H_Prime its V and W, whose own deletions survive for the converse reason, eb669842db97), so Test_Stack_Scrub finds nothing either way; the call stays as the backstop for the call-used registers (checklist Z5) and for copies the wipes cannot reach, such as spill slots (#120). Also survives on main; it surfaced in #122, whose change to adacrypt-argon2.ads made CI mutate the body.
+bb1ec77c1c63 Argon2.Verify: Memory.Scrub_Stack deleted: as a46baa069fd0, after the comparison (Verify also wipes the computed tag in its own frame).
 2c1387be7620 Argon2.Wipe: Engine.Erase_Memory deleted: the memory is already zero after every call (Memory_Is_Zero, proved); Wipe clears it again so that its postcondition holds without that argument, and for memory left by a computation that an exception stopped (Storage_Error, say). Kept.
 #
 # src/full/adacrypt-argon2-parallel.adb (Argon2id, lanes in tasks)
