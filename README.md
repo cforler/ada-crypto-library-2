@@ -173,12 +173,14 @@ Complete programs in [`examples/`](examples/src), built and run in CI
 | [`cmac_file.adb`](examples/src/cmac_file.adb)              | AES-CMAC: tag a file and check it before use (`full`)   |
 | [`persistent_counter.adb`](examples/src/persistent_counter.adb) | AES-GCM nonces that survive a restart              |
 | [`derive_keys.adb`](examples/src/derive_keys.adb)          | AES-CMAC KDF: one key per purpose and partner from a master key |
+| [`gcm_siv_message.adb`](examples/src/gcm_siv_message.adb)  | AES-GCM-SIV: what a repeated nonce reveals (only equal messages) |
+| [`siv_message.adb`](examples/src/siv_message.adb)          | AES-SIV: a message with a nonce; a key wrapped deterministically |
 | [`key_wrap.adb`](examples/src/key_wrap.adb)                | AES-KW and AES-KWP: wrap and unwrap keys; forgeries rejected |
 | [`ccm_message.adb`](examples/src/ccm_message.adb)          | AES-CCM with a protocol's nonce (address and frame counter) and an 8-byte tag |
 | [`secoc_pdu.adb`](examples/src/secoc_pdu.adb)              | AUTOSAR SecOC: secure a PDU; freshness rebuilt; replays rejected |
 | [`hashes.adb`](examples/src/hashes.adb)                    | SHA-2 and BLAKE2b: digests of data and files; keyed BLAKE2b |
 | [`hmac_file.adb`](examples/src/hmac_file.adb)              | HMAC: tags of a message and of a file (`full`)          |
-| [`password_hash.adb`](examples/src/password_hash.adb)      | Argon2id: store a password's tag, check a login          |
+| [`password_hash.adb`](examples/src/password_hash.adb)      | Argon2id (OWASP's minimum): store a password's tag, check a login |
 
 ### Using AES-GCM
 

@@ -5,9 +5,11 @@
 --  At registration: a random salt, and the Argon2id tag of the password,
 --  which is stored (never the password). At login: the tag is computed
 --  again from the password typed and compared in constant time. The
---  parameters are the second recommendation of RFC 9106 (t = 3, 64 MiB,
---  p = 4); docs/argon2.md says how to choose them. The context holds the
---  memory, so it lives on the heap.
+--  parameters are OWASP's minimum for stored passwords (t = 2, 19 MiB,
+--  p = 1), so that the example runs quickly also in a debug build; choose
+--  yours as docs/argon2.md says (RFC 9106 recommends t = 3, 64 MiB, p = 4:
+--  Argon2.RFC_9106_Second). The context holds the memory, so it lives on
+--  the heap.
 
 with Ada.Command_Line;
 with Ada.Text_IO;            use Ada.Text_IO;
@@ -25,7 +27,7 @@ procedure Password_Hash is
    type Context_Access is access Argon2.Context;
    procedure Free is new Ada.Unchecked_Deallocation (Argon2.Context, Context_Access);
 
-   Params : constant Argon2.Parameters := Argon2.RFC_9106_Second;
+   Params : constant Argon2.Parameters := (Passes => 2, Memory_KiB => 19 * 1024, Lanes => 1);
    Ctx    : Context_Access := new Argon2.Context (Argon2.Blocks (Params));
    Salt   : Bytes_16;
    Stored : Bytes_32;

@@ -172,7 +172,8 @@ release-tag:
 # The programs in examples/, built and run in examples/run/; each checks
 # its own results and fails otherwise.
 EXAMPLES := first gcm_message cmac_message gcm_file cmac_file persistent_counter derive_keys \
-            key_wrap ccm_message secoc_pdu hashes hmac_file password_hash
+            key_wrap ccm_message secoc_pdu hashes hmac_file password_hash \
+            gcm_siv_message siv_message
 
 # The tests without assertions and the constant-time check at the other
 # optimization levels and with link-time optimization (the default, -O2,
