@@ -17,10 +17,10 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 cd "$work"
-ln -s "$repo" ada-crypto-library-2
+ln -s "$repo" libadacrypt
 alr -n init --bin first > /dev/null 2>&1 || { echo "first-program-check: alr init failed"; exit 1; }
 cd first
-alr -n with adacrypt --use=../ada-crypto-library-2 > /dev/null
+alr -n with adacrypt --use=../libadacrypt > /dev/null
 # No language switch: the crate keeps Alire's default (Ada 2012), and
 # the library must work with it (tools/check_ada2012.py).
 cp "$repo/examples/src/first.adb" ./src/first.adb

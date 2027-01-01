@@ -46,6 +46,7 @@ how we know the change works (a check that can fail).
 - [L-26: pushed without running the checks (2027-01-01)](#l-26-pushed-without-running-the-checks-2027-01-01)
 - [L-27: a guide nobody had followed (2027-01-01)](#l-27-a-guide-nobody-had-followed-2027-01-01)
 - [L-28: constant-time code checked at one optimization level only (2027-01-01)](#l-28-constant-time-code-checked-at-one-optimization-level-only-2027-01-01)
+- [L-29: a stack test that depended on the runner (2027-01-01)](#l-29-a-stack-test-that-depended-on-the-runner-2027-01-01)
 
 <!-- /toc -->
 
@@ -794,3 +795,30 @@ only. `make opt-check` takes about 15 minutes, so it was left out.
 `tools/check_docs.py`; `make opt-check` passes at `-O0`, `-O1`, `-O3` and
 with `-flto`; `make test` and `make ct-check` pass with GNAT 14.1, where
 they failed before the worker pattern.
+
+## L-29: a stack test that depended on the runner (2027-01-01)
+
+**What happened.** After the repository was renamed, the CI job "Oldest
+supported GNAT" failed on `main` and on #123, in `Test_Stack_Scrub`,
+"BLAKE2b keyed digest of a directory (Device_Error)": 72 to 74 bytes
+about 26 KiB below the caller differed between the runs with the two
+keys, all of them parts of stack addresses. No code had changed; the
+workspace path had (`.../libadacrypt/libadacrypt`). GCC's unwinder
+leaves such addresses on some runs of an exception and not on others.
+The test already warmed up exceptions once (`Warm_Up_Exceptions`), which
+had been enough until then. Locally, with GNAT 14 and the same path, the
+test passed.
+
+**Why the process allowed it.** The checks on exception paths compared
+one run per key, so any data that differs from run to run, whatever the
+key, counted as a secret. The comparison with several runs per key
+(`Noisy`) existed, for file operations, but these checks did not use it.
+
+**What changed** (#123): the four checks on exception paths (BLAKE2b and
+HMAC files, `Device_Error`) use `Noisy => True`: three runs per key, and a
+byte that differs between runs with the same key is noise, not a secret.
+A secret is still found: with the same key it lies at the same place with
+the same value in every run. The noise must stay below 256 bytes.
+
+**How we know it works.** `make test` passes with GNAT 16 and with GNAT
+14 under the runner's path; the CI job "Oldest supported GNAT" of #123.

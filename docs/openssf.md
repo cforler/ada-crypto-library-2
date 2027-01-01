@@ -34,7 +34,7 @@ for, see [security-checklist.md](security-checklist.md)).
 ## Scorecard: what to expect
 
 Scores of Scorecard v5.7.0 for `main` (the published results:
-<https://api.securityscorecards.dev/projects/github.com/cforler/ada-crypto-library-2>),
+<https://api.securityscorecards.dev/projects/github.com/cforler/libadacrypt>),
 as of 2026-12-31 and with the changes of #115.
 
 | Check | Score | Why |
@@ -110,34 +110,34 @@ of the last 6 months answered within 14 days).
 | license_location (MUST) | Met | The licence is in the file LICENSE at the top of the repository: [LICENSE](../LICENSE) |
 | documentation_basics (MUST) | Met | Getting started (setup, a first program, common mistakes) and every primitive with an example: [docs/getting-started.md](../docs/getting-started.md), [README.md](../README.md) |
 | documentation_interface (MUST) | Met | The interface is documented in the package specifications ([src/](../src/)), each with its contracts and what is proved; overview in the README: [README.md#status](../README.md#status) |
-| sites_https (MUST) | Met | The project site is the GitHub repository, served over HTTPS only: https://github.com/cforler/ada-crypto-library-2 |
-| discussion (MUST) | Met | Discussion in GitHub issues and pull requests, public and searchable: https://github.com/cforler/ada-crypto-library-2/issues, https://github.com/cforler/ada-crypto-library-2/pulls |
+| sites_https (MUST) | Met | The project site is the GitHub repository, served over HTTPS only: https://github.com/cforler/libadacrypt |
+| discussion (MUST) | Met | Discussion in GitHub issues and pull requests, public and searchable: https://github.com/cforler/libadacrypt/issues, https://github.com/cforler/libadacrypt/pulls |
 | english (SHOULD) | Met | All documentation, code and comments are in English, and contributions are accepted in English: [CONTRIBUTING.md#requirements-for-a-change](../CONTRIBUTING.md#requirements-for-a-change) |
-| maintained (MUST) | Met | Actively maintained: regular commits and releases: https://github.com/cforler/ada-crypto-library-2/commits/main |
+| maintained (MUST) | Met | Actively maintained: regular commits and releases: https://github.com/cforler/libadacrypt/commits/main |
 
 **Change Control**
 
 | Criterion | Answer | Justification |
 |---|---|---|
-| repo_public (MUST) | Met | Public Git repository on GitHub: https://github.com/cforler/ada-crypto-library-2 |
-| repo_track (MUST) | Met | Git records every change, its author and date: https://github.com/cforler/ada-crypto-library-2/commits/main |
-| repo_interim (MUST) | Met | Every change between releases is a commit on main, made through a pull request: https://github.com/cforler/ada-crypto-library-2/pulls?q=is%3Apr+is%3Amerged |
-| repo_distributed (SUGGESTED) | Met | Git, a distributed version control system: https://github.com/cforler/ada-crypto-library-2 |
+| repo_public (MUST) | Met | Public Git repository on GitHub: https://github.com/cforler/libadacrypt |
+| repo_track (MUST) | Met | Git records every change, its author and date: https://github.com/cforler/libadacrypt/commits/main |
+| repo_interim (MUST) | Met | Every change between releases is a commit on main, made through a pull request: https://github.com/cforler/libadacrypt/pulls?q=is%3Apr+is%3Amerged |
+| repo_distributed (SUGGESTED) | Met | Git, a distributed version control system: https://github.com/cforler/libadacrypt |
 | version_unique (MUST) | Met | Every release has a unique version in alire.toml and a tag vX.Y.Z; make release-tag refuses an existing one: [docs/releases.md#making-a-release-maintainer](../docs/releases.md#making-a-release-maintainer) |
 | version_semver (SUGGESTED) | Met | Semantic Versioning, enforced by tools/release_tag.sh: [docs/releases.md#making-a-release-maintainer](../docs/releases.md#making-a-release-maintainer) |
-| version_tags (SUGGESTED) | Met | Every release is a signed, annotated tag vX.Y.Z: https://github.com/cforler/ada-crypto-library-2/tags |
-| release_notes (MUST) | Met | Release notes from the changelog, written into every GitHub release by the release workflow: [CHANGELOG.md](../CHANGELOG.md), https://github.com/cforler/ada-crypto-library-2/releases |
+| version_tags (SUGGESTED) | Met | Every release is a signed, annotated tag vX.Y.Z: https://github.com/cforler/libadacrypt/tags |
+| release_notes (MUST) | Met | Release notes from the changelog, written into every GitHub release by the release workflow: [CHANGELOG.md](../CHANGELOG.md), https://github.com/cforler/libadacrypt/releases |
 | release_notes_vulns (MUST) | Met | Every fixed vulnerability is named in the release notes and the changelog and published as a GitHub security advisory: [SECURITY.md#supported-versions](../SECURITY.md#supported-versions) |
 
 **Reporting**
 
 | Criterion | Answer | Justification |
 |---|---|---|
-| report_process (MUST) | Met | Bugs are reported as GitHub issues; vulnerabilities privately as described in SECURITY.md: https://github.com/cforler/ada-crypto-library-2/issues, [SECURITY.md#reporting-a-vulnerability](../SECURITY.md#reporting-a-vulnerability) |
-| report_tracker (SHOULD) | Met | GitHub issues: https://github.com/cforler/ada-crypto-library-2/issues |
-| report_responses (MUST) | Met | Bug reports are acknowledged in the issue tracker: https://github.com/cforler/ada-crypto-library-2/issues?q=is%3Aissue |
-| enhancement_responses (SHOULD) | Met | Enhancement requests are answered in the issue tracker: https://github.com/cforler/ada-crypto-library-2/issues?q=is%3Aissue |
-| report_archive (MUST) | Met | The GitHub issue tracker is public and keeps every report and answer: https://github.com/cforler/ada-crypto-library-2/issues?q=is%3Aissue |
+| report_process (MUST) | Met | Bugs are reported as GitHub issues; vulnerabilities privately as described in SECURITY.md: https://github.com/cforler/libadacrypt/issues, [SECURITY.md#reporting-a-vulnerability](../SECURITY.md#reporting-a-vulnerability) |
+| report_tracker (SHOULD) | Met | GitHub issues: https://github.com/cforler/libadacrypt/issues |
+| report_responses (MUST) | Met | Bug reports are acknowledged in the issue tracker: https://github.com/cforler/libadacrypt/issues?q=is%3Aissue |
+| enhancement_responses (SHOULD) | Met | Enhancement requests are answered in the issue tracker: https://github.com/cforler/libadacrypt/issues?q=is%3Aissue |
+| report_archive (MUST) | Met | The GitHub issue tracker is public and keeps every report and answer: https://github.com/cforler/libadacrypt/issues?q=is%3Aissue |
 | vulnerability_report_process (MUST) | Met | How to report a vulnerability: [SECURITY.md#reporting-a-vulnerability](../SECURITY.md#reporting-a-vulnerability) |
 | vulnerability_report_private (MUST) | Met | Private reports through GitHub private vulnerability reporting: [SECURITY.md#reporting-a-vulnerability](../SECURITY.md#reporting-a-vulnerability) |
 | vulnerability_report_response (MUST) | Met | No vulnerability reports so far; reports are acknowledged as the disclosure policy says: [SECURITY.md#coordinated-vulnerability-disclosure](../SECURITY.md#coordinated-vulnerability-disclosure) |
@@ -154,7 +154,7 @@ of the last 6 months answered within 14 days).
 | test_most (SUGGESTED) | Met | make coverage measures statement, decision and MC/DC coverage; no uncovered code outside justified exemptions: [docs/high-integrity.md#coverage](../docs/high-integrity.md#coverage) |
 | test_continuous_integration (SUGGESTED) | Met | CI runs all tests and checks on every pull request and push to main: [.github/workflows/ci.yml](../.github/workflows/ci.yml) |
 | test_policy (MUST) | Met | Every major change adds or updates tests; new primitives come with test vectors: [CONTRIBUTING.md#requirements-for-a-change](../CONTRIBUTING.md#requirements-for-a-change) |
-| tests_are_added (MUST) | Met | Every primitive came with its test vectors in the same pull request, e.g. AES-SIV with 442 Wycheproof vectors: https://github.com/cforler/ada-crypto-library-2/pull/63 |
+| tests_are_added (MUST) | Met | Every primitive came with its test vectors in the same pull request, e.g. AES-SIV with 442 Wycheproof vectors: https://github.com/cforler/libadacrypt/pull/63 |
 | tests_documented_added (SUGGESTED) | Met | The policy for tests is documented for contributors: [CONTRIBUTING.md#requirements-for-a-change](../CONTRIBUTING.md#requirements-for-a-change), [.github/pull_request_template.md](../.github/pull_request_template.md) |
 | warnings (MUST) | Met | All warnings (-gnatwa), validity checks (-gnatVa) and GNAT style checks: [adacrypt.gpr](../adacrypt.gpr) |
 | warnings_fixed (MUST) | Met | Warnings are errors in dev builds (-gnatwe), which CI uses; no warnings: [adacrypt.gpr](../adacrypt.gpr), [.github/workflows/ci.yml](../.github/workflows/ci.yml) |
@@ -217,17 +217,17 @@ badge in the README). The answers, to be kept true:
 | OSPS-BR-03.02 | Met | Releases are distributed only through GitHub releases over HTTPS and are authenticated by checksums, signed provenance and signed tags: [docs/releases.md](../docs/releases.md) |
 | OSPS-BR-07.01 | Met | Secret scanning with push protection is on; .gitignore keeps build output out; signing keys are kept outside the repository: [GOVERNANCE.md#secrets-and-credentials](../GOVERNANCE.md#secrets-and-credentials) |
 | OSPS-DO-01.01 | Met | User guides for all basic functionality: every primitive with an example in the README, a getting-started guide, complete example programs: [README.md](../README.md), [docs/getting-started.md](../docs/getting-started.md), [examples/](../examples/) |
-| OSPS-DO-02.01 | Met | Defects are reported as GitHub issues, vulnerabilities privately: https://github.com/cforler/ada-crypto-library-2/issues, [SECURITY.md#reporting-a-vulnerability](../SECURITY.md#reporting-a-vulnerability) |
-| OSPS-GV-02.01 | Met | Public discussion of proposed changes in pull requests and of usage obstacles in issues: https://github.com/cforler/ada-crypto-library-2/pulls, https://github.com/cforler/ada-crypto-library-2/issues |
+| OSPS-DO-02.01 | Met | Defects are reported as GitHub issues, vulnerabilities privately: https://github.com/cforler/libadacrypt/issues, [SECURITY.md#reporting-a-vulnerability](../SECURITY.md#reporting-a-vulnerability) |
+| OSPS-GV-02.01 | Met | Public discussion of proposed changes in pull requests and of usage obstacles in issues: https://github.com/cforler/libadacrypt/pulls, https://github.com/cforler/libadacrypt/issues |
 | OSPS-GV-03.01 | Met | The contribution process: [CONTRIBUTING.md](../CONTRIBUTING.md) |
 | OSPS-LE-02.01 | Met | The source code is under the Apache License 2.0, approved by the OSI: [LICENSE](../LICENSE) |
 | OSPS-LE-02.02 | Met | The released source archive is under the Apache License 2.0, approved by the OSI: [LICENSE](../LICENSE) |
 | OSPS-LE-03.01 | Met | The licence is in the LICENSE file of the repository: [LICENSE](../LICENSE) |
 | OSPS-LE-03.02 | Met | The release archive contains LICENSE and NOTICE: [tools/release_archive.sh](../tools/release_archive.sh) |
-| OSPS-QA-01.01 | Met | The repository is public at a static URL: https://github.com/cforler/ada-crypto-library-2 |
-| OSPS-QA-01.02 | Met | Git records every change with author and date, publicly: https://github.com/cforler/ada-crypto-library-2/commits/main |
+| OSPS-QA-01.01 | Met | The repository is public at a static URL: https://github.com/cforler/libadacrypt |
+| OSPS-QA-01.02 | Met | Git records every change with author and date, publicly: https://github.com/cforler/libadacrypt/commits/main |
 | OSPS-QA-02.01 | Met | alire.toml (Alire, the Ada package manager) lists the dependencies: only the GNAT toolchain, no libraries: [alire.toml](../alire.toml) |
-| OSPS-QA-04.01 | N/A | The project has a single repository: https://github.com/cforler/ada-crypto-library-2 |
+| OSPS-QA-04.01 | N/A | The project has a single repository: https://github.com/cforler/libadacrypt |
 | OSPS-QA-05.01 | Met | The repository contains no generated executables; .gitignore excludes build output: [.gitignore](../.gitignore) |
 | OSPS-QA-05.02 | Met | The repository contains no binary files; test vectors are stored as hex text: [tests/](../tests/) |
 | OSPS-VM-02.01 | Met | SECURITY.md names the security contact (the maintainer) and the private reporting channel: [SECURITY.md#reporting-a-vulnerability](../SECURITY.md#reporting-a-vulnerability) |
@@ -288,7 +288,7 @@ required approval".
 | OSPS-DO-05.01 | Met | A release stops receiving security updates on the day the next release is published: [SECURITY.md#supported-versions](../SECURITY.md#supported-versions) |
 | OSPS-GV-04.01 | Met | Collaborators are reviewed before they get escalated permissions: [GOVERNANCE.md#granting-access](../GOVERNANCE.md#granting-access) |
 | OSPS-QA-02.02 | Met | Every release has an SBOM after BSI TR-03183-2 in CycloneDX 1.6: [docs/releases.md#the-sbom](../docs/releases.md#the-sbom) |
-| OSPS-QA-04.02 | N/A | The project has a single repository: https://github.com/cforler/ada-crypto-library-2 |
+| OSPS-QA-04.02 | N/A | The project has a single repository: https://github.com/cforler/libadacrypt |
 | OSPS-QA-06.02 | Met | When and how tests run: [CONTRIBUTING.md#tests-when-and-how-they-run](../CONTRIBUTING.md#tests-when-and-how-they-run) |
 | OSPS-QA-06.03 | Met | Every major change adds or updates tests; a fixed bug gets a test that fails without the fix: [CONTRIBUTING.md#requirements-for-a-change](../CONTRIBUTING.md#requirements-for-a-change) |
 | OSPS-QA-07.01 | Unmet | Single maintainer: every pull request is opened under the maintainer's account, and GitHub does not allow approving one's own pull request; planned once a second reviewer exists: [docs/openssf.md#osps-baseline-level-3-baseline-3](../docs/openssf.md#osps-baseline-level-3-baseline-3) |

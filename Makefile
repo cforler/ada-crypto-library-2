@@ -142,7 +142,7 @@ ct-arm:
 # (the checks can fail). Needs Python with cyclonedx-python-lib[json-validation].
 DIST    := dist
 VERSION := $(shell sed -n 's/^version = "\(.*\)"/\1/p' alire.toml)
-SBOM_URL = https://github.com/cforler/ada-crypto-library-2/releases/download/v$(VERSION)/adacrypt-$(VERSION).cdx.json
+SBOM_URL = https://github.com/cforler/libadacrypt/releases/download/v$(VERSION)/adacrypt-$(VERSION).cdx.json
 release-check:
 	rm -rf $(DIST)
 	tools/release_archive.sh HEAD $(VERSION) $(DIST)

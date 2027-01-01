@@ -39,7 +39,7 @@ import urllib.request
 from urllib.parse import urlencode
 
 PROJECT = 18698
-REPO = "https://github.com/cforler/ada-crypto-library-2"
+REPO = "https://github.com/cforler/libadacrypt"
 ANSWERS = ".bestpractices.json"
 DOC = "docs/openssf.md"
 STATUSES = ("Met", "Unmet", "N/A")

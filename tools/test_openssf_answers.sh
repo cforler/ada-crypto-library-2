@@ -41,10 +41,10 @@ expect_refusal "invalid status" "d['test_status'] = 'Maybe'" "not one of"
 expect_refusal "N/A not allowed" "d['test_status'] = 'N/A'" "N/A is not allowed"
 expect_refusal "no evidence" "d['test_justification'] = 'Trust us.'" "links no evidence"
 expect_refusal "missing heading" \
-  "d['test_justification'] = 'https://github.com/cforler/ada-crypto-library-2/blob/main/README.md#no-such-heading'" \
+  "d['test_justification'] = 'https://github.com/cforler/libadacrypt/blob/main/README.md#no-such-heading'" \
   "no heading #no-such-heading"
 expect_refusal "missing file" \
-  "d['test_justification'] = 'https://github.com/cforler/ada-crypto-library-2/blob/main/docs/missing.md'" \
+  "d['test_justification'] = 'https://github.com/cforler/libadacrypt/blob/main/docs/missing.md'" \
   "link to missing file"
 expect_refusal "unknown key" "d['no_such_criterion_status'] = 'Met'" "not a criterion"
 expect_refusal "stale table" \

@@ -80,7 +80,7 @@ Christian Forler (GitHub account `cforler`).
 Please report vulnerabilities privately through GitHub:
 **Security → Report a vulnerability** in this repository
 (GitHub private vulnerability reporting), directly at
-<https://github.com/cforler/ada-crypto-library-2/security/advisories/new>.
+<https://github.com/cforler/libadacrypt/security/advisories/new>.
 Do not open a public issue.
 The security contact is the maintainer, Christian Forler (GitHub account
 `cforler`).

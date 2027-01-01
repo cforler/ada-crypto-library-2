@@ -159,7 +159,9 @@ procedure Test_Stack_Scrub is
 
    --  Noisy: Operate leaves data on the stack that differs from run to
    --  run whatever the key (file operations: the random name of the
-   --  temporary file). More runs, Noisy_Runs with each key, show where: a
+   --  temporary file; exceptions: addresses that GCC's unwinder leaves
+   --  on some runs and not on others, seen with GNAT 14 on GitHub's
+   --  runners after the workspace path changed). More runs, Noisy_Runs with each key, show where: a
    --  byte that differs between runs with the same key is noise and is
    --  not compared. A secret is not hidden by this: with the same key it
    --  lies at the same place with the same value in every run. A noisy
@@ -1185,13 +1187,15 @@ procedure Test_Stack_Scrub is
    procedure Check_Argon2_Parallel_Verify is new Check_Scrub (Operate_Argon2_Parallel_Verify);
    procedure Check_B2_File is new Check_Scrub (Operate_B2_File);
    procedure Check_B2_File_Verify is new Check_Scrub (Operate_B2_File_Verify);
-   procedure Check_B2_File_Error is new Check_Scrub (Operate_B2_File_Error);
-   procedure Check_B2_File_Verify_Error is new Check_Scrub (Operate_B2_File_Verify_Error);
+   procedure Check_B2_File_Error is new Check_Scrub (Operate_B2_File_Error, Noisy => True);
+   procedure Check_B2_File_Verify_Error is new Check_Scrub
+     (Operate_B2_File_Verify_Error, Noisy => True);
    procedure Check_HMAC_File is new Check_Scrub (Operate_HMAC_File);
    procedure Check_HMAC_File_Verify is new Check_Scrub (Operate_HMAC_File_Verify);
    procedure Check_HMAC_File_Context is new Check_Scrub (Operate_HMAC_File_Context);
-   procedure Check_HMAC_File_Error is new Check_Scrub (Operate_HMAC_File_Error);
-   procedure Check_HMAC_File_Context_Error is new Check_Scrub (Operate_HMAC_File_Context_Error);
+   procedure Check_HMAC_File_Error is new Check_Scrub (Operate_HMAC_File_Error, Noisy => True);
+   procedure Check_HMAC_File_Context_Error is new Check_Scrub
+     (Operate_HMAC_File_Context_Error, Noisy => True);
    procedure Check_GCM_Decrypt is new Check_Scrub (Operate_GCM_Decrypt);
    procedure Check_File_Decrypt is new Check_Scrub (Operate_File_Decrypt, Noisy => True);
    procedure Check_GCM_Explicit is new Check_Scrub (Operate_GCM_Explicit);
