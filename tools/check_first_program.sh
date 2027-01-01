@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Follows section 2 of docs/getting-started.md ("A first program") in an
-# empty folder, as a new user would: alr init, alr with adacrypt --use
+# empty folder, as a new user would: alr init, alr with libadacrypt --use
 # (this checkout), the program examples/src/first.adb
 # (which the document shows, checked by tools/check_docs.py), alr build,
 # run. Fails if a step fails or the output differs. The steps here must
@@ -20,7 +20,7 @@ cd "$work"
 ln -s "$repo" libadacrypt
 alr -n init --bin first > /dev/null 2>&1 || { echo "first-program-check: alr init failed"; exit 1; }
 cd first
-alr -n with adacrypt --use=../libadacrypt > /dev/null
+alr -n with libadacrypt --use=../libadacrypt > /dev/null
 # No language switch: the crate keeps Alire's default (Ada 2012), and
 # the library must work with it (tools/check_ada2012.py).
 cp "$repo/examples/src/first.adb" ./src/first.adb

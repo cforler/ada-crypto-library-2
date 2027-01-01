@@ -10,6 +10,26 @@ them.
 The programs in [`examples/`](../examples/src) show every step in full;
 they are built and run in CI, so they always match the current API.
 
+<!-- toc -->
+**Contents**
+
+- [1. Adding the library to your project](#1-adding-the-library-to-your-project)
+- [2. A first program](#2-a-first-program)
+- [3. Which part for which task](#3-which-part-for-which-task)
+- [4. Keys](#4-keys)
+- [5. The common mistakes](#5-the-common-mistakes)
+  - [Comparing tags with `=`](#comparing-tags-with-)
+  - [Using data whose check failed](#using-data-whose-check-failed)
+  - [Choosing nonces yourself](#choosing-nonces-yourself)
+  - [Counters that start again after a restart](#counters-that-start-again-after-a-restart)
+  - [Setting up before `fork`](#setting-up-before-fork)
+  - [Tags that are too short](#tags-that-are-too-short)
+  - [Checking one file and using another](#checking-one-file-and-using-another)
+- [6. Errors](#6-errors)
+- [7. Where next](#7-where-next)
+
+<!-- /toc -->
+
 ## 1. Adding the library to your project
 
 libadacrypt is not yet in the Alire index. Until it is, use a local copy.
@@ -49,12 +69,14 @@ From an empty folder to a running program, with Alire:
    ```
 
 2. Create the project `first` (Alire asks for a description and the
-   like; Enter takes the defaults) and add the library:
+   like; Enter takes the defaults) and add the library. The crate is
+   called `libadacrypt`; its project file is `adacrypt.gpr` and its
+   root package `Adacrypt`:
 
    ```sh
    alr init --bin first
    cd first
-   alr with adacrypt --use=../libadacrypt
+   alr with libadacrypt --use=../libadacrypt
    ```
 
 3. Replace `first/src/first.adb` with the program below.
