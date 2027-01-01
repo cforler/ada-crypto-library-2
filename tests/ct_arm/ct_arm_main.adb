@@ -469,6 +469,30 @@ procedure CT_Arm_Main is
       Sink := Boolean'Pos (Equal) + Boolean'Pos (Pass) + Unsigned_32 (A (0));
    end Check_Compare;
 
+   ------------------
+   -- Text and hex --
+   ------------------
+
+   --  A key to hex and back, a password to bytes and back; both variants
+   --  are valid hex, so the public result of Is_Hex is the same.
+   procedure Check_Text (V : Variant) is
+      Key   : Bytes_16;
+      Hex   : String (1 .. 32);
+      Back  : Bytes_16;
+      Chars : String (1 .. 16);
+      Valid : Boolean;
+   begin
+      Fill (Key, V, 20);
+      Mark (161);
+      To_Hex (Key, Hex);
+      Valid := Is_Hex (Hex);
+      From_Hex (Hex, Back);
+      To_String (Back, Chars);
+      To_Bytes (Chars, Key);
+      Mark (162);
+      Sink := Boolean'Pos (Valid) + Unsigned_32 (Key (0));
+   end Check_Text;
+
    --------------
    -- Canaries --
    --------------
@@ -515,6 +539,7 @@ begin
       Check_CMAC (V);
       Check_Random (V);
       Check_Compare (V);
+      Check_Text (V);
       Canaries (V);
    end loop;
    Stop;

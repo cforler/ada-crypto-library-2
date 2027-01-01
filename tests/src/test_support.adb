@@ -7,8 +7,6 @@ with Ada.Text_IO;
 
 package body Test_Support is
 
-   use type Adacrypt.Byte;
-
    Pass_Count : Natural := 0;
    Fail_Count : Natural := 0;
 
@@ -25,31 +23,20 @@ package body Test_Support is
    function Passed return Natural is (Pass_Count);
    function Failed return Natural is (Fail_Count);
 
-   function From_Hex (Text : String) return Adacrypt.Byte_Array is
-      function Digit (C : Character) return Adacrypt.Byte;
-
-      function Digit (C : Character) return Adacrypt.Byte is
-      begin
-         case C is
-            when '0' .. '9' => return Character'Pos (C) - Character'Pos ('0');
-            when 'a' .. 'f' => return Character'Pos (C) - Character'Pos ('a') + 10;
-            when 'A' .. 'F' => return Character'Pos (C) - Character'Pos ('A') + 10;
-            when others     => raise Constraint_Error with "invalid hex digit";
-         end case;
-      end Digit;
-
+   function Vector_Hex (Text : String) return Adacrypt.Byte_Array is
    begin
       if Text = "-" then
          return [1 .. 0 => 0];
       end if;
-
-      return Result : Adacrypt.Byte_Array (0 .. Text'Length / 2 - 1) do
-         for I in Result'Range loop
-            Result (I) := Digit (Text (Text'First + 2 * I)) * 16
-              + Digit (Text (Text'First + 2 * I + 1));
-         end loop;
+      --  A vector file with a character that is no hex digit is broken:
+      --  refuse it loudly (Adacrypt.From_Hex would give zeros).
+      if not Adacrypt.Is_Hex (Text) then
+         raise Constraint_Error with "not a hex string: " & Text;
+      end if;
+      return Bytes : Adacrypt.Byte_Array (0 .. Text'Length / 2 - 1) do
+         Adacrypt.From_Hex (Text, Bytes);
       end return;
-   end From_Hex;
+   end Vector_Hex;
 
    procedure Initialize
      (Schedule : out Adacrypt.AES.Key_Schedule;

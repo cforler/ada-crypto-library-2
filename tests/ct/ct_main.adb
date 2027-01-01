@@ -588,6 +588,33 @@ procedure CT_Main is
       Constant_Time.Apply_Mask (A, Constant_Time.Equal_Mask (A, B));
    end Check_Compare;
 
+   --  Text and hex conversions of secrets (a password to bytes, a key to
+   --  hex and back). Only the result of Is_Hex is public.
+   procedure Check_Text;
+   procedure Check_Text is
+      Password : String (1 .. 12) := "correct-hors";
+      Hex      : String (1 .. 32) := "000102030405060708090a0B0c0D0e0f";
+      Key      : Bytes_16 := [for I in 0 .. 15 => Byte (I * 17)];
+      Bytes    : Byte_Array (0 .. 11);
+      Back     : Bytes_16;
+      Text_Out : String (1 .. 32);
+      Chars    : String (1 .. 16);
+      Valid    : Boolean;
+   begin
+      CT_Secret (Password'Address, Password'Length);
+      CT_Secret (Hex'Address, Hex'Length);
+      Secret (Key);
+      To_Bytes (Password, Bytes);
+      To_String (Key, Chars);
+      To_Hex (Key, Text_Out);
+      Valid := Is_Hex (Hex);
+      Public_Flag (Valid);
+      From_Hex (Hex, Back);
+      --  Not hex: the same path, a zero result by mask.
+      Hex (7) := 'g';
+      From_Hex (Hex, Back);
+   end Check_Text;
+
    --  The entropy health tests read secret samples; only the result is
    --  public. Samples with runs and repeated values take the same path.
    procedure Check_Health;
@@ -632,6 +659,7 @@ begin
    Check_PBKDF2;
    Check_Random;
    Check_Compare;
+   Check_Text;
    Check_Health;
    Check_KDF;
    Check_GCM_SIV;

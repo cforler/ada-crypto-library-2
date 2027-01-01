@@ -26,12 +26,12 @@ procedure Adacrypt.Test_AES_CTR is
    --  big-endian formats give the vector; the second half also from
    --  Offset 2.
    procedure Test_SP_800_38A is
-      Key       : constant Byte_Array := From_Hex ("2b7e151628aed2a6abf7158809cf4f3c");
-      Initial   : constant AES.Block := From_Hex ("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff");
-      Plaintext : constant Byte_Array := From_Hex
+      Key       : constant Byte_Array := Vector_Hex ("2b7e151628aed2a6abf7158809cf4f3c");
+      Initial   : constant AES.Block := Vector_Hex ("f0f1f2f3f4f5f6f7f8f9fafbfcfdfeff");
+      Plaintext : constant Byte_Array := Vector_Hex
         ("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51"
          & "30c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710");
-      Expected  : constant Byte_Array := From_Hex
+      Expected  : constant Byte_Array := Vector_Hex
         ("874d6191b620e3261bef6864990db6ce9806f66b7970fdff8617187bb9fffdff"
          & "5ae4df3edbd5d35e5b4f09020db03eab1e031dda2fbe03d1792170a0f3009cee");
       Schedule  : AES.Key_Schedule;
@@ -86,11 +86,11 @@ procedure Adacrypt.Test_AES_CTR is
    --  equals one Encrypt_Block per counter block, in every format.
    procedure Test_Against_Blocks is
       Schedule : AES.Key_Schedule;
-      Initial  : constant AES.Block := From_Hex ("000102030405060708090a0bfffffffd");
+      Initial  : constant AES.Block := Vector_Hex ("000102030405060708090a0bfffffffd");
       Input    : Byte_Array (0 .. 199);
       All_Ok   : Boolean := True;
    begin
-      Initialize (Schedule, From_Hex ("000102030405060708090a0b0c0d0e0f"));
+      Initialize (Schedule, Vector_Hex ("000102030405060708090a0b0c0d0e0f"));
       for I in Input'Range loop
          Input (I) := Byte (I mod 256) xor 16#5A#;
       end loop;

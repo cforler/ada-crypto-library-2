@@ -108,14 +108,14 @@ procedure Test_AES_GCM_SIV is
                Count := Count + 1;
                if Ref then
                   Run ("ref line" & Count'Image,
-                       From_Hex (Field (Line, 1)), From_Hex (Field (Line, 2)),
-                       From_Hex (Field (Line, 3)), From_Hex (Field (Line, 4)),
-                       From_Hex (Field (Line, 5)), From_Hex (Field (Line, 6)), True);
+                       Vector_Hex (Field (Line, 1)), Vector_Hex (Field (Line, 2)),
+                       Vector_Hex (Field (Line, 3)), Vector_Hex (Field (Line, 4)),
+                       Vector_Hex (Field (Line, 5)), Vector_Hex (Field (Line, 6)), True);
                else
                   Run ("tc" & Field (Line, 1),
-                       From_Hex (Field (Line, 2)), From_Hex (Field (Line, 3)),
-                       From_Hex (Field (Line, 4)), From_Hex (Field (Line, 5)),
-                       From_Hex (Field (Line, 6)), From_Hex (Field (Line, 7)),
+                       Vector_Hex (Field (Line, 2)), Vector_Hex (Field (Line, 3)),
+                       Vector_Hex (Field (Line, 4)), Vector_Hex (Field (Line, 5)),
+                       Vector_Hex (Field (Line, 6)), Vector_Hex (Field (Line, 7)),
                        Field (Line, 8) = "valid");
                end if;
             end if;

@@ -9,6 +9,7 @@ with Ada.Command_Line;
 with Ada.Text_IO;            use Ada.Text_IO;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 with Adacrypt.Random.Entropy;
@@ -18,18 +19,12 @@ procedure GCM_Message is
 
    use type Byte;
 
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
-
-   function To_String (B : Byte_Array) return String is
-     [for I in B'Range => Character'Val (B (I))];
-
    Key     : AES.Key_256;
-   Message : constant Byte_Array := To_Bytes ("Hello, ACL 2.0!");
+   Message : constant Byte_Array := Text.To_Bytes ("Hello, ACL 2.0!");
 
    --  Associated data is authenticated but not encrypted: a header, a
    --  protocol version, the name of the recipient.
-   Header  : constant Byte_Array := To_Bytes ("to: receiver");
+   Header  : constant Byte_Array := Text.To_Bytes ("to: receiver");
 
    Sender     : AES_GCM.Encrypt_Context;
    Receiver   : AES_GCM.Decrypt_Context;
@@ -61,7 +56,7 @@ begin
    --  Receiver: the ciphertext carries nonce and tag.
    AES_GCM.Initialize (Receiver, Key);
    AES_GCM.Decrypt (Receiver, Header, Ciphertext, Decrypted, Ok);
-   Expect ("decrypted: """ & To_String (Decrypted) & """", Ok and then Decrypted = Message);
+   Expect ("decrypted: """ & Text.To_String (Decrypted) & """", Ok and then Decrypted = Message);
 
    --  One bit changed on the way: rejected, nothing of the message returned.
    Ciphertext (20) := Ciphertext (20) xor 1;
@@ -70,7 +65,7 @@ begin
    Ciphertext (20) := Ciphertext (20) xor 1;
 
    --  Other associated data: rejected as well.
-   AES_GCM.Decrypt (Receiver, To_Bytes ("to: someone else"), Ciphertext, Decrypted, Ok);
+   AES_GCM.Decrypt (Receiver, Text.To_Bytes ("to: someone else"), Ciphertext, Decrypted, Ok);
    Expect ("other associated data rejected", not Ok);
 
    AES_GCM.Wipe (Sender);

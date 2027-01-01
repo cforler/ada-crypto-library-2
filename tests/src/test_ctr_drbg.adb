@@ -59,7 +59,7 @@ procedure Test_CTR_DRBG is
    procedure Run_Line (Line : String) is
       Fields   : constant Natural := Count_Fields (Line);
       Id       : constant String := Field (Line, 1, ' ');
-      Expected : constant Byte_Array := From_Hex (Field (Line, Fields, ' '));
+      Expected : constant Byte_Array := Vector_Hex (Field (Line, Fields, ' '));
 
       Generator : CTR_DRBG.State;
       Output    : Byte_Array (Expected'Range);
@@ -68,9 +68,9 @@ procedure Test_CTR_DRBG is
    begin
       CTR_DRBG.Initialize
         (Generator,
-         Entropy         => From_Hex (Field (Line, 2, ' ')),
-         Nonce           => From_Hex (Field (Line, 3, ' ')),
-         Personalization => From_Hex (Field (Line, 4, ' ')));
+         Entropy         => Vector_Hex (Field (Line, 2, ' ')),
+         Nonce           => Vector_Hex (Field (Line, 3, ' ')),
+         Personalization => Vector_Hex (Field (Line, 4, ' ')));
 
       for F in 5 .. Fields - 1 loop
          declare
@@ -80,18 +80,18 @@ procedure Test_CTR_DRBG is
                when 'R' =>
                   CTR_DRBG.Reseed
                     (Generator,
-                     Entropy    => From_Hex (Field (Op, 2, ':')),
-                     Additional => From_Hex (Field (Op, 3, ':')));
+                     Entropy    => Vector_Hex (Field (Op, 2, ':')),
+                     Additional => Vector_Hex (Field (Op, 3, ':')));
                when 'P' =>
                   CTR_DRBG.Reseed
                     (Generator,
-                     Entropy    => From_Hex (Field (Op, 2, ':')),
-                     Additional => From_Hex (Field (Op, 3, ':')));
+                     Entropy    => Vector_Hex (Field (Op, 2, ':')),
+                     Additional => Vector_Hex (Field (Op, 3, ':')));
                   CTR_DRBG.Generate (Generator, Output, Result);
                when others =>
                   CTR_DRBG.Generate
                     (Generator, Output, Result,
-                     Additional => From_Hex (Field (Op, 2, ':')));
+                     Additional => Vector_Hex (Field (Op, 2, ':')));
             end case;
             All_Ok := All_Ok and then Result = CTR_DRBG.Success;
          end;
@@ -139,18 +139,18 @@ procedure Test_CTR_DRBG is
       CTR_DRBG.Generate (Generator, Out_17, Result);
       Check ("CTR_DRBG: 17 bytes, no personalization",
              Result = CTR_DRBG.Success
-               and then Out_17 = From_Hex ("7ad7f0612b3eef3e51f8b3517deca58df1"));
+               and then Out_17 = Vector_Hex ("7ad7f0612b3eef3e51f8b3517deca58df1"));
 
       CTR_DRBG.Generate (Generator, Out_33, Result);
       Check ("CTR_DRBG: 33 bytes, second request",
              Result = CTR_DRBG.Success
-               and then Out_33 = From_Hex
+               and then Out_33 = Vector_Hex
                  ("cd2bfce345059c65ae9093fca53f83a29ccdb02695abeb52213a65ab2494bddec9"));
 
       CTR_DRBG.Reseed (Generator, Fresh);
       CTR_DRBG.Generate (Generator, Out_5, Result, Additional => [1, 2, 3]);
       Check ("CTR_DRBG: 5 bytes after reseed, with additional input",
-             Result = CTR_DRBG.Success and then Out_5 = From_Hex ("4a8dac0b2e"));
+             Result = CTR_DRBG.Success and then Out_5 = Vector_Hex ("4a8dac0b2e"));
 
       CTR_DRBG.Wipe (Generator);
    end Test_Edge_Cases;

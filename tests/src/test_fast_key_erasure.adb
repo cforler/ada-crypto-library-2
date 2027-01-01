@@ -40,7 +40,7 @@ procedure Test_Fast_Key_Erasure is
               and then Line (Line'First .. Line'First + Head'Length - 1) = Head
             then
                Ada.Text_IO.Close (File);
-               return From_Hex (Line (Line'First + Head'Length .. Line'Last));
+               return Vector_Hex (Line (Line'First + Head'Length .. Line'Last));
             end if;
          end;
       end loop;

@@ -45,7 +45,7 @@ procedure Test_SHA2 is
    end Field;
 
    function Hex (Line : String; N : Positive) return Byte_Array is
-     (if Field (Line, N) = "-" then No_Bytes else From_Hex (Field (Line, N)));
+     (if Field (Line, N) = "-" then No_Bytes else Vector_Hex (Field (Line, N)));
 
    All_Ok : Boolean := True;
 
@@ -245,7 +245,7 @@ begin
       end loop;
       S.Finish (C256, D256);
       Check ("SHA-2: SHA-256 of one million times ""a""",
-             D256 = From_Hex ("cdc76e5c9914fb9281a1c7e284d73e67"
+             D256 = Vector_Hex ("cdc76e5c9914fb9281a1c7e284d73e67"
                               & "f1809a48a497200e046d39ccc7112cd0"));
       S.Start (C512);
       for I in 1 .. 1000 loop
@@ -253,7 +253,7 @@ begin
       end loop;
       S.Finish (C512, D512);
       Check ("SHA-2: SHA-512 of one million times ""a""",
-             D512 = From_Hex ("e718483d0ce769644e2e42c7bc15b463"
+             D512 = Vector_Hex ("e718483d0ce769644e2e42c7bc15b463"
                               & "8e1f98b13b2044285632a803afa973eb"
                               & "de0ff244877ea60a4cb0432ce577c31b"
                               & "eb009c5c2c49aa2e4eadb217ad8cc09b"));
@@ -280,7 +280,7 @@ begin
                 and then P_512 = S.SHA512 (Message) and then P_5_2 = S.SHA512_256 (Message));
       end;
       Check ("SHA-2: arrays that do not start at 0",
-             Digest = From_Hex ("ba7816bf8f01cfea414140de5dae2223"
+             Digest = Vector_Hex ("ba7816bf8f01cfea414140de5dae2223"
                                 & "b00361a396177a9cb410ff61f20015ad"));
    end;
 

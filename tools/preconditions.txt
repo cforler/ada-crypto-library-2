@@ -63,6 +63,10 @@ AES_GCM.Generic_Context.Encrypt 96eab488 checked: "Encrypt refused when the sour
 AES_GCM.Initialize 1d54d8d3 language: "AES-GCM Initialize with more counter bytes than the nonce"; Nonce_Counters.Initialize computes the first counting byte as a Positive: range check
 AES_GCM_SIV.Decrypt 860355ed checked: "AES-GCM-SIV Decrypt of a valid message into a long buffer"; also "GCM-SIV: Decrypt without a key"
 AES_GCM_SIV.Encrypt d03a84ff checked: "AES-GCM-SIV Encrypt into a long buffer"; also "GCM-SIV: Encrypt without a key"
+Adacrypt.From_Hex fc6171ee checked: "From_Hex: odd length refused"; also "From_Hex: Bytes of the wrong length refused"
+Adacrypt.To_Bytes 1531af57 checked: "To_Bytes: Bytes of the wrong length refused"
+Adacrypt.To_Hex baefef21 checked: "To_Hex: Text of the wrong length refused"
+Adacrypt.To_String dc187868 checked: "To_String: Text of the wrong length refused"
 Argon2.Blocks fa04c07f harmless: a function of the parameters alone: for parameters that are not Valid it returns a size (or raises Constraint_Error when m < 4 p), and Initialize refuses such parameters (checked), so no context is ever set up with them
 Argon2.Derive 1f38031c checked: "Argon2: Derive with a salt of 15 bytes"; also "Argon2: Derive into a key of 15 bytes", "Argon2: Derive before Initialize" (Key is zeroed before the raise)
 Argon2.Initialize 0cf2c210 checked: "Argon2: Initialize with parameters for another size"; also "Argon2: Initialize with less than 8 KiB per lane", "Argon2: Initialize with a secret of"
@@ -111,3 +115,5 @@ Random.CTR_DRBG.Reseed 726a0cc8 checked: "Reseed without entropy is rejected"; a
 Random.Seeding.Initialize 2bcb4abd callee: "Seeding with too long a personalization is refused"; CTR_DRBG.Initialize checks the personalization (checked)
 SHA2.Finish db21679c callee: "SHA-2: Finish without Start"; Finish passes the context to SHA2_Engine.Finish, which checks it
 SHA2.Update db21679c callee: "SHA-2: Update without Start"; also "SHA-2: Update after Finish"; Update passes the context to SHA2_Engine.Update_Checked, which checks it and the limit of the algorithm (2 EiB for SHA-256, out of reach of a test)
+Text.From_Hex 438df2f7 checked: "Text.From_Hex: odd length refused"
+Text.To_Hex ef536cfd harmless: breaking it takes a Byte_Array of more than 1 GiB, too large for a test; then 2 * Bytes'Length of the result String overflows (Constraint_Error, overflow check) before Adacrypt.To_Hex is called, which refuses it too (checked)

@@ -193,9 +193,13 @@ def core_bodies():
 
 
 def unit_of(text):
+    """The unit a body belongs to, without "Adacrypt.": "AES_GCM", or
+    "Adacrypt" for the root package."""
     m = re.search(r"^\s*(?:separate\s*\([\w.]+\)\s*)?(?:procedure|function|package)\s+body\s+"
-                  r"Adacrypt\.([\w.]+)", text, re.M)
-    return m.group(1) if m else None
+                  r"Adacrypt(?:\.([\w.]+))?\b", text, re.M)
+    if not m:
+        return None
+    return m.group(1) or "Adacrypt"
 
 
 def strip_comments(text):
@@ -249,8 +253,8 @@ def check_exceptions():
     for u, excs in sorted(raised.items()):
         for e in sorted(excs):
             if (u, e) not in covered:
-                error("docs/high-integrity.md, exceptions: Adacrypt.%s raises %s, but no row says so"
-                      % (u, e))
+                error("docs/high-integrity.md, exceptions: %s raises %s, but no row says so"
+                      % (u if u == "Adacrypt" else "Adacrypt." + u, e))
 
 
 def check_exemptions():
@@ -555,7 +559,10 @@ def public_preconditions():
         for name, decl in declarations(visible):
             pre = re.search(r"\bPre\s*=>\s*(.*?)(?:,\s*(?:%s)\b|$)" % "|".join(ASPECTS), decl, re.S)
             if pre:
-                key = m.group(1)[len("Adacrypt."):] + "." + name
+                unit = m.group(1)
+                if unit.startswith("Adacrypt."):   # the root package keeps its name
+                    unit = unit[len("Adacrypt."):]
+                key = unit + "." + name
                 out.setdefault(key, set()).add(" ".join(pre.group(1).split()))
     return {k: sorted(v) for k, v in out.items()}
 

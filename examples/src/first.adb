@@ -7,6 +7,7 @@
 with Ada.Text_IO;            use Ada.Text_IO;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 with Adacrypt.Random.Entropy;
@@ -14,13 +15,7 @@ with Adacrypt.Random.Seeding;
 
 procedure First is
 
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
-
-   function To_String (B : Byte_Array) return String is
-     [for I in B'Range => Character'Val (B (I))];
-
-   Message    : constant Byte_Array := To_Bytes ("Hello, ACL 2.0!");
+   Message    : constant Byte_Array := Text.To_Bytes ("Hello, ACL 2.0!");
    Key        : AES.Key_256;
    Sender     : AES_GCM.Encrypt_Context;
    Receiver   : AES_GCM.Decrypt_Context;
@@ -41,7 +36,7 @@ begin
    AES_GCM.Decrypt (Receiver, No_Bytes, Ciphertext, Decrypted, Ok);
 
    if Ok then
-      Put_Line ("Decrypted: " & To_String (Decrypted));
+      Put_Line ("Decrypted: " & Text.To_String (Decrypted));
    else
       Put_Line ("The ciphertext was changed.");
    end if;

@@ -11,15 +11,13 @@ with Ada.Streams.Stream_IO;
 with Ada.Text_IO;            use Ada.Text_IO;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.HMAC;
 with Adacrypt.HMAC.Files;
 with Adacrypt.Memory;
 with Adacrypt.Random.Entropy;
 
 procedure HMAC_File is
-
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
 
    procedure Write_File (Name : String; Data : Byte_Array) is
       F : Ada.Streams.Stream_IO.File_Type;
@@ -34,7 +32,7 @@ procedure HMAC_File is
    end Write_File;
 
    File     : constant String := "config.bin";
-   Message  : constant Byte_Array := To_Bytes ("set speed limit 80");
+   Message  : constant Byte_Array := Text.To_Bytes ("set speed limit 80");
    Key      : Bytes_32;
    Ctx      : HMAC.SHA256_Context;
    Auth_Tag : HMAC.Tag_256;
@@ -64,7 +62,7 @@ begin
    HMAC.Files.Generate (Ctx, File, File_Tag);
    Expect ("the tag of the file equals that of its contents", File_Tag = Auth_Tag);
 
-   Write_File (File, To_Bytes ("set speed limit 180"));
+   Write_File (File, Text.To_Bytes ("set speed limit 180"));
    Expect ("a changed file is rejected", not HMAC.Files.Verify (Ctx, File, File_Tag));
 
    HMAC.Wipe (Ctx);
