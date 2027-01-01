@@ -42,6 +42,8 @@ how we know the change works (a check that can fail).
 - [L-22: scripts without the executable bit reached CI again (2027-01-01)](#l-22-scripts-without-the-executable-bit-reached-ci-again-2027-01-01)
 - [L-23: a rule of the checklist that nothing enforced (2027-01-01)](#l-23-a-rule-of-the-checklist-that-nothing-enforced-2027-01-01)
 - [L-24: a benchmark that measured nothing (2027-01-01)](#l-24-a-benchmark-that-measured-nothing-2027-01-01)
+- [L-25: a suppression the policy promised, but CI could not see (2027-01-01)](#l-25-a-suppression-the-policy-promised-but-ci-could-not-see-2027-01-01)
+- [L-26: pushed without running the checks (2027-01-01)](#l-26-pushed-without-running-the-checks-2027-01-01)
 
 <!-- /toc -->
 
@@ -701,3 +703,23 @@ there the alert is dismissed with the same reason.
 
 **How we know it works.** The CodeQL job of #117 passes with the
 suppression in place, and failed without it.
+
+## L-26: pushed without running the checks (2027-01-01)
+
+**What happened.** In #117 a commit that added L-25 to this file was
+pushed without `make checks`: its table of contents was out of date, and
+the job "Changes" failed in CI. That meant another hour of CI, because
+the mutation shards start again with every push.
+
+**Why the process allowed it.** Running `make checks` before a push was a
+habit, not a check. It was skipped for "only a document".
+
+**What changed** (#117): `tools/git-hooks/pre-push` runs
+`tools/check_docs.py check` before every push (a few seconds), once it is
+enabled with `git config core.hooksPath tools/git-hooks` (docs/setup.md).
+That catches the documents that disagree with the code; the rest of
+`make checks` still runs in CI.
+
+**How we know it works.** With the table of contents of this file out of
+date, the hook refused the push; after `tools/check_docs.py render` it
+let it pass.

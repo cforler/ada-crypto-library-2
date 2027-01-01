@@ -90,6 +90,17 @@ for d in . tests embedded_check tests/ct_arm; do (cd $d && alr update); done
 If that does not help, move the crate's folder `alire/` aside; it holds
 only build state, and Alire creates it again.
 
+## 4. Check before pushing
+
+```
+git config core.hooksPath tools/git-hooks
+```
+
+enables a `pre-push` hook that runs `tools/check_docs.py check` (a few
+seconds): a push whose documents disagree with the code (a table of
+contents, a generated table, a link) is refused. `make checks` is the
+full set, which CI runs.
+
 ## Other tools
 
 Some targets need tools outside Alire; `make` names them when they are
