@@ -12,7 +12,8 @@ project Adacrypt_Examples is
      ("gcm_message.adb", "cmac_message.adb", "gcm_file.adb", "cmac_file.adb",
       "persistent_counter.adb", "derive_keys.adb", "first.adb",
       "key_wrap.adb", "ccm_message.adb", "secoc_pdu.adb", "hashes.adb", "hmac_file.adb",
-      "password_hash.adb", "gcm_siv_message.adb", "siv_message.adb");
+      "password_hash.adb", "gcm_siv_message.adb", "siv_message.adb",
+      "pbkdf2_key.adb");
    for Create_Missing_Dirs use "True";
 
    package Compiler is

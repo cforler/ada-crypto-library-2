@@ -181,6 +181,7 @@ Complete programs in [`examples/`](examples/src), built and run in CI
 | [`hashes.adb`](examples/src/hashes.adb)                    | SHA-2 and BLAKE2b: digests of data and files; keyed BLAKE2b |
 | [`hmac_file.adb`](examples/src/hmac_file.adb)              | HMAC: tags of a message and of a file (`full`)          |
 | [`password_hash.adb`](examples/src/password_hash.adb)      | Argon2id (OWASP's minimum): store a password's tag, check a login |
+| [`pbkdf2_key.adb`](examples/src/pbkdf2_key.adb)            | PBKDF2: an AES key from a passphrase; a passphrase check |
 
 ### Using AES-GCM
 
