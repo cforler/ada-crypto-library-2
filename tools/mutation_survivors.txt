@@ -135,3 +135,13 @@ eef80e4b5a84 Fault.Check (detect): Stop deleted: only a real fault reaches it; t
 7db03b0116cb AES_CCM.Start_MAC: Clear (S) deleted: S is an out parameter of a record whose components have defaults, and both callers pass a fresh local, so it starts cleared either way; the explicit clearing keeps the CBC-MAC correct should a caller ever pass a used state.
 af4494a538bc AES_CCM.Compute_Tag: Clear (S) of the CBC-MAC state deleted: the frame lies below Encrypt and Decrypt, whose Scrub_Stack clears it in the default configuration; the clearing is for builds with ADACRYPT_STACK_SCRUB=off, which the mutation run does not build.
 fcddb0673b1f AES_CCM.Decrypt (fault detection): "and" of the second tag check turned into "or": the second check guards against a fault in the masked decryption outside AES (the XOR of the keystream); the simulated faults are injected only at Fault.Inject points, all inside AES and Tag_Compare, which detect them first, so no simulated fault reaches the combination (as for AES-GCM-SIV, backlog 65ca65cec285).
+#
+# src/adacrypt.adb (text and hex conversions, #120)
+ccaadecbdc67 Adacrypt.Digit: C and 16#FF# -> 16#7F#: equivalent; C is at most 48 + 15 + 39 = 102, below 128. The mask only makes the conversion to Character provable.
+6e94db4a4a17 Adacrypt.Decode: X - 48 -> X + 48: equivalent; the result is taken modulo 16 (and 16#F#), and 48 = 3 * 16.
+ed143013b684 Adacrypt.To_Hex: defensive check Bytes'Length > Natural'Last / 2 -> >=: differs only for a Byte_Array of exactly Natural'Last / 2 bytes (1 GiB), too large for a test; the other half of the check (the length of Text) is tested.
+51b44a61eb9b Adacrypt.To_Bytes: Memory.Scrub_Stack deleted: the loop calls nothing, so no frame below is left to clear; the call clears the call-used registers that held characters of a password (checklist Z5), which the stack test cannot see.
+a37bc0316547 Adacrypt.To_String: Memory.Scrub_Stack deleted: as 51b44a61eb9b for To_Bytes.
+d5740bc964e4 Adacrypt.To_Hex: Memory.Scrub_Stack deleted: Digit is inlined in the builds the test runs; the call clears the registers (Z5) and the frame of Digit where it stays a call.
+c87a4b7a0a26 Adacrypt.Is_Hex: Memory.Scrub_Stack deleted: as d5740bc964e4, for Decode; Is_Hex clears its own locals before.
+d6deb87d153b Adacrypt.From_Hex: Memory.Scrub_Stack deleted: as c87a4b7a0a26; From_Hex clears its own locals before (the nibble Test_Stack_Scrub found was in its own frame).
