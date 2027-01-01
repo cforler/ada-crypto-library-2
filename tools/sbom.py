@@ -31,7 +31,7 @@ import tarfile
 import uuid
 from datetime import datetime, timezone
 
-REPO = "https://github.com/cforler/ada-crypto-library-2"
+REPO = "https://github.com/cforler/libadacrypt"
 SCRIPT_KINDS = (".py", ".sh", ".pl", ".rb", ".bat", ".ps1", ".exe", ".so", ".dll", ".dylib")
 ARCHIVE_KINDS = (".tar", ".gz", ".tgz", ".zip", ".7z", ".xz", ".bz2", ".jar")
 
@@ -62,7 +62,7 @@ def main():
     data = open(archive, "rb").read()
     filename = os.path.basename(archive)
     tag = "v" + version
-    primary = f"pkg:github/cforler/ada-crypto-library-2@{tag}"
+    primary = f"pkg:github/cforler/libadacrypt@{tag}"
     gnat = "pkg:generic/gnu/gnat-runtime@14"
     libc = "pkg:generic/gnu/glibc@2.25"
 

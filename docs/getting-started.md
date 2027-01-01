@@ -24,7 +24,7 @@ specifications and the bodies of the generics you instantiate) is Ada
 2012) needs no switch. Without Alire, add the project file to yours:
 
 ```ada
-with "../ada-crypto-library-2/adacrypt.gpr";
+with "../libadacrypt/adacrypt.gpr";
 project My_Project is
 end My_Project;
 ```
@@ -45,7 +45,7 @@ From an empty folder to a running program, with Alire:
 1. Get the library, next to where your project will be:
 
    ```sh
-   git clone https://github.com/cforler/ada-crypto-library-2.git
+   git clone https://github.com/cforler/libadacrypt.git
    ```
 
 2. Create the project `first` (Alire asks for a description and the
@@ -54,7 +54,7 @@ From an empty folder to a running program, with Alire:
    ```sh
    alr init --bin first
    cd first
-   alr with adacrypt --use=../ada-crypto-library-2
+   alr with adacrypt --use=../libadacrypt
    ```
 
 3. Replace `first/src/first.adb` with the program below.

@@ -84,7 +84,7 @@ same by hand.
 
    ```sh
    mkdir adacrypt-X.Y.Z && cd adacrypt-X.Y.Z
-   gh release download vX.Y.Z --repo cforler/ada-crypto-library-2
+   gh release download vX.Y.Z --repo cforler/libadacrypt
    ```
 
    The following commands run in that directory.
@@ -102,16 +102,20 @@ same by hand.
 3. **Provenance** (needs the GitHub CLI):
 
    ```sh
-   gh attestation verify adacrypt-X.Y.Z.tar.gz --repo cforler/ada-crypto-library-2 \
-     --signer-workflow cforler/ada-crypto-library-2/.github/workflows/release-attest.yml \
+   gh attestation verify adacrypt-X.Y.Z.tar.gz --repo cforler/libadacrypt \
+     --signer-workflow cforler/libadacrypt/.github/workflows/release-attest.yml \
      --source-ref refs/tags/vX.Y.Z
-   gh attestation verify adacrypt-X.Y.Z.cdx.json --repo cforler/ada-crypto-library-2 \
-     --signer-workflow cforler/ada-crypto-library-2/.github/workflows/release-attest.yml \
+   gh attestation verify adacrypt-X.Y.Z.cdx.json --repo cforler/libadacrypt \
+     --signer-workflow cforler/libadacrypt/.github/workflows/release-attest.yml \
      --source-ref refs/tags/vX.Y.Z
    ```
 
    For 2.0.0-alpha.1 to 2.0.0-alpha.3 the signer is
-   `.github/workflows/release.yml` instead (see SLSA above).
+   `.github/workflows/release.yml` instead (see SLSA above), and the
+   repository is named as it was then, `cforler/ada-crypto-library-2`
+   (in `--repo` and `--signer-workflow`): it was renamed to
+   `cforler/libadacrypt` on 2027-01-01, and GitHub redirects the old
+   name. `acl-check.sh` knows both.
 
    This shows that the file was built by the release workflow of this
    repository, for the tag `vX.Y.Z`, and that its provenance was signed

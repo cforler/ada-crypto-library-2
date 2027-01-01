@@ -50,7 +50,7 @@
         ],
         "links": [
           {
-            "href": "https://github.com/cforler/ada-crypto-library-2",
+            "href": "https://github.com/cforler/libadacrypt",
             "rel": "website"
           }
         ],
@@ -601,7 +601,7 @@
           "title": "README",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/README.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/README.md"
             }
           ]
         },
@@ -610,7 +610,7 @@
           "title": "Security policy",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/SECURITY.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/SECURITY.md"
             }
           ]
         },
@@ -619,7 +619,7 @@
           "title": "Governance",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/GOVERNANCE.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/GOVERNANCE.md"
             }
           ]
         },
@@ -628,7 +628,7 @@
           "title": "Contributing",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/CONTRIBUTING.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/CONTRIBUTING.md"
             }
           ]
         },
@@ -637,7 +637,7 @@
           "title": "Changelog",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/CHANGELOG.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/CHANGELOG.md"
             }
           ]
         },
@@ -646,7 +646,7 @@
           "title": "Design and security assessment",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/design.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/design.md"
             }
           ]
         },
@@ -655,7 +655,7 @@
           "title": "Comparison with BSI TR-02102-1",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/tr-02102-1.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/tr-02102-1.md"
             }
           ]
         },
@@ -664,7 +664,7 @@
           "title": "Security checklist",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/security-checklist.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/security-checklist.md"
             }
           ]
         },
@@ -673,7 +673,7 @@
           "title": "High-integrity use",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/high-integrity.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/high-integrity.md"
             }
           ]
         },
@@ -682,7 +682,7 @@
           "title": "Releases",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/releases.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/releases.md"
             }
           ]
         },
@@ -691,7 +691,7 @@
           "title": "Dependencies",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/dependencies.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/dependencies.md"
             }
           ]
         },
@@ -700,7 +700,7 @@
           "title": "Fuzzing",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/fuzzing.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/fuzzing.md"
             }
           ]
         },
@@ -709,7 +709,7 @@
           "title": "Policy for findings of automated analysis",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/analysis-policy.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/analysis-policy.md"
             }
           ]
         },
@@ -718,7 +718,7 @@
           "title": "Build options",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/build-options.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/build-options.md"
             }
           ]
         },
@@ -727,7 +727,7 @@
           "title": "Getting started",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/docs/getting-started.md"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/docs/getting-started.md"
             }
           ]
         },
@@ -736,7 +736,7 @@
           "title": "CI workflow",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/.github/workflows/ci.yml"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/.github/workflows/ci.yml"
             }
           ]
         },
@@ -745,7 +745,7 @@
           "title": "acl-check.sh",
           "rlinks": [
             {
-              "href": "https://github.com/cforler/ada-crypto-library-2/blob/main/acl-check.sh"
+              "href": "https://github.com/cforler/libadacrypt/blob/main/acl-check.sh"
             }
           ]
         }

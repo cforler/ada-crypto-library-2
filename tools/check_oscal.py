@@ -28,7 +28,7 @@ import jsonschema
 
 DEFINITION = "docs/oscal/acl2-component-definition.json"
 SCHEMA = "tools/oscal/oscal_component_schema-1.1.2.json"
-REPO = "https://github.com/cforler/ada-crypto-library-2"
+REPO = "https://github.com/cforler/libadacrypt"
 
 
 def schema():

@@ -42,8 +42,12 @@
 set -eu
 
 OWNER=cforler
-REPO=ada-crypto-library-2
+REPO=libadacrypt
 SLUG=$OWNER/$REPO
+# The repository was called ada-crypto-library-2 until 2027-01-01. GitHub
+# redirects the old name, but the provenance of the releases made before
+# names the repository as it was then (below).
+OLD_SLUG=$OWNER/ada-crypto-library-2
 API=https://api.github.com
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -98,11 +102,13 @@ tag=v$version
 # Level 3); the releases before were signed by release.yml. Each release is
 # checked against its own signer only: a newer release signed the old way
 # fails.
+# The releases before 2.0.0-alpha.4 were also made under the old name of
+# the repository, which their provenance certificates carry.
 case $version in
-  2.0.0-alpha.1|2.0.0-alpha.2|2.0.0-alpha.3) signer=release.yml ;;
-  *) signer=release-attest.yml ;;
+  2.0.0-alpha.1|2.0.0-alpha.2|2.0.0-alpha.3) signer=release.yml; signed_slug=$OLD_SLUG ;;
+  *) signer=release-attest.yml; signed_slug=$SLUG ;;
 esac
-WORKFLOW=$SLUG/.github/workflows/$signer
+WORKFLOW=$signed_slug/.github/workflows/$signer
 echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$' \
   || { echo "acl-check: $version is not a release version" >&2; exit 64; }
 
@@ -169,7 +175,7 @@ if command -v gh >/dev/null; then
       bad "$f: no attestation found on GitHub"; continue
     fi
     json "$work/att.json" '"".join(json.dumps(a["bundle"])+"\n" for a in d["attestations"])' > "$work/bundles.jsonl"
-    if gh attestation verify "$f" --repo "$SLUG" --bundle "$work/bundles.jsonl" \
+    if gh attestation verify "$f" --repo "$signed_slug" --bundle "$work/bundles.jsonl" \
          --signer-workflow "$WORKFLOW" --source-ref "refs/tags/$tag" \
          --format json > "$work/verified.json" 2>"$work/gh.err"; then
       ok "$f built for $tag, provenance signed by .github/workflows/$signer"

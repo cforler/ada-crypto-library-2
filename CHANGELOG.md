@@ -11,12 +11,13 @@ the release workflow puts it into the release notes (docs/releases.md).
 **Contents**
 
 - [\[Unreleased\]](#unreleased)
+  - [Changed](#changed)
   - [Security](#security)
   - [Added](#added)
 - [\[2.0.0-alpha.3\] - 2026-12-29](#200-alpha3---2026-12-29)
   - [Security](#security-1)
   - [Added](#added-1)
-  - [Changed](#changed)
+  - [Changed](#changed-1)
   - [Fixed](#fixed)
 - [\[2.0.0-alpha.2\] - 2026-12-25](#200-alpha2---2026-12-25)
   - [Security](#security-2)
@@ -29,6 +30,14 @@ the release workflow puts it into the release notes (docs/releases.md).
 <!-- /toc -->
 
 ## [Unreleased]
+
+### Changed
+
+- The repository is now `cforler/libadacrypt` (was
+  `cforler/ada-crypto-library-2`; GitHub redirects the old name). Links,
+  SBOM and OSCAL data, the OpenSSF answers and the guides use the new
+  name; `acl-check.sh` checks the releases up to 2.0.0-alpha.3 against
+  the name their provenance carries.
 
 ### Security
 
@@ -148,7 +157,7 @@ Two vulnerabilities of 2.0.0-alpha.1 and 2.0.0-alpha.2, found by an
 external source audit, are fixed; each has a GitHub security advisory.
 
 - **Entropy source failures went unnoticed** (finding F2,
-  [GHSA-r7gw-73xj-4xgm](https://github.com/cforler/ada-crypto-library-2/security/advisories/GHSA-r7gw-73xj-4xgm)):
+  [GHSA-r7gw-73xj-4xgm](https://github.com/cforler/libadacrypt/security/advisories/GHSA-r7gw-73xj-4xgm)):
   the health tests of `Random.Entropy` started anew with every request, so a source
   that returned the same bytes on every call passed them, and keys,
   seeds and nonces came from it without an error. Now the tests run
@@ -156,7 +165,7 @@ external source audit, are fixed; each has a GitHub security advisory.
   must differ from those of the request before, and a failure stays
   until the program starts again (see "Fixed").
 - **Misuse was not refused in release builds** (findings F4, F7, F8,
-  [GHSA-f7cg-p7fh-x9wr](https://github.com/cforler/ada-crypto-library-2/security/advisories/GHSA-f7cg-p7fh-x9wr)):
+  [GHSA-f7cg-p7fh-x9wr](https://github.com/cforler/libadacrypt/security/advisories/GHSA-f7cg-p7fh-x9wr)):
   without assertions, the preconditions were not checked, against what
   docs/build-options.md promised. `Nonce_Counters.Next` on an
   uninitialized or used-up counter handed out zero or repeated nonces
@@ -335,7 +344,7 @@ The first pre-release. Not audited; the API will change.
 - Release process: signed tags, reproducible archive, SBOM after BSI
   TR-03183-2, checksums, signed build provenance.
 
-[Unreleased]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.3...HEAD
-[2.0.0-alpha.3]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.2...v2.0.0-alpha.3
-[2.0.0-alpha.2]: https://github.com/cforler/ada-crypto-library-2/compare/v2.0.0-alpha.1...v2.0.0-alpha.2
-[2.0.0-alpha.1]: https://github.com/cforler/ada-crypto-library-2/releases/tag/v2.0.0-alpha.1
+[Unreleased]: https://github.com/cforler/libadacrypt/compare/v2.0.0-alpha.3...HEAD
+[2.0.0-alpha.3]: https://github.com/cforler/libadacrypt/compare/v2.0.0-alpha.2...v2.0.0-alpha.3
+[2.0.0-alpha.2]: https://github.com/cforler/libadacrypt/compare/v2.0.0-alpha.1...v2.0.0-alpha.2
+[2.0.0-alpha.1]: https://github.com/cforler/libadacrypt/releases/tag/v2.0.0-alpha.1
