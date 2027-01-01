@@ -38,6 +38,7 @@ with Adacrypt.BLAKE2b.Files;
 with Adacrypt.SHA2;
 with Adacrypt.HMAC;
 with Adacrypt.HMAC.Files;
+with Adacrypt.PBKDF2;
 with Adacrypt.Argon2;
 with Adacrypt.Argon2.Parallel;
 with Adacrypt.AES_GCM.Explicit_Nonce;
@@ -526,6 +527,28 @@ procedure Test_Stack_Scrub is
    A2_Ctx    : constant A2_Access := new Argon2.Context (Argon2.Blocks (A2_Params));
    A2_Salt   : constant Bytes_Access := new Byte_Array'(0 .. 15 => 16#5C#);
    A2_Tag    : constant Bytes_Access := new Byte_Array'(0 .. 31 => 16#33#);
+
+   --  PBKDF2 with the minimum of 1000 iterations: Derive (the key goes to
+   --  the heap) alone, and Derive then Verify of that key (so that the
+   --  result of Verify, which is public, is the same for both secrets).
+   type PB_Access is access PBKDF2.SHA256_Context;
+   PB_Ctx : constant PB_Access := new PBKDF2.SHA256_Context;
+   PB_Key : constant Bytes_Access := new Byte_Array'(0 .. 39 => 0);
+
+   procedure Operate_PBKDF2_Derive;
+   procedure Operate_PBKDF2_Derive is
+   begin
+      PBKDF2.Initialize (PB_Ctx.all, PBKDF2.Min_Iterations);
+      PBKDF2.Derive (PB_Ctx.all, Byte_Array (Key.all), A2_Salt.all, PB_Key.all);
+   end Operate_PBKDF2_Derive;
+
+   procedure Operate_PBKDF2_Verify;
+   procedure Operate_PBKDF2_Verify is
+   begin
+      PBKDF2.Initialize (PB_Ctx.all, PBKDF2.Min_Iterations);
+      PBKDF2.Derive (PB_Ctx.all, Byte_Array (Key.all), A2_Salt.all, PB_Key.all);
+      PBKDF2.Verify (PB_Ctx.all, Byte_Array (Key.all), A2_Salt.all, PB_Key.all (0 .. 31), Valid);
+   end Operate_PBKDF2_Verify;
 
    procedure Operate_Argon2_Derive;
    procedure Operate_Argon2_Derive is
@@ -1113,6 +1136,8 @@ procedure Test_Stack_Scrub is
    procedure Check_HMAC_Initialize is new Check_Scrub (Operate_HMAC_Initialize);
    procedure Check_HMAC_Context is new Check_Scrub (Operate_HMAC_Context);
    procedure Check_HMAC_Stream is new Check_Scrub (Operate_HMAC_Stream);
+   procedure Check_PBKDF2_Derive is new Check_Scrub (Operate_PBKDF2_Derive);
+   procedure Check_PBKDF2_Verify is new Check_Scrub (Operate_PBKDF2_Verify);
    procedure Check_Argon2_Derive is new Check_Scrub (Operate_Argon2_Derive);
    procedure Check_Argon2_Secret is new Check_Scrub (Operate_Argon2_Secret);
    procedure Check_Argon2_Verify is new Check_Scrub (Operate_Argon2_Verify);
@@ -1154,6 +1179,8 @@ begin
    Check_HMAC_Initialize ("Scrub: HMAC-SHA-256, Initialize with a secret key");
    Check_HMAC_Context ("Scrub: HMAC-SHA-256 under a secret key, context, Generate and Verify");
    Check_HMAC_Stream ("Scrub: HMAC-SHA-512 under a secret key, in pieces, Finish_Verify");
+   Check_PBKDF2_Derive ("Scrub: PBKDF2-HMAC-SHA-256 Derive of a secret password");
+   Check_PBKDF2_Verify ("Scrub: PBKDF2-HMAC-SHA-256 Derive and Verify of a secret password");
    Check_Argon2_Derive ("Scrub: Argon2id Derive of a secret password");
    Check_Argon2_Secret ("Scrub: Argon2id with a secret K, then Wipe");
    Check_Argon2_Verify ("Scrub: Argon2id Verify of a forgery");

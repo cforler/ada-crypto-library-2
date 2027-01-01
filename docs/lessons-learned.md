@@ -41,6 +41,7 @@ how we know the change works (a check that can fail).
 - [L-21: a fresh machine could not build the project (2026-12-31)](#l-21-a-fresh-machine-could-not-build-the-project-2026-12-31)
 - [L-22: scripts without the executable bit reached CI again (2027-01-01)](#l-22-scripts-without-the-executable-bit-reached-ci-again-2027-01-01)
 - [L-23: a rule of the checklist that nothing enforced (2027-01-01)](#l-23-a-rule-of-the-checklist-that-nothing-enforced-2027-01-01)
+- [L-24: a benchmark that measured nothing (2027-01-01)](#l-24-a-benchmark-that-measured-nothing-2027-01-01)
 
 <!-- /toc -->
 
@@ -653,3 +654,25 @@ added, the check reported exactly the three types still missing
 (`AES.Key_128`, `Key_192`, `AES_CMAC.SIV.Context`). The mutants it
 concerns (HMAC's `Wipe (Ctx.Work)` and the seven deleted calls of
 `test_hmac`) are now killed.
+
+## L-24: a benchmark that measured nothing (2027-01-01)
+
+**What happened.** While adding PBKDF2 to the benchmark (#117), SHA-256
+and SHA-512 showed "42 703 600 MB/s" for 1 MiB. The benchmark from the
+SHA-2 pull request (#108) assigned the results of the functions
+`SHA2.SHA256` and `SHA2.SHA512` to a variable that nothing read. `SHA2`
+is `Pure`, so GCC removed the calls. No document had used the numbers.
+
+**Why the process allowed it.** Nobody looked at the numbers: CI only
+builds the benchmark (`make bench-build`), and nothing in it rejects an
+impossible result.
+
+**What changed** (#117): the digest in `Bench_SHA2` is `Volatile`, which
+keeps every call. `Measure` now fails (exit status, and a line
+"implausible") for a rate above 100 GB/s, which no operation reaches on
+one core. Benchmarks of functions of `Pure` packages store the result in
+a `Volatile` object.
+
+**How we know it works.** The corrected benchmark shows SHA-256 at
+237 MB/s, the speed of HMAC-SHA-256 over 1 MiB, as it should be. The old
+result would have failed the new check.

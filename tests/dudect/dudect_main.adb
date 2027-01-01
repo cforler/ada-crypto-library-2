@@ -49,6 +49,7 @@ with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.SHA2;
 with Adacrypt.HMAC;
+with Adacrypt.PBKDF2_Access;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
@@ -647,6 +648,32 @@ procedure Dudect_Main is
 
    procedure Measure_HMAC is new Measure (Prepare_HMAC, Operate_HMAC);
 
+   --  PBKDF2-HMAC-SHA-256, 3 iterations (the loop runs the same code each
+   --  time; tests/access/adacrypt-pbkdf2_access.ads), a key of 40 bytes,
+   --  and the check of the key with its last bit changed: class 0 zero
+   --  password, class 1 random.
+   PB_Password : Bytes_32;
+   PB_Salt     : constant Bytes_16 := [others => 16#5A#];
+   PB_Key      : Byte_Array (0 .. 39);
+   PB_Mask     : Byte := 0
+   with Volatile;
+
+   procedure Prepare_PBKDF2 (Class : Natural);
+   procedure Prepare_PBKDF2 (Class : Natural) is
+   begin
+      Fill_Class (PB_Password, Class);
+   end Prepare_PBKDF2;
+
+   procedure Operate_PBKDF2;
+   procedure Operate_PBKDF2 is
+   begin
+      PBKDF2_Access.Derive (PB_Password, PB_Salt, 3, PB_Key);
+      PB_Key (39) := PB_Key (39) xor 1;
+      PB_Mask := PBKDF2_Access.Verify_Mask (PB_Password, PB_Salt, 3, PB_Key);
+   end Operate_PBKDF2;
+
+   procedure Measure_PBKDF2 is new Measure (Prepare_PBKDF2, Operate_PBKDF2);
+
    --  BLAKE2b, keyed, 300 bytes: class 0 zero key, class 1 random; and the
    --  check of a forged 32-byte tag, one bit off / random.
    B2_Key    : Bytes_32;
@@ -793,6 +820,7 @@ begin
    Measure_BLAKE2b ("BLAKE2b, keyed, 300 bytes (key zero / random)");
    Measure_SHA2 ("SHA-256 and SHA-512, 300 bytes (message zero / random)");
    Measure_HMAC ("HMAC-SHA-256, 300 bytes, and Verify (key zero / random)");
+   Measure_PBKDF2 ("PBKDF2-HMAC-SHA-256, 3 iterations, and Verify (password zero / random)");
    Fill (B2_Key);
    BLAKE2b.Hash (B2_Key, B2_Data (0 .. 99), B2_Tag);
    Measure_BLAKE2b_Verify ("BLAKE2b check of a forged 32-byte tag (one bit off / random)");

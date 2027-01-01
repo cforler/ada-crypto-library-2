@@ -101,6 +101,10 @@ Nonce_Counters.Initialize 48b3db5a language: "Nonce_Counters Initialize with mor
 Nonce_Counters.Next 1b6fc09f checked: "Counter: Next without Initialize is refused"; also "Counter: Next after the last nonce is refused", "Counter: Next into a nonce of the wrong length"
 Nonce_Counters.Persistent.Next 1b6fc09f checked: "Persistent: Next before Start is refused, nothing stored"; also "Persistent: Next into a nonce of the wrong length is refused"
 Nonce_Counters.Persistent.Start 48b3db5a callee: "Nonce_Counters Initialize with more counter bytes than the nonce"; Start passes Initial and Counter_Bytes to Nonce_Counters.Initialize (language, above)
+PBKDF2.Derive 4e6e97bc checked: "PBKDF2: Derive with a salt of 15 bytes"; also "PBKDF2: Derive into a key of 15 bytes", "PBKDF2: Derive before Initialize" (Key is zeroed before the raise)
+PBKDF2.Initialize b270b168 checked: "PBKDF2: Initialize with 999 iterations"
+PBKDF2.Iterations 0d36c21f harmless: on a context that is not initialized the count is 0, which is not in Positive: Constraint_Error where range checks are on, 0 otherwise; the count is not secret, and every operation that uses it checks Is_Initialized
+PBKDF2.Verify 8cdeaef6 result: "PBKDF2: Verify with a salt of 15 bytes is refused" (False); also "PBKDF2: Verify of a stored key of 15 bytes is refused", "PBKDF2: Verify of a stored key of 65 bytes is refused"; checked: "PBKDF2: Verify before Initialize"
 Random.CTR_DRBG.Generate a698e85a checked: "Generate of more than 2**19 bits is refused"; also "Generate with too long additional input is refused"
 Random.CTR_DRBG.Initialize 70fc6972 checked: "Initialize without entropy is rejected"; and the other "CTR_DRBG: Initialize ..." tests
 Random.CTR_DRBG.Reseed 726a0cc8 checked: "Reseed without entropy is rejected"; also "Reseed with too long additional input is rejected"

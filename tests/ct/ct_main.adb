@@ -31,6 +31,7 @@ with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.SHA2;
 with Adacrypt.HMAC;
+with Adacrypt.PBKDF2;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.Constant_Time;
@@ -375,6 +376,44 @@ procedure CT_Main is
       HMAC.Wipe (Ctx);
    end Check_HMAC;
 
+   --  PBKDF2: secret password (shorter than a block, then hashed) and the
+   --  derived key; the salt, the iteration count and the lengths are
+   --  public, the result of Verify too. Keys of one and of two blocks.
+   procedure Check_PBKDF2;
+   procedure Check_PBKDF2 is
+      Password : Byte_Array (0 .. 199) := [others => 16#3C#];
+      Salt     : constant Bytes_16 := [others => 16#5A#];
+      Key      : Byte_Array (0 .. 39);
+      K64      : Bytes_64;
+      C256     : PBKDF2.SHA256_Context;
+      C384     : PBKDF2.SHA384_Context;
+      C512     : PBKDF2.SHA512_Context;
+      C512_256 : PBKDF2.SHA512_256_Context;
+      Valid    : Boolean;
+   begin
+      Secret (Password);
+      PBKDF2.Initialize (C256, 1000);
+      PBKDF2.Initialize (C384, 1000);
+      PBKDF2.Initialize (C512, 1000);
+      PBKDF2.Initialize (C512_256, 1000);
+      for Round in 1 .. 2 loop
+         declare
+            P : constant Natural := (if Round = 1 then 11 else 199);   --  short, then hashed
+         begin
+            PBKDF2.Derive (C256, Password (0 .. P), Salt, Key);
+            Public (Key);
+            PBKDF2.Derive (C384, Password (0 .. P), Salt, Key);
+            Public (Key);
+            PBKDF2.Derive (C512, Password (0 .. P), Salt, K64);
+            Public (K64);
+            PBKDF2.Derive (C512_256, Password (0 .. P), Salt, Key);
+            PBKDF2.Verify (C512_256, Password (0 .. P), Salt, Key, Valid);
+            Public_Flag (Valid);
+            Public (Key);
+         end;
+      end loop;
+   end Check_PBKDF2;
+
    --  AES-GCM-SIV: secret key and message; ciphertext and tag are sent,
    --  the result of the check is public. Messages across a chunk.
    procedure Check_GCM_SIV;
@@ -590,6 +629,7 @@ begin
    Check_BLAKE2b;
    Check_SHA2;
    Check_HMAC;
+   Check_PBKDF2;
    Check_Random;
    Check_Compare;
    Check_Health;

@@ -32,6 +32,7 @@ with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.SHA2;
 with Adacrypt.HMAC;
+with Adacrypt.PBKDF2_Access;
 with Adacrypt.Constant_Time;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
@@ -395,6 +396,29 @@ procedure CT_Arm_Main is
       Sink := Unsigned_32 (T32 (1) xor T64 (0)) + Boolean'Pos (Bad);
    end Check_HMAC;
 
+   ------------
+   -- PBKDF2 --
+   ------------
+
+   --  PBKDF2-HMAC-SHA-256 with 3 iterations (the loop of iterations
+   --  runs the same code each time; tests/access/adacrypt-pbkdf2_access.ads),
+   --  a key of two blocks, and the check of a changed key; the password
+   --  varies (a block and a half: hashed first).
+   procedure Check_PBKDF2 (V : Variant) is
+      Password : Byte_Array (0 .. 95);
+      Salt     : constant Bytes_16 := [others => 16#5A#];
+      Key      : Byte_Array (0 .. 39);
+      Mask     : Byte;
+   begin
+      Fill (Password, V, 31);
+      Mark (151);
+      PBKDF2_Access.Derive (Password, Salt, 3, Key);
+      Key (0) := Key (0) xor 1;
+      Mask := PBKDF2_Access.Verify_Mask (Password, Salt, 3, Key);
+      Mark (152);
+      Sink := Unsigned_32 (Key (1)) + Unsigned_32 (Mask);
+   end Check_PBKDF2;
+
    ----------------
    -- Generators --
    ----------------
@@ -487,6 +511,7 @@ begin
       Check_BLAKE2b (V);
       Check_SHA2 (V);
       Check_HMAC (V);
+      Check_PBKDF2 (V);
       Check_CMAC (V);
       Check_Random (V);
       Check_Compare (V);

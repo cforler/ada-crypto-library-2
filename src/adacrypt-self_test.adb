@@ -12,6 +12,8 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.BLAKE2b;
 with Adacrypt.SHA2;
 with Adacrypt.HMAC;
+with Adacrypt.PBKDF2_Engine;
+with Adacrypt.SHA2_Engine;
 with Adacrypt.Tag_Compare;
 with Adacrypt.Memory;
 with Adacrypt.Random.CTR_DRBG;
@@ -220,10 +222,31 @@ is
    procedure BLAKE2b_Passes (Ok : out Boolean);
    procedure SHA2_Passes (Ok : out Boolean);
    procedure HMAC_Passes (Ok : out Boolean);
+   procedure PBKDF2_Passes (Ok : out Boolean);
    procedure DRBG_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
    procedure Generator_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
+
+   --  None is inlined: the buffers of an inlined test enlarge the frame of
+   --  Known_Answers, which lies under the chain of every other test. Which
+   --  tests GCC inlines changes when one is added: with PBKDF2_Passes it
+   --  inlined GCM_SIV_Passes, and the frame grew from 184 to 736 bytes,
+   --  beyond the limit of make stack-check under the chain of CTR_DRBG.
+   pragma No_Inline (AES_Passes);
+   pragma No_Inline (GCM_Passes);
+   pragma No_Inline (CMAC_Passes);
+   pragma No_Inline (KDF_Passes);
+   pragma No_Inline (GCM_SIV_Passes);
+   pragma No_Inline (AES_SIV_Passes);
+   pragma No_Inline (KW_Passes);
+   pragma No_Inline (CCM_Passes);
+   pragma No_Inline (BLAKE2b_Passes);
+   pragma No_Inline (SHA2_Passes);
+   pragma No_Inline (HMAC_Passes);
+   pragma No_Inline (PBKDF2_Passes);
+   pragma No_Inline (DRBG_Passes);
+   pragma No_Inline (Generator_Passes);
 
    ----------------
    -- AES_Passes --
@@ -512,6 +535,33 @@ is
             and not HMAC.Verify_SHA256 (HMAC_Key, HMAC_Message, Changed);
    end HMAC_Passes;
 
+   -------------------
+   -- PBKDF2_Passes --
+   -------------------
+
+   --  PBKDF2-HMAC-SHA-256 of "password" and "salt" with 2 iterations and
+   --  a key of 40 bytes: the loop of the iterations and a second block.
+   --  The first 32 bytes are the common SHA-256 counterpart of the
+   --  vectors of RFC 6070; all 40 from hashlib.pbkdf2_hmac of Python. The
+   --  engine is called directly: the public API asks 1000 iterations.
+   PBKDF2_Password : constant Byte_Array :=
+     [16#70#, 16#61#, 16#73#, 16#73#, 16#77#, 16#6F#, 16#72#, 16#64#];
+   PBKDF2_Salt     : constant Byte_Array := [16#73#, 16#61#, 16#6C#, 16#74#];
+   PBKDF2_Expected : constant Byte_Array (0 .. 39) :=
+     [16#AE#, 16#4D#, 16#0C#, 16#95#, 16#AF#, 16#6B#, 16#46#, 16#D3#,
+      16#2D#, 16#0A#, 16#DF#, 16#F9#, 16#28#, 16#F0#, 16#6D#, 16#D0#,
+      16#2A#, 16#30#, 16#3F#, 16#8E#, 16#F3#, 16#C2#, 16#51#, 16#DF#,
+      16#D6#, 16#E2#, 16#D8#, 16#5A#, 16#95#, 16#47#, 16#4C#, 16#43#,
+      16#83#, 16#06#, 16#51#, 16#AF#, 16#CB#, 16#5C#, 16#86#, 16#2F#];
+
+   procedure PBKDF2_Passes (Ok : out Boolean) is
+      Key : Byte_Array (0 .. 39);
+   begin
+      PBKDF2_Engine.Derive
+        (SHA2_Engine.SHA_256, PBKDF2_Password, PBKDF2_Salt, 2, Key);
+      Ok := Tag_Compare.Mask (Key, PBKDF2_Expected) = 16#FF#;
+   end PBKDF2_Passes;
+
    -----------------
    -- CMAC_Passes --
    -----------------
@@ -659,6 +709,12 @@ is
          HMAC_Passes (Ok);
          if not Ok then
             Result := HMAC_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         PBKDF2_Passes (Ok);
+         if not Ok then
+            Result := PBKDF2_Failed;
          end if;
       end if;
       if Result = Passed then

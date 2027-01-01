@@ -11,8 +11,8 @@ itself (fuzz_gcm_file --seeds DIR).
 
 Usage: tools/fuzz_seeds.py VECTORS_DIR OUT_DIR
   writes OUT_DIR/<target>/seed-N for fuzz_aead, fuzz_ccm, fuzz_cmac,
-  fuzz_persistent, fuzz_kw, fuzz_secoc, fuzz_blake2b, fuzz_sha2, fuzz_hmac and
-  fuzz_canary.
+  fuzz_persistent, fuzz_kw, fuzz_secoc, fuzz_blake2b, fuzz_sha2, fuzz_hmac,
+  fuzz_pbkdf2 and fuzz_canary.
 """
 
 import os
@@ -41,7 +41,7 @@ def aead_seed(alg, key_sel, nonce, aad, ct, tag, key):
 def main():
     vectors, out = sys.argv[1], sys.argv[2]
     seeds = {"fuzz_aead": [], "fuzz_ccm": [], "fuzz_cmac": [], "fuzz_persistent": [], "fuzz_kw": [],
-             "fuzz_secoc": [], "fuzz_blake2b": [], "fuzz_sha2": [], "fuzz_hmac": [],
+             "fuzz_secoc": [], "fuzz_blake2b": [], "fuzz_sha2": [], "fuzz_hmac": [], "fuzz_pbkdf2": [],
              "fuzz_canary": []}
 
     # AES-GCM and AES-GCM-SIV: tcId key iv aad msg ct tag result
@@ -132,6 +132,16 @@ def main():
         a, b = len(msg) // 3, len(msg) // 3
         seeds["fuzz_hmac"].append(
             bytes([algs[r[0]], len(key), a // 256, a % 256, b // 256, b % 256, 1]) + key + msg)
+
+    # PBKDF2: alg password salt iterations dk (hashlib vectors with the
+    # minimum of 1000 iterations, whose salts are 16 bytes); the key length
+    # of the vector, a bit in the middle.
+    for r in rows(os.path.join(vectors, "pbkdf2_ref.txt")):
+        password, salt, dk = hexa(r[1]), hexa(r[2]), hexa(r[4])
+        if r[3] != "1000" or len(password) > 255 or not 16 <= len(dk) <= 128:
+            continue
+        seeds["fuzz_pbkdf2"].append(
+            bytes([algs[r[0]], len(password), len(dk) - 16, 0, 77]) + password + salt)
 
     # Persistent counter: a few runs of deliver, restart, failed and torn
     # writes, from empty storage with New_Key and from damaged slots.

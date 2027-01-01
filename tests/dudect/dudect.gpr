@@ -9,7 +9,7 @@ with "../../adacrypt.gpr";
 project Dudect is
 
    for Languages use ("Ada", "C");
-   for Source_Dirs use (".");
+   for Source_Dirs use (".", "../access");
    for Object_Dir use "obj/" & Adacrypt.Arch;
    for Exec_Dir use "bin/" & Adacrypt.Arch;
    for Main use ("dudect_main.adb");

@@ -91,6 +91,26 @@ is
              and then Digest'Length = Digest_Length (Algorithm_Of (Ctx)),
      Post => not Is_Started (Ctx);
 
+   --  As Update and Finish, without Memory.Scrub_Stack, for a loop that
+   --  calls them many times: PBKDF2 hashes twice per iteration, and
+   --  clearing 8 KiB of stack each time would cost more than the hashing.
+   --  The caller must end with Memory.Scrub_Stack. No defensive check:
+   --  every caller is proved (HMAC_Engine.Iterate).
+   procedure Update_Unscrubbed (Ctx : in out Context; Data : Byte_Array)
+   with
+     Pre  => Is_Started (Ctx)
+             and then Interfaces.Unsigned_64 (Data'Length)
+                        <= Max_Message_Length (Algorithm_Of (Ctx)) - Length_So_Far (Ctx),
+     Post => Is_Started (Ctx) and Algorithm_Of (Ctx) = Algorithm_Of (Ctx)'Old
+             and Length_So_Far (Ctx)
+                   = Length_So_Far (Ctx)'Old + Interfaces.Unsigned_64 (Data'Length);
+
+   procedure Finish_Unscrubbed (Ctx : in out Context; Digest : out Byte_Array)
+   with
+     Pre  => Is_Started (Ctx)
+             and then Digest'Length = Digest_Length (Algorithm_Of (Ctx)),
+     Post => not Is_Started (Ctx);
+
    procedure Wipe (Ctx : out Context)
    with Post => not Is_Started (Ctx);
 

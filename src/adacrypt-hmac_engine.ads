@@ -137,6 +137,20 @@ is
       return Byte
    with Pre => Auth_Tag'Length in Min_Tag_Length .. Tag_Length (Alg);
 
+   --  PBKDF2's function F (RFC 8018, 5.2) under the key of Ctx (the
+   --  password): Block = U_1 xor ... xor U_c, with U_1 the tag of
+   --  Salt || INT (Index) and U_j the tag of U_(j-1). It calls no
+   --  Scrub_Stack (two hashes per iteration, see
+   --  SHA2_Engine.Update_Unscrubbed): the caller must end with
+   --  Memory.Scrub_Stack.
+   procedure Iterate
+     (Ctx        : Context;
+      Salt       : Byte_Array;
+      Index      : Interfaces.Unsigned_32;
+      Iterations : Positive;
+      Block      : out Byte_Array)
+   with Pre => Is_Initialized (Ctx) and then Block'Length = Tag_Length (Algorithm_Of (Ctx));
+
 private
 
    use type Interfaces.Unsigned_64;
