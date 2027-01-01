@@ -141,6 +141,6 @@ fcddb0673b1f AES_CCM.Decrypt (fault detection): "and" of the second tag check tu
 ed143013b684 Adacrypt.To_Hex: defensive check Bytes'Length > Natural'Last / 2 -> >=: differs only for a Byte_Array of exactly Natural'Last / 2 bytes (1 GiB), too large for a test; the other half of the check (the length of Text) is tested.
 51b44a61eb9b Adacrypt.To_Bytes: Memory.Scrub_Stack deleted: the loop calls nothing, so no frame below is left to clear; the call clears the call-used registers that held characters of a password (checklist Z5), which the stack test cannot see.
 a37bc0316547 Adacrypt.To_String: Memory.Scrub_Stack deleted: as 51b44a61eb9b for To_Bytes.
-d5740bc964e4 Adacrypt.To_Hex: Memory.Scrub_Stack deleted: Digit is inlined in the builds the test runs; the call clears the registers (Z5) and the frame of Digit where it stays a call.
+d5740bc964e4 Adacrypt.To_Hex: Memory.Scrub_Stack deleted: the stack test finds nothing left without it (what Digit's frame held is overwritten before To_Hex returns, in the builds the test runs); the call clears the call-used registers (checklist Z5), which the test cannot see, and keeps Digit's frame clean whatever the compiler makes of it.
 c87a4b7a0a26 Adacrypt.Is_Hex: Memory.Scrub_Stack deleted: as d5740bc964e4, for Decode; Is_Hex clears its own locals before.
-d6deb87d153b Adacrypt.From_Hex: Memory.Scrub_Stack deleted: as c87a4b7a0a26; From_Hex clears its own locals before (the nibble Test_Stack_Scrub found was in its own frame).
+d6deb87d153b Adacrypt.From_Hex: Memory.Scrub_Stack deleted: as d5740bc964e4, for Decode; From_Hex clears its own locals before (the nibble Test_Stack_Scrub found was in its own frame).
