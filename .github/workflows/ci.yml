@@ -277,6 +277,11 @@ jobs:
       - name: Build and run the examples
         run: make examples
 
+      # The steps of docs/getting-started.md, section 2, in an empty
+      # folder (docs/lessons-learned.md L-27).
+      - name: The first program of the guide
+        run: make first-program-check
+
   # alire.toml promises GNAT 14 or later; this job keeps that promise
   # true (docs/lessons-learned.md L-3). Not proved: GNATprove is fixed.
   oldest-gnat:

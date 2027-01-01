@@ -45,6 +45,9 @@ Checks:
               checked by tests/src/test_wipe.adb (an instance of
               Check_Wipe), or is in WIPE_ELSEWHERE with the reason
               (checklist Z1, L-23)
+  examples    a code block after "<!-- example: PATH -->" in a .md file
+              is the file PATH, word for word (the first program of
+              docs/getting-started.md, which make examples builds)
   preconditions
               tools/preconditions.txt names every public subprogram with a
               precondition, with the fingerprint of its precondition, and
@@ -766,12 +769,33 @@ def check_wipe_tests():
             error("tools/check_docs.py, WIPE_ELSEWHERE: %s has no Wipe in a public spec" % name)
 
 
+# -------------------------------------------------------------- examples
+
+EXAMPLE = re.compile(r"^<!-- example: (\S+) -->\n```\w*\n(.*?)^```$", re.M | re.S)
+
+
+def check_examples():
+    for path in sorted(glob.glob("**/*.md", recursive=True)):
+        if path.startswith(("alire/", "tests/alire/")) or "/alire/" in path:
+            continue
+        text = read(path)
+        for m in EXAMPLE.finditer(text):
+            source = m.group(1)
+            if not os.path.isfile(source):
+                error("%s: the example %s does not exist" % (path, source))
+            elif read(source) != m.group(2):
+                error("%s: the code block differs from %s (copy the file into it)" % (path, source))
+        markers = len(re.findall(r"^<!-- example: ", text, re.M))
+        if markers != len(EXAMPLE.findall(text)):
+            error("%s: an example marker is not followed by a code block" % path)
+
+
 # ---------------------------------------------------------------- main
 
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
           check_variables, check_paths, check_links, check_preconditions,
           check_fault_twins, check_makefile_pipes, check_tasking, check_bytes_subtypes,
-          check_toc, check_wipe_tests]
+          check_toc, check_wipe_tests, check_examples]
 
 
 def main(argv):

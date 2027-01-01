@@ -13,21 +13,31 @@ they are built and run in CI, so they always match the current API.
 ## 1. Adding the library to your project
 
 ACL 2.0 is not yet in the Alire index. Until it is, use a local copy.
-You need Alire 2 (the `alire` package of Debian and Ubuntu is too old);
-[Setting up](setup.md) installs it and the toolchain, and `make
+You need Alire 2 (the `alire` package of Debian and Ubuntu is too old)
+and GNAT 14 or later; [Setting up](setup.md) installs both, and `make
 setup-check` in the copy checks them.
 
-```sh
-git clone https://github.com/cforler/ada-crypto-library-2.git
-cd my_project
-alr with adacrypt --use=../ada-crypto-library-2
+**Your project must compile in Ada 2022.** The library's specifications
+use Ada 2022, and the compiler reads them with the language version of
+your project. A new Alire project compiles in Ada 2012, and then fails
+with "illegal character, replaced by "("" in `adacrypt.ads`. Add to its
+`alire.toml`:
+
+```toml
+[build-switches]
+"*".ada_version = "ada2022"
 ```
 
-Without Alire, add the project file to yours:
+Without Alire, add the project file to yours and compile with
+`-gnat2022`:
 
 ```ada
 with "../ada-crypto-library-2/adacrypt.gpr";
-project My_Project is ...
+project My_Project is
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022");
+   end Compiler;
+end My_Project;
 ```
 
 The defaults are safe: the variant `portable` (constant time on any CPU)
@@ -37,20 +47,98 @@ and the scenario variables in the [README](../README.md#building).
 
 ## 2. A first program
 
+From an empty folder to a running program, with Alire:
+
+1. Get the library, next to where your project will be:
+
+   ```sh
+   git clone https://github.com/cforler/ada-crypto-library-2.git
+   ```
+
+2. Create the project `first` (Alire asks for a description and the
+   like; Enter takes the defaults) and add the library:
+
+   ```sh
+   alr init --bin first
+   cd first
+   alr with adacrypt --use=../ada-crypto-library-2
+   ```
+
+3. Switch the project to Ada 2022 (section 1): append to `alire.toml`
+
+   ```toml
+   [build-switches]
+   "*".ada_version = "ada2022"
+   ```
+
+4. Replace `first/src/first.adb` with the program below.
+
+5. Build and run it:
+
+   ```sh
+   alr build
+   ./bin/first
+   ```
+
+   It prints `Decrypted: Hello, ACL 2.0!`. The first build compiles the
+   library too and takes a minute.
+
+The program encrypts a message under a random key with AES-GCM and
+decrypts it again. It is `examples/src/first.adb`, which `make examples`
+builds and runs in CI:
+
+<!-- example: examples/src/first.adb -->
 ```ada
-with Adacrypt;           use Adacrypt;
+--  Ada Crypto Library 2.0 -- example: the first program of
+--  docs/getting-started.md (the document shows this file; check_docs
+--  keeps the two the same).
+--
+--  Encrypts a message under a random key with AES-GCM and decrypts it.
+
+with Ada.Text_IO;            use Ada.Text_IO;
+
+with Adacrypt;               use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 with Adacrypt.Random.Entropy;
+with Adacrypt.Random.Seeding;
 
 procedure First is
-   use type Byte;
 
-   Key : AES.Key_256;
-   ...
+   function To_Bytes (S : String) return Byte_Array is
+     [for I in S'Range => Byte (Character'Pos (S (I)))];
+
+   function To_String (B : Byte_Array) return String is
+     [for I in B'Range => Character'Val (B (I))];
+
+   Message    : constant Byte_Array := To_Bytes ("Hello, ACL 2.0!");
+   Key        : AES.Key_256;
+   Sender     : AES_GCM.Encrypt_Context;
+   Receiver   : AES_GCM.Decrypt_Context;
+   Ciphertext : Byte_Array (1 .. Message'Length + AES_GCM.Overhead);
+   Decrypted  : Byte_Array (Message'Range);
+   Ok         : Boolean;
+
 begin
+   --  A random key from the operating system.
    Random.Entropy.Get_Random (Key);
-   ...
+
+   --  Sender: the context chooses a fresh nonce for every message.
+   Random.Seeding.Initialize (Sender, Key);
+   AES_GCM.Encrypt (Sender, No_Bytes, Message, Ciphertext);
+
+   --  Receiver: the ciphertext carries the nonce and the tag.
+   AES_GCM.Initialize (Receiver, Key);
+   AES_GCM.Decrypt (Receiver, No_Bytes, Ciphertext, Decrypted, Ok);
+
+   if Ok then
+      Put_Line ("Decrypted: " & To_String (Decrypted));
+   else
+      Put_Line ("The ciphertext was changed.");
+   end if;
+
+   AES_GCM.Wipe (Sender);
+   AES_GCM.Wipe (Receiver);
    AES.Wipe (Key);
 end First;
 ```

@@ -44,6 +44,7 @@ how we know the change works (a check that can fail).
 - [L-24: a benchmark that measured nothing (2027-01-01)](#l-24-a-benchmark-that-measured-nothing-2027-01-01)
 - [L-25: a suppression the policy promised, but CI could not see (2027-01-01)](#l-25-a-suppression-the-policy-promised-but-ci-could-not-see-2027-01-01)
 - [L-26: pushed without running the checks (2027-01-01)](#l-26-pushed-without-running-the-checks-2027-01-01)
+- [L-27: a guide nobody had followed (2027-01-01)](#l-27-a-guide-nobody-had-followed-2027-01-01)
 
 <!-- /toc -->
 
@@ -723,3 +724,30 @@ That catches the documents that disagree with the code; the rest of
 **How we know it works.** With the table of contents of this file out of
 date, the hook refused the push; after `tools/check_docs.py render` it
 let it pass.
+## L-27: a guide nobody had followed (2027-01-01)
+
+**What happened.** The maintainer found that section 2 of
+docs/getting-started.md, "A first program", did not compile: its program
+had "..." in place of code. Following the guide in an empty folder, as a
+new user would, showed a second gap: a new Alire project compiles in Ada
+2012, and the library's specifications need Ada 2022. Every new project
+failed with "illegal character" in `adacrypt.ads`, and no document said
+why.
+
+**Why the process allowed it.** The examples in `examples/` are built
+by the library's own project file, which compiles in Ada 2022. No check
+followed the steps of the guide.
+
+**What changed** (#119):
+- The guide has a complete program, `examples/src/first.adb`, which
+  `make examples` builds and runs; `tools/check_docs.py` keeps the code
+  block in the guide and the file the same.
+- The steps of the guide (a new Alire project, the library, the Ada 2022
+  switch, build, run) are `tools/check_first_program.sh`
+  (`make first-program-check`), which CI runs.
+- Section 1 says that a project must compile in Ada 2022, with Alire and
+  without.
+
+**How we know it works.** Without the Ada 2022 switch the script fails
+with the error a new user saw; with it, the program prints its message.
+A changed line in the guide's code block fails `tools/check_docs.py`.
