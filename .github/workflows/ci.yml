@@ -282,6 +282,11 @@ jobs:
       - name: The first program of the guide
         run: make first-program-check
 
+      # What a client's compiler reads (specifications, bodies of
+      # generics) compiles in Ada 2012 (docs/ada-2012-assessment.md).
+      - name: Ada 2012 for client projects
+        run: make ada2012-check
+
   # alire.toml promises GNAT 14 or later; this job keeps that promise
   # true (docs/lessons-learned.md L-3). Not proved: GNATprove is fixed.
   oldest-gnat:
@@ -310,6 +315,9 @@ jobs:
           make build
           alr -n build -- -XADACRYPT_BUILD_MODE=release
           alr -n build -- -XADACRYPT_RANDOM=none -XADACRYPT_BUILD_MODE=dev
+
+      - name: Ada 2012 for client projects
+        run: make ada2012-check
 
       - name: Test (dev and release)
         run: make test

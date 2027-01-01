@@ -1,7 +1,8 @@
 # Ada 2012 for client projects: effort assessment
 
-Status: assessment, nothing changed yet. Measured on 2027-01-01 with GNAT
-16.1 (Alire toolchain `gnat_native`), on `main` with the text and hex
+Status: option A is implemented (#122): client projects may use Ada 2012;
+`make ada2012-check` keeps it so. Measured on 2027-01-01 with GNAT 16.1
+(Alire toolchain `gnat_native`), on `main` with the text and hex
 conversions of #120.
 
 <!-- toc -->
@@ -104,6 +105,17 @@ in `Self_Test`.
 
 The library keeps Ada 2022 inside and keeps building with `-gnat2022`;
 what a client reads becomes Ada 2012.
+
+Done in #122: the aggregates converted, `tools/check_ada2012.py` (`make
+ada2012-check`, in `make checks`: all specifications of every variant
+directory and the bodies of every generic, with `-gnat2012 -gnatc`),
+`make first-program-check` without a language switch, getting-started
+section 1 and CONTRIBUTING.md ("Language version"). One thing the
+estimate missed: compiled in Ada 2022 with `-gnatwa`, GNAT warns about
+every aggregate in parentheses (`-gnatwj`, "obsolescent syntax"), and
+the library's projects treat warnings as errors. The 13 files concerned
+switch that warning off with a `pragma Warnings` at the top; a client's
+compiler does not report it for units it only reads.
 
 | Step | Effort |
 |---|---|

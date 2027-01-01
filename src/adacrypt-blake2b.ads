@@ -24,6 +24,10 @@
 --  tables; branches and loop bounds depend only on lengths. Keyed tags
 --  are compared in constant time (never compare tags with "=").
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Interfaces;
 
 package Adacrypt.BLAKE2b
@@ -123,10 +127,10 @@ private
    type State_Words is array (0 .. 7) of Word;
 
    type Context is limited record
-      H        : State_Words := [others => 0];
+      H        : State_Words := (others => 0);
       T_Low    : Word := 0;    --  bytes compressed so far, a 128-bit counter
       T_High   : Word := 0;
-      Buffer   : Byte_Array (0 .. Block_Length - 1) := [others => 0];
+      Buffer   : Byte_Array (0 .. Block_Length - 1) := (others => 0);
       Buffered : Natural range 0 .. Block_Length := 0;
       Length   : Digest_Length_Type := Max_Digest_Length;
       Started  : Boolean := False;

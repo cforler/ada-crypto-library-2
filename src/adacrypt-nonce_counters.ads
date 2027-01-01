@@ -28,6 +28,10 @@
 --  callers need it directly only with AES_GCM.Explicit_Nonce and for
 --  other modes of operation.
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Interfaces;
 
 package Adacrypt.Nonce_Counters
@@ -88,7 +92,7 @@ is
 private
 
    type Nonce_Counter (Length : Nonce_Length) is limited record
-      Value       : Byte_Array (1 .. Length) := [others => 0];  --  the next nonce
+      Value       : Byte_Array (1 .. Length) := (others => 0);  --  the next nonce
       First_Count : Positive := 1;          --  index of the first counting byte
       Exhausted   : Boolean := False;       --  the largest value has been delivered
       Initialized : Boolean := False;

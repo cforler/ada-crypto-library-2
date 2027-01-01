@@ -5,6 +5,10 @@
 --  produced per refill (see Adacrypt.Random.Fast_Key_Erasure). Ready-made
 --  instances: Fast_Key_Erasure.RNG_256 and Fast_Key_Erasure.RNG_768.
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Adacrypt.AES;
 with Adacrypt.Fork;
 
@@ -99,7 +103,7 @@ private
 
    type Generator is limited record
       Cipher   : AES.Key_Schedule;
-      Buffer   : Byte_Array (Buffer_Index) := [others => 0];
+      Buffer   : Byte_Array (Buffer_Index) := (others => 0);
       Position : Position_Type := Buffer_Length;  --  next byte to hand out
       Initialized : Boolean := False;
       Fork_Gen    : Fork.Generation := 0;  --  of the process at Initialize

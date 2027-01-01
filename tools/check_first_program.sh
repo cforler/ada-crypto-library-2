@@ -4,7 +4,7 @@
 #
 # Follows section 2 of docs/getting-started.md ("A first program") in an
 # empty folder, as a new user would: alr init, alr with adacrypt --use
-# (this checkout), the Ada 2022 switch, the program examples/src/first.adb
+# (this checkout), the program examples/src/first.adb
 # (which the document shows, checked by tools/check_docs.py), alr build,
 # run. Fails if a step fails or the output differs. The steps here must
 # stay those of the document (docs/lessons-learned.md L-27).
@@ -21,7 +21,8 @@ ln -s "$repo" ada-crypto-library-2
 alr -n init --bin first > /dev/null 2>&1 || { echo "first-program-check: alr init failed"; exit 1; }
 cd first
 alr -n with adacrypt --use=../ada-crypto-library-2 > /dev/null
-printf '\n[build-switches]\n"*".ada_version = "ada2022"\n' >> alire.toml
+# No language switch: the crate keeps Alire's default (Ada 2012), and
+# the library must work with it (tools/check_ada2012.py).
 cp "$repo/examples/src/first.adb" ./src/first.adb
 alr -n build > build.log 2>&1 || { cat build.log; exit 1; }
 out=$(./bin/first)

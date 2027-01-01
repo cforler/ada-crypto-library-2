@@ -1,6 +1,10 @@
 --  Ada Crypto Library 2.0
 --  SPDX-License-Identifier: Apache-2.0
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Adacrypt.AES_CTR;
 with Adacrypt.Fault;
 with Adacrypt.Memory.Scrub_Stack;
@@ -13,7 +17,7 @@ is
 
    use type Fork.Generation;
 
-   Zero : constant Block := [others => 0];
+   Zero : constant Block := (others => 0);
    --  The counter blocks are the 128-bit big-endian numbers 0, 1, 2, ...
 
    procedure Refill (Gen : in out Generator)
@@ -39,7 +43,7 @@ is
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the next key");
-      Next_Key := [others => 0];
+      Next_Key := (others => 0);
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (Next_Key);
    end Refill;
@@ -51,7 +55,7 @@ is
    procedure Initialize (Gen : out Generator; Key : AES.Key_256) is
    begin
       AES.Initialize (Gen.Cipher, Key);
-      Gen.Buffer   := [others => 0];
+      Gen.Buffer   := (others => 0);
       Gen.Position := Buffer_Length;
       Gen.Initialized   := True;
       Fork.Current (Gen.Fork_Gen);
@@ -83,13 +87,13 @@ is
         (Gen.Cipher, Zero, AES_CTR.Big_Endian_128, 0, Byte_Array (Entropy), Next_Key);
 
       AES.Initialize (Gen.Cipher, AES.Key_256 (Next_Key));
-      Gen.Buffer   := [others => 0];
+      Gen.Buffer   := (others => 0);
       Gen.Position := Buffer_Length;
       Gen.Fork_Gen := Now;
 
       pragma Warnings (GNATprove, Off, "unused assignment",
                        Reason => "zeroization of the next key");
-      Next_Key := [others => 0];
+      Next_Key := (others => 0);
       pragma Warnings (GNATprove, On, "unused assignment");
       pragma Inspection_Point (Next_Key);
       Memory.Scrub_Stack;
@@ -102,7 +106,7 @@ is
    procedure Get_Random (Gen : in out Generator; X : out Byte_Array; Success : out Boolean) is
       Now : Fork.Generation;
    begin
-      X := [others => 0];
+      X := (others => 0);
 
       --  Copied by fork: the parent holds the same state and hands out the
       --  same bytes. The copy erases it and refuses until it is set up
@@ -180,7 +184,7 @@ is
    begin
       Gen.Initialized := False;
       AES.Wipe (Gen.Cipher);
-      Gen.Buffer   := [others => 0];
+      Gen.Buffer   := (others => 0);
       Gen.Position := Buffer_Length;
       Gen.Fork_Gen := 0;
 
@@ -189,7 +193,7 @@ is
       --  seeded (external source audit, F5).
       if Fault.Enabled then
          declare
-            Skipped : Byte_Array (1 .. 1) := [others => 0];
+            Skipped : Byte_Array (1 .. 1) := (others => 0);
          begin
             Fault.Inject (Skipped);   --  simulates a skipped store of the flag
             Gen.Initialized := Skipped (1) /= 0;
@@ -198,7 +202,7 @@ is
                  not Gen.Initialized and then (for all X of Gen.Buffer => X = 0);
             begin
                Gen.Initialized := False;   --  once more
-               Gen.Buffer      := [others => 0];
+               Gen.Buffer      := (others => 0);
                Fault.Check (Ok);
             end;
          end;

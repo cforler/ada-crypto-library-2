@@ -38,6 +38,10 @@
 --  The tests work on secret data: they run in constant time; only the
 --  result (passed or not) is public.
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Interfaces;
 
 package Adacrypt.Random.Health
@@ -88,7 +92,7 @@ private
       Ref   : Byte := 0;          --  first sample of the current window
       Count : Window_Count := 0;  --  samples equal to Ref in the window so far
       Pos   : Window_Pos := 0;    --  samples of the window so far; 0: none yet
-      Tail  : Byte_Array (1 .. Tail_Length) := [others => 0];
+      Tail  : Byte_Array (1 .. Tail_Length) := (others => 0);
       Have_Tail : Boolean := False;   --  Tail holds the bytes after a request
       Bad   : Boolean := False;
    end record;

@@ -21,6 +21,10 @@
 --  on secret data (Adacrypt.GF128, per architecture variant); tags are
 --  compared with Adacrypt.Constant_Time.Equal.
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Interfaces;
 with Adacrypt.GF128;
 
@@ -43,7 +47,7 @@ is
    type Direction is (Encrypting, Decrypting);
 
    type State is record
-      IV       : Nonce   := [others => 0];
+      IV       : Nonce   := (others => 0);
       H        : Element := Zero;   --  hash key AES_K (0^128)
       Y        : Element := Zero;   --  running GHASH value
       AAD_Len  : Interfaces.Unsigned_64 := 0;  --  bytes of associated data

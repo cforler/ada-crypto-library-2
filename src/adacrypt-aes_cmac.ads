@@ -32,6 +32,10 @@
 --  branches on secret values; AES is bitsliced or AES-NI (see the
 --  architecture variants).
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 with Adacrypt.AES;
 
 package Adacrypt.AES_CMAC
@@ -151,14 +155,14 @@ private
    --  the bytes not yet processed. The last block is held back until the
    --  end, since it is processed differently (SP 800-38B, 6.2, step 4).
    type State is record
-      X        : Block   := [others => 0];
-      Buffer   : Block   := [others => 0];
+      X        : Block   := (others => 0);
+      Buffer   : Block   := (others => 0);
       Buffered : Natural range 0 .. 16 := 0;
    end record;
 
    type Context is limited record
       Schedule    : AES.Key_Schedule;
-      K1, K2      : Block   := [others => 0];
+      K1, K2      : Block   := (others => 0);
       Stream      : State;
       Initialized : Boolean := False;
       Started     : Boolean := False;

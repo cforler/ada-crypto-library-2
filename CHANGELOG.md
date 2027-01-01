@@ -45,6 +45,11 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
+- Client projects may compile in Ada 2012: the specifications and the
+  bodies of generics (what a client's compiler reads) no longer use Ada
+  2022 syntax; the library itself still builds in Ada 2022. `make
+  ada2012-check` (part of `make checks`) compiles them with `-gnat2012`;
+  the first program of getting-started builds without a language switch.
 - Text and hex conversions: `To_Bytes`, `To_String`, `To_Hex`,
   `From_Hex` and `Is_Hex` in the root package `Adacrypt` (procedures, for
   secrets and the profile `high_integrity`) and as functions in

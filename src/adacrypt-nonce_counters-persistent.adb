@@ -14,13 +14,17 @@
 --  Write k goes to slot A for odd k and slot B for even k. Start takes
 --  the valid slot with the higher sequence number.
 
+--  Array aggregates in parentheses, not brackets: client projects may
+--  compile in Ada 2012 (CONTRIBUTING.md, "Language version").
+pragma Warnings (Off, "array aggregate using () is an obsolescent syntax*");
+
 package body Adacrypt.Nonce_Counters.Persistent
   with SPARK_Mode
 is
 
    use Interfaces;
 
-   Magic : constant Byte_Array (1 .. 4) := [16#41#, 16#4E#, 16#43#, 16#32#];  --  "ANC2"
+   Magic : constant Byte_Array (1 .. 4) := (16#41#, 16#4E#, 16#43#, 16#32#);  --  "ANC2"
 
    function CRC_32 (Data : Byte_Array) return Unsigned_32;
 
@@ -72,7 +76,7 @@ is
       L   : constant Positive := Counter.Length;
       CRC : Unsigned_32;
    begin
-      State := [others => 0];
+      State := (others => 0);
       State (F .. F + 3) := Magic;
       State (F + 4)      := Byte (L);
       State (F + 5)      := Byte (Natural'Min (Counter.First_Count, 255));
@@ -142,9 +146,9 @@ is
    --  without moving the counter itself; the block becomes usable only
    --  if the write succeeded.
    procedure Reserve (N : in out Persistent_Counter; Success : out Boolean) is
-      Current   : Byte_Array (1 .. Max_Length) := [others => 0];
+      Current   : Byte_Array (1 .. Max_Length) := (others => 0);
       Exhausted : constant Boolean := N.Counter.Exhausted;
-      State     : Byte_Array (1 .. State_Length (Max_Length)) := [others => 0];
+      State     : Byte_Array (1 .. State_Length (Max_Length)) := (others => 0);
       Last      : constant Positive := State_Length (N.Length);
    begin
       if N.Seq = Unsigned_64'Last then
@@ -180,8 +184,8 @@ is
       Result        : out Start_Result)
    is
       Last     : constant Positive := State_Length (N.Length);
-      State_A  : Byte_Array (1 .. State_Length (Max_Length)) := [others => 0];
-      State_B  : Byte_Array (1 .. State_Length (Max_Length)) := [others => 0];
+      State_A  : Byte_Array (1 .. State_Length (Max_Length)) := (others => 0);
+      State_B  : Byte_Array (1 .. State_Length (Max_Length)) := (others => 0);
       Status_A : Read_Status;
       Status_B : Read_Status;
       Valid_A  : Boolean;
@@ -262,7 +266,7 @@ is
       --  The precondition again, for builds without assertions (see
       --  Nonce_Counters.Next); here also before Start.
       if not Can_Next (N) or else Nonce'Length /= N.Length then
-         Nonce := [others => 0];
+         Nonce := (others => 0);
          raise Program_Error
            with "Nonce_Counters.Persistent.Next: counter cannot deliver a nonce";
       end if;
