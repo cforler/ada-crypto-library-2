@@ -7,8 +7,8 @@ licenses = "Apache-2.0"
 executables = ["test_main"]
 
 [[depends-on]]
-adacrypt = "*"
+libadacrypt = "*"
 gnatprove = "=16.2.0"   # fixed, like the toolchain in CI
 
 [[pins]]
-adacrypt = { path = ".." }
+libadacrypt = { path = ".." }
