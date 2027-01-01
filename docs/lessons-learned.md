@@ -774,11 +774,18 @@ only. `make opt-check` takes about 15 minutes, so it was left out.
   pre-push hook) rejects a narrowing conversion of a value masked with
   `16#FF#` in `src/`. The two such conversions of public values (KDF,
   SecOC) became `Byte'Mod` too, so the rule has no exceptions.
-- Helpers that handle a secret digit (`Digit`, `Decode`) are
-  `No_Inline`, so their temporaries stay in frames that the scrub clears.
+- Each conversion does its work in a `No_Inline` worker and scrubs
+  after it, so its temporaries lie in frames that the scrub clears.
+  Clearing the locals of the public procedure was not enough: the CI job
+  "Oldest supported GNAT" (14.1) then found a nibble in a spill slot of
+  `From_Hex`'s own frame. Checklist Z3 now names the worker pattern.
+- docs/setup.md, section 4, shows how to run the tests with the oldest
+  supported GNAT locally (a worktree with its own toolchain); that is how
+  the spill slot was reproduced before the fix.
 - Before a pull request that changes code in `src/` that handles
   secrets, `make opt-check` runs too (docs/setup.md, section 4).
 
 **How we know it works.** The conversion as first written fails
 `tools/check_docs.py`; `make opt-check` passes at `-O0`, `-O1`, `-O3` and
-with `-flto`.
+with `-flto`; `make test` and `make ct-check` pass with GNAT 14.1, where
+they failed before the worker pattern.
