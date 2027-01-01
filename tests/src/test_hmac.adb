@@ -51,7 +51,7 @@ procedure Test_HMAC is
    end Field;
 
    function Hex (Line : String; N : Positive) return Byte_Array is
-     (if Field (Line, N) = "-" then No_Bytes else From_Hex (Field (Line, N)));
+     (if Field (Line, N) = "-" then No_Bytes else Vector_Hex (Field (Line, N)));
 
    All_Ok : Boolean := True;
 
@@ -280,10 +280,10 @@ begin
 
    --  4. RFC 4231 test case 2 ("Jefe"), arrays from 101, 201 and 7.
    declare
-      Key      : constant Byte_Array (101 .. 104) := From_Hex ("4a656665");
+      Key      : constant Byte_Array (101 .. 104) := Vector_Hex ("4a656665");
       Msg      : constant Byte_Array (201 .. 228) :=
-        From_Hex ("7768617420646f2079612077616e7420666f72206e6f7468696e673f");
-      Expected : constant Byte_Array := From_Hex ("5bdcc146bf60754e6a042426089575c7"
+        Vector_Hex ("7768617420646f2079612077616e7420666f72206e6f7468696e673f");
+      Expected : constant Byte_Array := Vector_Hex ("5bdcc146bf60754e6a042426089575c7"
                                                   & "5a003f089d2739839dec58b964ec3843");
       Part     : constant Byte_Array (7 .. 22) := Expected (Expected'First .. Expected'First + 15);
    begin

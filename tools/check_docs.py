@@ -48,6 +48,8 @@ Checks:
   examples    a code block after "<!-- example: PATH -->" in a .md file
               is the file PATH, word for word (the first program of
               docs/getting-started.md, which make examples builds)
+  narrowing   no Byte (X and 16#FF#) and the like in src/: at -O0 its
+              range check is a branch on X (checklist C3); Byte'Mod (X)
   preconditions
               tools/preconditions.txt names every public subprogram with a
               precondition, with the fingerprint of its precondition, and
@@ -193,9 +195,13 @@ def core_bodies():
 
 
 def unit_of(text):
+    """The unit a body belongs to, without "Adacrypt.": "AES_GCM", or
+    "Adacrypt" for the root package."""
     m = re.search(r"^\s*(?:separate\s*\([\w.]+\)\s*)?(?:procedure|function|package)\s+body\s+"
-                  r"Adacrypt\.([\w.]+)", text, re.M)
-    return m.group(1) if m else None
+                  r"Adacrypt(?:\.([\w.]+))?\b", text, re.M)
+    if not m:
+        return None
+    return m.group(1) or "Adacrypt"
 
 
 def strip_comments(text):
@@ -249,8 +255,8 @@ def check_exceptions():
     for u, excs in sorted(raised.items()):
         for e in sorted(excs):
             if (u, e) not in covered:
-                error("docs/high-integrity.md, exceptions: Adacrypt.%s raises %s, but no row says so"
-                      % (u, e))
+                error("docs/high-integrity.md, exceptions: %s raises %s, but no row says so"
+                      % (u if u == "Adacrypt" else "Adacrypt." + u, e))
 
 
 def check_exemptions():
@@ -555,7 +561,10 @@ def public_preconditions():
         for name, decl in declarations(visible):
             pre = re.search(r"\bPre\s*=>\s*(.*?)(?:,\s*(?:%s)\b|$)" % "|".join(ASPECTS), decl, re.S)
             if pre:
-                key = m.group(1)[len("Adacrypt."):] + "." + name
+                unit = m.group(1)
+                if unit.startswith("Adacrypt."):   # the root package keeps its name
+                    unit = unit[len("Adacrypt."):]
+                key = unit + "." + name
                 out.setdefault(key, set()).add(" ".join(pre.group(1).split()))
     return {k: sorted(v) for k, v in out.items()}
 
@@ -709,6 +718,22 @@ def check_bytes_subtypes():
                           % (path, n, m.group(1), BYTES_SUBTYPES[m.group(1)]))
 
 
+def check_narrowing():
+    """No narrowing conversion of a masked value in the library: at -O0
+    GNAT keeps its range check, a branch on the value, which is a branch
+    on a secret when the value is one (checklist C3; #120, where
+    Character'Val (Natural (C and 16#FF#)) failed ct-check at -O0).
+    Write Byte'Mod (X) or convert from a type whose range fits."""
+    pattern = re.compile(r"\b(?:Byte|Natural|Integer|Positive|Unsigned_8|Character'Val)\s*"
+                         r"\([^()]*(?:\([^()]*\)[^()]*)*\band\s+16#[Ff][Ff]#")
+    for path in sorted(glob.glob("src/**/*.adb", recursive=True)):
+        for n, line in enumerate(read(path).splitlines(), 1):
+            if pattern.search(line.split("--")[0]):
+                error("%s:%d: a narrowing conversion of a value masked with 16#FF#: its range "
+                      "check branches on the value at -O0; write Byte'Mod (...) (checklist C3)"
+                      % (path, n))
+
+
 def check_makefile_pipes():
     """A pipe in a recipe returns the status of its last command alone,
     unless the shell runs with pipefail (L-15)."""
@@ -795,7 +820,7 @@ def check_examples():
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
           check_variables, check_paths, check_links, check_preconditions,
           check_fault_twins, check_makefile_pipes, check_tasking, check_bytes_subtypes,
-          check_toc, check_wipe_tests, check_examples]
+          check_toc, check_wipe_tests, check_examples, check_narrowing]
 
 
 def main(argv):

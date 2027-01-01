@@ -16,13 +16,11 @@ with Ada.Text_IO;            use Ada.Text_IO;
 with Ada.Unchecked_Deallocation;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.Argon2;
 with Adacrypt.Random.Entropy;
 
 procedure Password_Hash is
-
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
 
    type Context_Access is access Argon2.Context;
    procedure Free is new Ada.Unchecked_Deallocation (Argon2.Context, Context_Access);
@@ -47,12 +45,12 @@ begin
 
    --  Registration: store Salt and Stored with the user's name.
    Random.Entropy.Get_Random (Salt);
-   Argon2.Derive (Ctx.all, To_Bytes ("correct horse battery staple"), Salt, Stored);
+   Argon2.Derive (Ctx.all, Text.To_Bytes ("correct horse battery staple"), Salt, Stored);
 
    --  Login.
-   Argon2.Verify (Ctx.all, To_Bytes ("correct horse battery staple"), Salt, Stored, Ok);
+   Argon2.Verify (Ctx.all, Text.To_Bytes ("correct horse battery staple"), Salt, Stored, Ok);
    Expect ("the right password is accepted", Ok);
-   Argon2.Verify (Ctx.all, To_Bytes ("correct horse battery stable"), Salt, Stored, Ok);
+   Argon2.Verify (Ctx.all, Text.To_Bytes ("correct horse battery stable"), Salt, Stored, Ok);
    Expect ("a wrong password is rejected", not Ok);
 
    Argon2.Wipe (Ctx.all);

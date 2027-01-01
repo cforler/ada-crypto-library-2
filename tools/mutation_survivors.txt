@@ -135,3 +135,10 @@ eef80e4b5a84 Fault.Check (detect): Stop deleted: only a real fault reaches it; t
 7db03b0116cb AES_CCM.Start_MAC: Clear (S) deleted: S is an out parameter of a record whose components have defaults, and both callers pass a fresh local, so it starts cleared either way; the explicit clearing keeps the CBC-MAC correct should a caller ever pass a used state.
 af4494a538bc AES_CCM.Compute_Tag: Clear (S) of the CBC-MAC state deleted: the frame lies below Encrypt and Decrypt, whose Scrub_Stack clears it in the default configuration; the clearing is for builds with ADACRYPT_STACK_SCRUB=off, which the mutation run does not build.
 fcddb0673b1f AES_CCM.Decrypt (fault detection): "and" of the second tag check turned into "or": the second check guards against a fault in the masked decryption outside AES (the XOR of the keystream); the simulated faults are injected only at Fault.Inject points, all inside AES and Tag_Compare, which detect them first, so no simulated fault reaches the combination (as for AES-GCM-SIV, backlog 65ca65cec285).
+#
+# src/adacrypt.adb (text and hex conversions, #120)
+6e94db4a4a17 Adacrypt.Decode: X - 48 -> X + 48: equivalent; the result is taken modulo 16 (and 16#F#), and 48 = 3 * 16.
+45ffadbee876 Adacrypt.To_Hex: defensive check Bytes'Length > Natural'Last / 2 -> >=: differs only for a Byte_Array of exactly Natural'Last / 2 bytes (1 GiB), too large for a test; the other half of the check (the length of Text) is tested.
+a352e0ac72d0 Adacrypt.To_Bytes: Memory.Scrub_Stack after Copy_In deleted: in the builds the test runs, the worker copies each character through a register and leaves nothing in its frame; the call clears the call-used registers that held characters of a password (checklist Z5), which the stack test cannot see, and the frame of Copy_In whatever the compiler makes of it. (The same deletion in Is_Hex and From_Hex is killed.)
+86540fdc25a5 Adacrypt.To_String: Memory.Scrub_Stack after Copy_Out deleted: as a352e0ac72d0 for To_Bytes.
+e4b5a6e7fa36 Adacrypt.To_Hex: Memory.Scrub_Stack after Encode deleted: as a352e0ac72d0; Encode and Digit leave nothing in their frames in the builds the test runs.

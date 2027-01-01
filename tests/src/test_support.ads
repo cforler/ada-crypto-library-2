@@ -14,8 +14,10 @@ package Test_Support is
    function Passed return Natural;
    function Failed return Natural;
 
-   --  Decodes a hex string; "-" stands for the empty string.
-   function From_Hex (Text : String) return Adacrypt.Byte_Array
+   --  Decodes a hex string of a vector file with Adacrypt.From_Hex, so
+   --  that every vector checks it as well; "-" stands for the empty
+   --  string, and a broken string raises Constraint_Error.
+   function Vector_Hex (Text : String) return Adacrypt.Byte_Array
    with Pre => Text = "-" or else Text'Length mod 2 = 0;
 
    --  Initializes Schedule from a key of 16, 24 or 32 bytes.

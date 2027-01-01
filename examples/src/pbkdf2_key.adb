@@ -12,24 +12,27 @@ with Ada.Command_Line;
 with Ada.Text_IO;            use Ada.Text_IO;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
+with Adacrypt.Memory;
 with Adacrypt.PBKDF2;
 with Adacrypt.Random.Entropy;
 with Adacrypt.Random.Seeding;
 
 procedure PBKDF2_Key is
 
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
-
-   Passphrase : constant Byte_Array := To_Bytes ("correct horse battery staple");
+   --  A passphrase is a secret: the procedure To_Bytes converts it in
+   --  place (the function Text.To_Bytes would leave copies on the stack),
+   --  and Memory.Wipe clears it at the end.
+   Typed      : constant String := "correct horse battery staple";
+   Passphrase : Byte_Array (0 .. Typed'Length - 1);
    Ctx        : PBKDF2.SHA256_Context;
    Salt       : Bytes_16;
    Key        : AES.Key_256;
    Stored     : Bytes_32;
    Ok         : Boolean;
-   Message    : constant Byte_Array := To_Bytes ("the backup of the configuration");
+   Message    : constant Byte_Array := Text.To_Bytes ("the backup of the configuration");
    Sender     : AES_GCM.Encrypt_Context;
    Receiver   : AES_GCM.Decrypt_Context;
    Ciphertext : Byte_Array (1 .. Message'Length + AES_GCM.Overhead);
@@ -45,6 +48,7 @@ procedure PBKDF2_Key is
    end Expect;
 
 begin
+   To_Bytes (Typed, Passphrase);
    PBKDF2.Initialize (Ctx, Iterations => PBKDF2.OWASP_2026_SHA256);
 
    --  A key for AES-GCM: the salt is random, new for every passphrase,
@@ -68,8 +72,10 @@ begin
    PBKDF2.Derive (Ctx, Passphrase, Salt, Stored);
    PBKDF2.Verify (Ctx, Passphrase, Salt, Stored, Ok);
    Expect ("the right passphrase is accepted", Ok);
-   PBKDF2.Verify (Ctx, To_Bytes ("correct horse battery stable"), Salt, Stored, Ok);
+   PBKDF2.Verify (Ctx, Text.To_Bytes ("correct horse battery stable"), Salt, Stored, Ok);
    Expect ("a wrong passphrase is rejected", not Ok);
+
+   Memory.Wipe (Passphrase);
 
    if Failures > 0 then
       Ada.Command_Line.Set_Exit_Status (Ada.Command_Line.Failure);

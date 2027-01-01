@@ -45,12 +45,12 @@ procedure Test_AES_GCM is
 
    procedure Run_Line (Line : String) is
       Id     : constant String     := Field (Line, 1);
-      Key    : constant Byte_Array := From_Hex (Field (Line, 2));
-      IV     : constant Byte_Array := From_Hex (Field (Line, 3));
-      AAD    : constant Byte_Array := From_Hex (Field (Line, 4));
-      Msg    : constant Byte_Array := From_Hex (Field (Line, 5));
-      CT     : constant Byte_Array := From_Hex (Field (Line, 6));
-      Tag    : constant Byte_Array := From_Hex (Field (Line, 7));
+      Key    : constant Byte_Array := Vector_Hex (Field (Line, 2));
+      IV     : constant Byte_Array := Vector_Hex (Field (Line, 3));
+      AAD    : constant Byte_Array := Vector_Hex (Field (Line, 4));
+      Msg    : constant Byte_Array := Vector_Hex (Field (Line, 5));
+      CT     : constant Byte_Array := Vector_Hex (Field (Line, 6));
+      Tag    : constant Byte_Array := Vector_Hex (Field (Line, 7));
       Valid  : constant Boolean    := Field (Line, 8) = "valid";
 
       Ctx      : AES_GCM.Explicit_Nonce.Context;

@@ -148,6 +148,7 @@ The core never handles exceptions. It raises them in exactly these places
 <!-- exceptions -->
 | Where | Exception | Reachable? |
 |---|---|---|
+| `Adacrypt.To_Bytes`, `Adacrypt.To_String`, `Adacrypt.To_Hex` and `Adacrypt.From_Hex` with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_GCM.Encrypt` and `AES_GCM.Generic_Context.Encrypt` without `Can_Encrypt`, or with lengths outside the preconditions | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_GCM.Encrypt` and `AES_GCM.Generic_Context.Encrypt` on a context copied by fork | `Program_Error` | yes: a context set up before `fork` and used in the child (only with `ADACRYPT_RANDOM=linux`); set up a new one in the child |
 | `Random_Nonces.Next` (private) on a source copied by fork | `Program_Error` | no: `AES_GCM` refuses such a context before it asks for a nonce |

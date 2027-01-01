@@ -49,7 +49,7 @@ procedure Test_AES_CMAC_SecOC is
    end Field;
 
    function Hex (Line : String; N : Positive) return Byte_Array is
-     (if Field (Line, N) = "-" then No_Bytes else From_Hex (Field (Line, N)));
+     (if Field (Line, N) = "-" then No_Bytes else Vector_Hex (Field (Line, N)));
 
    procedure Set_Key (Ctx : out AES_CMAC.Context; Key : Byte_Array);
    procedure Set_Key (Ctx : out AES_CMAC.Context; Key : Byte_Array) is

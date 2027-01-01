@@ -25,6 +25,7 @@ package for which task, and the common mistakes.
 - [Scope](#scope)
 - [Status](#status)
   - [Examples](#examples)
+  - [Text, bytes and hex](#text-bytes-and-hex)
   - [Using AES-GCM](#using-aes-gcm)
   - [When nonces can go wrong: AES-GCM-SIV](#when-nonces-can-go-wrong-aes-gcm-siv)
   - [Without polynomial MAC: AES-SIV](#without-polynomial-mac-aes-siv)
@@ -65,12 +66,13 @@ interoperate with other systems, and that are not covered by
 
 | Package                                    | Purpose                                    | SPARK status                                      |
 |--------------------------------------------|--------------------------------------------|---------------------------------------------------|
-| `Adacrypt`                                 | Byte types                                 | in SPARK                                          |
+| `Adacrypt`                                 | Byte types; text and hex conversions (procedures, constant-time hex) | no runtime errors proved                          |
 | `Adacrypt.Constant_Time`                   | Constant-time comparison                   | no runtime errors, functional contract proved     |
 | `Adacrypt.Memory`                          | Zeroization                                | no runtime errors, postcondition proved           |
 | `Adacrypt.Memory.Scrub_Stack`              | Clears the stack below the caller after an operation | spec in SPARK; body not in SPARK (writes memory no object owns) |
 | `Adacrypt.AES`                             | AES-128/192/256, encryption only           | no runtime errors proved                          |
 | `Adacrypt.AES_GCM`                         | AES-GCM encryption and decryption contexts | no runtime errors proved; zeros on failure proved |
+| `Adacrypt.Text`                            | Text and hex conversions as functions (profile full) | no runtime errors proved                          |
 | `Adacrypt.AES_GCM.Files`                   | AES-GCM file encryption, any size          | not in SPARK (file I/O); uses the proved engine   |
 | `Adacrypt.AES_GCM.Explicit_Nonce`          | AES-GCM with a nonce set by the protocol   | no runtime errors proved                          |
 | `Adacrypt.AES_GCM_SIV`                     | AES-GCM-SIV (RFC 8452), nonce-misuse resistant | no runtime errors proved; zeros on failure proved |
@@ -182,6 +184,26 @@ Complete programs in [`examples/`](examples/src), built and run in CI
 | [`hmac_file.adb`](examples/src/hmac_file.adb)              | HMAC: tags of a message and of a file (`full`)          |
 | [`password_hash.adb`](examples/src/password_hash.adb)      | Argon2id (OWASP's minimum): store a password's tag, check a login |
 | [`pbkdf2_key.adb`](examples/src/pbkdf2_key.adb)            | PBKDF2: an AES key from a passphrase; a passphrase check |
+
+### Text, bytes and hex
+
+```ada
+with Adacrypt.Text;
+...
+Message : constant Byte_Array := Text.To_Bytes ("Hello");   --  index 0 .. 4
+Put_Line (Text.To_String (Decrypted));
+Put_Line (Text.To_Hex (Digest));                             --  lowercase
+Key_Data : constant Byte_Array := Text.From_Hex ("000102030405060708090a0b0c0d0e0f");
+```
+
+`Adacrypt.Text` (profile `full`) has the functions; the root package
+`Adacrypt` has procedures of the same names (`To_Bytes (Text, Bytes)`,
+`To_Hex (Bytes, Text)`, `From_Hex (Text, Bytes)`, and `Is_Hex`), for
+passwords and keys and for the profile `high_integrity`: they write into
+the caller's variable and clear the stack behind them. Hex runs in
+constant time and accepts upper and lower case; `From_Hex` of a string
+that is not hex gives zeros (check with `Is_Hex`). A `String` holds
+Latin-1 code points, or UTF-8 bytes as read from a UTF-8 file.
 
 ### Using AES-GCM
 

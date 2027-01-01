@@ -86,12 +86,12 @@ procedure Test_KDF_CMAC is
 
    procedure ACVP_Test (Line : String);
    procedure ACVP_Test (Line : String) is
-      Expected : constant Byte_Array := From_Hex (Field (Line, 4));
+      Expected : constant Byte_Array := Vector_Hex (Field (Line, 4));
       Ctx      : AES_CMAC.Context;
       Out_Data : Byte_Array (0 .. Expected'Length - 1);
    begin
-      Set_Key (Ctx, From_Hex (Field (Line, 2)));
-      KDF.Testing.Derive_Fixed (Ctx, From_Hex (Field (Line, 3)), Out_Data);
+      Set_Key (Ctx, Vector_Hex (Field (Line, 2)));
+      KDF.Testing.Derive_Fixed (Ctx, Vector_Hex (Field (Line, 3)), Out_Data);
       if Out_Data /= Expected then
          ACVP_Ok := False;
          Ada.Text_IO.Put_Line ("KDF ACVP tc" & Field (Line, 1) & " differs");
@@ -101,13 +101,13 @@ procedure Test_KDF_CMAC is
 
    procedure Label_Test (Line : String);
    procedure Label_Test (Line : String) is
-      Label    : constant Byte_Array := From_Hex (Field (Line, 2));
-      Context  : constant Byte_Array := From_Hex (Field (Line, 3));
-      Expected : constant Byte_Array := From_Hex (Field (Line, 4));
+      Label    : constant Byte_Array := Vector_Hex (Field (Line, 2));
+      Context  : constant Byte_Array := Vector_Hex (Field (Line, 3));
+      Expected : constant Byte_Array := Vector_Hex (Field (Line, 4));
       Ctx      : AES_CMAC.Context;
       Out_Data : Byte_Array (10 .. 10 + Expected'Length - 1);   --  not starting at 0
    begin
-      Set_Key (Ctx, From_Hex (Field (Line, 1)));
+      Set_Key (Ctx, Vector_Hex (Field (Line, 1)));
       KDF.Derive (Ctx, Label, Context, Out_Data);
       Label_Ok := Label_Ok and then Out_Data = Expected;
       --  The same through the key overloads.
@@ -141,13 +141,13 @@ procedure Test_KDF_CMAC is
 
    procedure K0_Test (Line : String);
    procedure K0_Test (Line : String) is
-      Label    : constant Byte_Array := From_Hex (Field (Line, 2));
-      Context  : constant Byte_Array := From_Hex (Field (Line, 3));
-      Expected : constant Byte_Array := From_Hex (Field (Line, 4));
+      Label    : constant Byte_Array := Vector_Hex (Field (Line, 2));
+      Context  : constant Byte_Array := Vector_Hex (Field (Line, 3));
+      Expected : constant Byte_Array := Vector_Hex (Field (Line, 4));
       Ctx      : AES_CMAC.Context;
       Out_Data : Byte_Array (5 .. 5 + Expected'Length - 1);
    begin
-      Set_Key (Ctx, From_Hex (Field (Line, 1)));
+      Set_Key (Ctx, Vector_Hex (Field (Line, 1)));
       KDF.Derive_With_K0 (Ctx, Label, Context, Out_Data);
       K0_Ok := K0_Ok and then Out_Data = Expected;
       case Expected'Length is
@@ -200,23 +200,23 @@ begin
       B      : Bytes_16;
       C, D   : Bytes_16;
       T1, T2 : Tag;
-      Msg    : constant Byte_Array := From_Hex ("00112233");
+      Msg    : constant Byte_Array := Vector_Hex ("00112233");
    begin
       Initialize (Ctx, AES.Key_128'[others => 7]);
-      KDF.Derive (Ctx, From_Hex ("01"), From_Hex ("02"), A);
-      KDF.Derive (Ctx, From_Hex ("01"), From_Hex ("02"), B);
+      KDF.Derive (Ctx, Vector_Hex ("01"), Vector_Hex ("02"), A);
+      KDF.Derive (Ctx, Vector_Hex ("01"), Vector_Hex ("02"), B);
       Check ("KDF: output length is part of the derivation", A (0 .. 15) /= B);
-      KDF.Derive (Ctx, From_Hex ("0102"), No_Bytes, C);
-      KDF.Derive (Ctx, From_Hex ("01"), From_Hex ("02"), D);
+      KDF.Derive (Ctx, Vector_Hex ("0102"), No_Bytes, C);
+      KDF.Derive (Ctx, Vector_Hex ("01"), Vector_Hex ("02"), D);
       Check ("KDF: Label and Context are separated", C /= D and D = B);
-      KDF.Derive_With_K0 (Ctx, From_Hex ("01"), From_Hex ("02"), C);
+      KDF.Derive_With_K0 (Ctx, Vector_Hex ("01"), Vector_Hex ("02"), C);
       Check ("KDF: with K(0) differs from without", C /= B);
 
       --  A message started on the context is not disturbed.
       Generate (Ctx, Msg, T1);
       Start (Ctx);
       Update (Ctx, Msg (0 .. 1));
-      KDF.Derive (Ctx, From_Hex ("01"), From_Hex ("02"), C);
+      KDF.Derive (Ctx, Vector_Hex ("01"), Vector_Hex ("02"), C);
       Update (Ctx, Msg (2 .. 3));
       Finish (Ctx, T2);
       Check ("KDF: a started message is not disturbed", T1 = T2);

@@ -480,6 +480,42 @@ procedure Test_Stack_Scrub is
    HM_Ctx : constant HM_256_Access := new HMAC.SHA256_Context;
    HM_512 : constant HM_512_Access := new HMAC.SHA512_Context;
 
+   --  Text and hex conversions of the key (a key printed in hex, a key
+   --  read from hex, a password converted to bytes), one at a time.
+   type String_Access is access String;
+   Key_Text : constant String_Access := new String (1 .. 64);
+   Key_Back : constant Bytes_Access := new Byte_Array'(0 .. 31 => 0);
+
+   procedure Operate_To_Hex;
+   procedure Operate_To_Hex is
+   begin
+      To_Hex (Byte_Array (Key.all), Key_Text.all);
+   end Operate_To_Hex;
+
+   procedure Operate_From_Hex;
+   procedure Operate_From_Hex is
+   begin
+      To_Hex (Byte_Array (Key.all), Key_Text.all);
+      Memory.Scrub_Stack;
+      Valid := Is_Hex (Key_Text.all);
+   end Operate_From_Hex;
+
+   procedure Operate_From_Hex_Only;
+   procedure Operate_From_Hex_Only is
+   begin
+      To_Hex (Byte_Array (Key.all), Key_Text.all);
+      Memory.Scrub_Stack;
+      From_Hex (Key_Text.all, Key_Back.all);
+   end Operate_From_Hex_Only;
+
+   procedure Operate_Text_Bytes;
+   procedure Operate_Text_Bytes is
+   begin
+      To_String (Byte_Array (Key.all), Key_Text (1 .. 32));
+      Memory.Scrub_Stack;
+      To_Bytes (Key_Text (1 .. 32), Key_Back.all);
+   end Operate_Text_Bytes;
+
    procedure Operate_HMAC_Once;
    procedure Operate_HMAC_Once is
    begin
@@ -1124,6 +1160,10 @@ procedure Test_Stack_Scrub is
    procedure Check_SecOC is new Check_Scrub (Operate_SecOC);
    procedure Check_SecOC_Authenticate is new Check_Scrub (Operate_SecOC_Authenticate);
    procedure Check_SecOC_Verify_Secured is new Check_Scrub (Operate_SecOC_Verify_Secured);
+   procedure Check_To_Hex is new Check_Scrub (Operate_To_Hex);
+   procedure Check_Is_Hex is new Check_Scrub (Operate_From_Hex);
+   procedure Check_From_Hex is new Check_Scrub (Operate_From_Hex_Only);
+   procedure Check_Text_Bytes is new Check_Scrub (Operate_Text_Bytes);
    procedure Check_BLAKE2b_Hash is new Check_Scrub (Operate_BLAKE2b_Hash);
    procedure Check_BLAKE2b_Unkeyed is new Check_Scrub (Operate_BLAKE2b_Unkeyed);
    procedure Check_BLAKE2b_Verify is new Check_Scrub (Operate_BLAKE2b_Verify);
@@ -1167,6 +1207,10 @@ begin
    Check_SecOC ("Scrub: AES-CMAC for AUTOSAR SecOC (also a forgery)");
    Check_SecOC_Authenticate ("Scrub: SecOC authenticator last");
    Check_SecOC_Verify_Secured ("Scrub: SecOC check of a Secured I-PDU (a forgery) last");
+   Check_To_Hex ("Scrub: To_Hex of a key");
+   Check_Is_Hex ("Scrub: Is_Hex of a key in hex");
+   Check_From_Hex ("Scrub: From_Hex of a key in hex");
+   Check_Text_Bytes ("Scrub: To_String of a key, then To_Bytes");
    Check_BLAKE2b_Hash ("Scrub: BLAKE2b keyed, one call");
    Check_BLAKE2b_Unkeyed ("Scrub: BLAKE2b unkeyed digest of a secret");
    Check_BLAKE2b_Verify ("Scrub: BLAKE2b Verify of a forgery");

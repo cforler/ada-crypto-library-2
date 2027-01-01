@@ -28,6 +28,7 @@ with Test_AES_KW;
 with Test_KDF_CMAC;
 with Test_AES_GCM;
 with Test_Base;
+with Test_Text;
 with Test_CTR_DRBG;
 with Test_Fast_Key_Erasure;
 with Test_GCM_Context;
@@ -48,6 +49,7 @@ with Test_Stack_Scrub;
 procedure Test_Main is
 begin
    Test_Base;
+   Test_Text;
    Adacrypt.Test_AES;
    Adacrypt.AES.Test_Inverse;
    Adacrypt.Test_AES_CTR;

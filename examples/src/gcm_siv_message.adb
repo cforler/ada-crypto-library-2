@@ -11,6 +11,7 @@ with Ada.Command_Line;
 with Ada.Text_IO;            use Ada.Text_IO;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM_SIV;
 with Adacrypt.Random.Entropy;
@@ -19,15 +20,12 @@ procedure GCM_SIV_Message is
 
    use type Byte;
 
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
-
    Key      : AES.Key_256;
    Ctx      : AES_GCM_SIV.Context;
    Nonce    : AES_GCM_SIV.Nonce;
-   Header   : constant Byte_Array := To_Bytes ("record 7");
-   M1       : constant Byte_Array := To_Bytes ("transfer 100 EUR");
-   M2       : constant Byte_Array := To_Bytes ("transfer 900 EUR");
+   Header   : constant Byte_Array := Text.To_Bytes ("record 7");
+   M1       : constant Byte_Array := Text.To_Bytes ("transfer 100 EUR");
+   M2       : constant Byte_Array := Text.To_Bytes ("transfer 900 EUR");
    C1, C2   : Byte_Array (M1'Range);
    C3       : Byte_Array (M1'Range);
    T1, T2   : AES_GCM_SIV.Tag;

@@ -14,8 +14,8 @@ is
 
    --  The 32-bit big-endian encoding of X.
    function Encode_32 (X : Unsigned_32) return Word is
-     [Byte (Shift_Right (X, 24) and 16#FF#), Byte (Shift_Right (X, 16) and 16#FF#),
-      Byte (Shift_Right (X, 8) and 16#FF#), Byte (X and 16#FF#)];
+     [Byte'Mod (Shift_Right (X, 24)), Byte'Mod (Shift_Right (X, 16)),
+      Byte'Mod (Shift_Right (X, 8)), Byte'Mod (X)];
 
    --  Output := the leftmost bytes of K(1) || K(2) || ..., where
    --  K(i) = CMAC (Key, [i]_32 || Part_1 || ... || Part_5).

@@ -58,7 +58,7 @@ procedure Test_AES_CCM is
    end Field;
 
    function Hex (Line : String; N : Positive) return Byte_Array is
-     (if Field (Line, N) = "-" then No_Bytes else From_Hex (Field (Line, N)));
+     (if Field (Line, N) = "-" then No_Bytes else Vector_Hex (Field (Line, N)));
 
    procedure Set_Key (Ctx : out CCM.Context; Key : Byte_Array);
    procedure Set_Key (Ctx : out CCM.Context; Key : Byte_Array) is
@@ -219,7 +219,7 @@ procedure Test_AES_CCM is
                   T   : constant Natural := Natural'Value (Field (Line, 5));
                   H   : constant Interfaces.Unsigned_32 :=
                     Interfaces.Unsigned_32'Value ("16#" & Field (Line, 6) & "#");
-                  Tag : constant Byte_Array := From_Hex (Field (Line, 7));
+                  Tag : constant Byte_Array := Vector_Hex (Field (Line, 7));
                   Ctx : CCM.Context;
                   Msg : constant Byte_Array := Pattern (M, 17, 5);
                   Nonce : constant Byte_Array := Pattern (N, 29, 3);

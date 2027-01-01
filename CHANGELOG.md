@@ -45,6 +45,15 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
+- Text and hex conversions: `To_Bytes`, `To_String`, `To_Hex`,
+  `From_Hex` and `Is_Hex` in the root package `Adacrypt` (procedures, for
+  secrets and the profile `high_integrity`) and as functions in
+  `Adacrypt.Text` (profile `full`). Hex runs in constant time (no table
+  lookup, no branch on a digit; `make ct-check`), accepts upper and lower
+  case, and gives zeros for a string that is not hex. Byte results start
+  at index 0. Every test vector of the suite is now decoded with
+  `From_Hex`; the examples use `Adacrypt.Text` instead of helpers of
+  their own.
 - `HMAC.Files` (profile `full`): HMAC tags of files of any size, read in
   pieces, for all four hash functions, with a key (`HMAC.Files.SHA256
   (Key, Path)`, `Verify_SHA256`) or a context (`Generate`, `Verify`; the

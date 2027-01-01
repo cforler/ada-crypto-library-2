@@ -101,6 +101,29 @@ seconds): a push whose documents disagree with the code (a table of
 contents, a generated table, a link) is refused. `make checks` is the
 full set, which CI runs.
 
+A change to code in `src/` that handles secrets also needs `make
+opt-check` (about 15 minutes) before the pull request: the
+constant-time and stack checks at `-O0`, `-O1`, `-O3` and with `-flto`.
+Each level has broken such code once: at `-O0` range checks become
+branches, at `-O3` inlining moves temporaries into frames the stack
+scrubbing does not reach (L-28). The ARM64 job of CI has no local
+counterpart on x86-64.
+
+The job "Oldest supported GNAT" builds with GNAT 14.1. To run its steps
+locally without changing the toolchain of your clone, use a worktree:
+
+```
+git worktree add --detach ../acl-oldest HEAD
+cd ../acl-oldest
+alr -n toolchain --select --local gnat_native=14.1.3 gprbuild=26.0.1
+alr -n update
+(cd tests && alr -n toolchain --select --local gnat_native=14.1.3 gprbuild=26.0.1 && alr -n update)
+make test ct-check fault-check
+```
+
+`alr exec -- gcc --version` in `tests/` must show 14.1; without
+`alr update` the crate keeps the toolchain of its lock file.
+
 ## Other tools
 
 Some targets need tools outside Alire; `make` names them when they are

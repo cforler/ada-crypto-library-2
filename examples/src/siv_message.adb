@@ -11,6 +11,7 @@ with Ada.Command_Line;
 with Ada.Text_IO;            use Ada.Text_IO;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.Memory;
 with Adacrypt.Random.Entropy;
@@ -21,14 +22,11 @@ procedure SIV_Message is
 
    package SIV renames Adacrypt.AES_CMAC.SIV;
 
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
-
    Key        : Bytes_64;
    Ctx        : SIV.Context;
    Nonce      : Bytes_16;
-   Header     : constant Byte_Array := To_Bytes ("to: receiver");
-   Message    : constant Byte_Array := To_Bytes ("meeting at noon");
+   Header     : constant Byte_Array := Text.To_Bytes ("to: receiver");
+   Message    : constant Byte_Array := Text.To_Bytes ("meeting at noon");
    Ciphertext : Byte_Array (Message'Range);
    Auth_Tag   : SIV.Tag;
    Received   : Byte_Array (Message'Range);
@@ -67,10 +65,10 @@ begin
    --  A key, deterministically: equal inputs give equal outputs, which is
    --  right for unique data, not for ordinary messages.
    Random.Entropy.Get_Random (Data_Key);
-   SIV.Encrypt_Deterministic (Ctx, To_Bytes ("key id 42"), Data_Key, Wrapped, Wrap_Tag);
-   SIV.Encrypt_Deterministic (Ctx, To_Bytes ("key id 42"), Data_Key, Unwrapped, Wrap_Tag_2);
+   SIV.Encrypt_Deterministic (Ctx, Text.To_Bytes ("key id 42"), Data_Key, Wrapped, Wrap_Tag);
+   SIV.Encrypt_Deterministic (Ctx, Text.To_Bytes ("key id 42"), Data_Key, Unwrapped, Wrap_Tag_2);
    Expect ("deterministic: the same key wraps to the same output", Wrap_Tag_2 = Wrap_Tag);
-   SIV.Decrypt_Deterministic (Ctx, To_Bytes ("key id 42"), Wrapped, Wrap_Tag, Unwrapped, Ok);
+   SIV.Decrypt_Deterministic (Ctx, Text.To_Bytes ("key id 42"), Wrapped, Wrap_Tag, Unwrapped, Ok);
    Expect ("deterministic: unwrapped", Ok and then Unwrapped = Data_Key);
 
    SIV.Wipe (Ctx);

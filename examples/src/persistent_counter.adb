@@ -23,6 +23,7 @@ with GNAT.OS_Lib;
 with Interfaces.C;
 
 with Adacrypt;                         use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Generic_Context;
@@ -31,8 +32,6 @@ with Adacrypt.Nonce_Counters.Persistent;
 with Adacrypt.Random.Entropy;
 
 procedure Persistent_Counter is
-
-   use type Byte;
 
    package OS renames GNAT.OS_Lib;
    use type OS.File_Descriptor;
@@ -114,17 +113,6 @@ procedure Persistent_Counter is
       return Ciphertext (1 .. 12);              --  the nonce of the second message
    end Power_On;
 
-   function Hex (B : Byte_Array) return String is
-      Digits_16 : constant String := "0123456789abcdef";
-      S         : String (1 .. 2 * B'Length);
-   begin
-      for I in B'Range loop
-         S (2 * (I - B'First) + 1) := Digits_16 (Natural (B (I) / 16) + 1);
-         S (2 * (I - B'First) + 2) := Digits_16 (Natural (B (I) mod 16) + 1);
-      end loop;
-      return S;
-   end Hex;
-
 begin
    for Slot in State_Slot loop
       if Ada.Directories.Exists (File_Of (Slot)) then
@@ -139,10 +127,10 @@ begin
       First  : constant Byte_Array := Power_On (New_Key => True);
       Second : Byte_Array (First'Range);
    begin
-      Put_Line ("after the first start:  nonce " & Hex (First));
+      Put_Line ("after the first start:  nonce " & Text.To_Hex (First));
       Stored.Wipe (Counter);                     --  reset: the RAM is gone
       Second := Power_On (New_Key => False);
-      Put_Line ("after a reset:          nonce " & Hex (Second));
+      Put_Line ("after a reset:          nonce " & Text.To_Hex (Second));
       if Result = Stored.Success and then Second /= First then
          Put_Line ("ok      the counter continued behind the reserved block");
       else

@@ -65,8 +65,8 @@ procedure Test_AES_CMAC is
    procedure Test_RFC;
 
    procedure Test_RFC is
-      Key : constant Byte_Array := From_Hex ("2b7e151628aed2a6abf7158809cf4f3c");
-      M   : constant Byte_Array := From_Hex
+      Key : constant Byte_Array := Vector_Hex ("2b7e151628aed2a6abf7158809cf4f3c");
+      M   : constant Byte_Array := Vector_Hex
         ("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51"
          & "30c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710");
       Ctx : Context;
@@ -77,7 +77,7 @@ procedure Test_AES_CMAC is
       procedure Example (Name : String; Length : Natural; Expected : String) is
       begin
          Generate (Ctx, M (M'First .. M'First + Length - 1), T);
-         Check ("CMAC RFC 4493: " & Name, T = From_Hex (Expected));
+         Check ("CMAC RFC 4493: " & Name, T = Vector_Hex (Expected));
          Check ("CMAC RFC 4493: " & Name & ", verified",
                 Verify (Ctx, M (M'First .. M'First + Length - 1), T));
       end Example;
@@ -128,9 +128,9 @@ procedure Test_AES_CMAC is
             if Line'Length > 0 and then Line (Line'First) /= '#' then
                declare
                   Id    : constant String     := Field (Line, 1);
-                  Key   : constant Byte_Array := From_Hex (Field (Line, 2));
-                  Msg   : constant Byte_Array := From_Hex (Field (Line, 3));
-                  Given : constant Byte_Array := From_Hex (Field (Line, 4));
+                  Key   : constant Byte_Array := Vector_Hex (Field (Line, 2));
+                  Msg   : constant Byte_Array := Vector_Hex (Field (Line, 3));
+                  Given : constant Byte_Array := Vector_Hex (Field (Line, 4));
                   Valid : constant Boolean    := Field (Line, 5) = "valid";
                   Ctx   : Context;
                   T     : Tag;
@@ -203,14 +203,14 @@ procedure Test_AES_CMAC is
 
    procedure Test_Truncated is
       Ctx   : Context;
-      M     : constant Byte_Array := From_Hex ("6bc1bee22e409f96e93d7e117393172a");
+      M     : constant Byte_Array := Vector_Hex ("6bc1bee22e409f96e93d7e117393172a");
       Full  : Tag;
       T8    : Bytes_8;
       T12   : Byte_Array (1 .. 12);
       T4    : Bytes_4;
       Valid : Boolean;
    begin
-      Initialize (Ctx, AES.Key_128'(AES.Key_128 (From_Hex ("2b7e151628aed2a6abf7158809cf4f3c"))));
+      Initialize (Ctx, AES.Key_128'(AES.Key_128 (Vector_Hex ("2b7e151628aed2a6abf7158809cf4f3c"))));
       --  The sender truncates with a slice.
       Generate (Ctx, M, Full);
       T8  := Full (0 .. 7);

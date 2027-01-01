@@ -63,7 +63,7 @@ procedure Adacrypt.Test_AES is
 
    --  FIPS 197, Appendix C.1 to C.3.
    procedure Test_FIPS_197 is
-      Message : constant AES.Block := From_Hex ("00112233445566778899aabbccddeeff");
+      Message : constant AES.Block := Vector_Hex ("00112233445566778899aabbccddeeff");
 
       procedure Run (Name, Key, Expected : String);
 
@@ -71,9 +71,9 @@ procedure Adacrypt.Test_AES is
          Schedule : AES.Key_Schedule;
          Output   : AES.Block;
       begin
-         Initialize (Schedule, From_Hex (Key));
+         Initialize (Schedule, Vector_Hex (Key));
          AES.Encrypt_Block (Schedule, Message, Output);
-         Check (Name, Output = From_Hex (Expected));
+         Check (Name, Output = Vector_Hex (Expected));
       end Run;
    begin
       Run ("AES-128: FIPS 197 C.1",
@@ -96,7 +96,7 @@ procedure Adacrypt.Test_AES is
       Input    : constant AES.Block := [others => 0];
    begin
       AES.Initialize
-        (Schedule, AES.Key_128 (From_Hex ("000102030405060708090a0b0c0d0e0f")));
+        (Schedule, AES.Key_128 (Vector_Hex ("000102030405060708090a0b0c0d0e0f")));
       AES.Encrypt_Block (Schedule, Input, Before);
       AES.Wipe (Schedule);
       AES.Encrypt_Block (Schedule, Input, After);

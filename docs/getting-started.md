@@ -98,6 +98,7 @@ builds and runs in CI:
 with Ada.Text_IO;            use Ada.Text_IO;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.AES;
 with Adacrypt.AES_GCM;
 with Adacrypt.Random.Entropy;
@@ -105,13 +106,7 @@ with Adacrypt.Random.Seeding;
 
 procedure First is
 
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
-
-   function To_String (B : Byte_Array) return String is
-     [for I in B'Range => Character'Val (B (I))];
-
-   Message    : constant Byte_Array := To_Bytes ("Hello, ACL 2.0!");
+   Message    : constant Byte_Array := Text.To_Bytes ("Hello, ACL 2.0!");
    Key        : AES.Key_256;
    Sender     : AES_GCM.Encrypt_Context;
    Receiver   : AES_GCM.Decrypt_Context;
@@ -132,7 +127,7 @@ begin
    AES_GCM.Decrypt (Receiver, No_Bytes, Ciphertext, Decrypted, Ok);
 
    if Ok then
-      Put_Line ("Decrypted: " & To_String (Decrypted));
+      Put_Line ("Decrypted: " & Text.To_String (Decrypted));
    else
       Put_Line ("The ciphertext was changed.");
    end if;
@@ -155,6 +150,18 @@ Three things every program needs to know:
   Interfaces.Unsigned_8 is not directly visible".
 - **Every object is set up with `Initialize` and erased with `Wipe`**:
   contexts, generators, counters, keys.
+
+And for text: `Adacrypt.Text` (profile `full`) converts between text and
+bytes, as in the program above: `Text.To_Bytes ("...")`,
+`Text.To_String (Bytes)`, and hexadecimal with `Text.To_Hex` and
+`Text.From_Hex` (upper or lower case; `Is_Hex` checks a string first).
+Byte results start at index 0. A `String` holds Latin-1 code points, or
+the UTF-8 bytes of text read from a UTF-8 file: that is what `To_Bytes`
+gives. For passwords and keys, and in the profile `high_integrity`, use
+the procedures of the same names in `Adacrypt` (`To_Bytes (Typed,
+Passphrase)`), which write into your variable and leave no copy on the
+stack; see [`pbkdf2_key`](../examples/src/pbkdf2_key.adb). The hex
+conversions run in constant time, so they may see keys.
 
 ## 3. Which part for which task
 

@@ -51,7 +51,7 @@ procedure Adacrypt.Test_PBKDF2 is
    end Field;
 
    function Hex (Line : String; N : Positive) return Byte_Array is
-     (if Field (Line, N) = "-" then No_Bytes else From_Hex (Field (Line, N)));
+     (if Field (Line, N) = "-" then No_Bytes else Vector_Hex (Field (Line, N)));
 
    All_Ok : Boolean := True;
 

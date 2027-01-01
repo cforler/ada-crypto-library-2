@@ -132,15 +132,16 @@ procedure Test_AES_SIV is
             if Line'Length > 0 and then Line (Line'First) /= '#' then
                Count := Count + 1;
                if Ref then
-                  Run ("ref line" & Count'Image, From_Hex (Field (Line, 1)),
-                       (if Field (Line, 2) = "none" then No_Bytes else From_Hex (Field (Line, 2))),
+                  Run ("ref line" & Count'Image, Vector_Hex (Field (Line, 1)),
+                       (if Field (Line, 2) = "none" then No_Bytes
+                        else Vector_Hex (Field (Line, 2))),
                        Field (Line, 2) /= "none",
-                       From_Hex (Field (Line, 3)), From_Hex (Field (Line, 4)),
-                       From_Hex (Field (Line, 5)), True);
+                       Vector_Hex (Field (Line, 3)), Vector_Hex (Field (Line, 4)),
+                       Vector_Hex (Field (Line, 5)), True);
                else
-                  Run ("tc" & Field (Line, 1), From_Hex (Field (Line, 2)), No_Bytes, False,
-                       From_Hex (Field (Line, 3)), From_Hex (Field (Line, 4)),
-                       From_Hex (Field (Line, 5)), Field (Line, 6) = "valid");
+                  Run ("tc" & Field (Line, 1), Vector_Hex (Field (Line, 2)), No_Bytes, False,
+                       Vector_Hex (Field (Line, 3)), Vector_Hex (Field (Line, 4)),
+                       Vector_Hex (Field (Line, 5)), Field (Line, 6) = "valid");
                end if;
             end if;
          end;
@@ -160,15 +161,15 @@ begin
    --  RFC 5297, A.2.
    declare
       Ctx : SIV.Context;
-      AD1 : constant Byte_Array := From_Hex
+      AD1 : constant Byte_Array := Vector_Hex
         ("00112233445566778899aabbccddeeffdeaddadadeaddadaffeeddccbbaa99887766554433221100");
-      AD2 : constant Byte_Array := From_Hex ("102030405060708090a0");
-      Nc  : constant Byte_Array := From_Hex ("09f911029d74e35bd84156c5635688c0");
-      P   : constant Byte_Array := From_Hex
+      AD2 : constant Byte_Array := Vector_Hex ("102030405060708090a0");
+      Nc  : constant Byte_Array := Vector_Hex ("09f911029d74e35bd84156c5635688c0");
+      P   : constant Byte_Array := Vector_Hex
         ("7468697320697320736f6d6520706c61696e7465787420746f20656e63727970"
          & "74207573696e67205349562d414553");
-      V   : constant SIV.Tag := From_Hex ("7bdb6e3b432667eb06f4d14bff2fbd0f");
-      C   : constant Byte_Array := From_Hex
+      V   : constant SIV.Tag := Vector_Hex ("7bdb6e3b432667eb06f4d14bff2fbd0f");
+      C   : constant Byte_Array := Vector_Hex
         ("cb900f2fddbe404326601965c889bf17dba77ceb094fa663b7a3f748ba8af829"
          & "ea64ad544a272e9c485b62a3fd5c0d");
       OC  : Byte_Array (C'Range);
@@ -176,7 +177,7 @@ begin
       OM  : Byte_Array (P'Range);
       Ok  : Boolean;
    begin
-      SIV.Initialize (Ctx, SIV.Key_256 (From_Hex
+      SIV.Initialize (Ctx, SIV.Key_256 (Vector_Hex
         ("7f7e7d7c7b7a79787776757473727170404142434445464748494a4b4c4d4e4f")));
       AES_CMAC.SIV.Testing.Encrypt_3 (Ctx, AD1, AD2, Nc, P, OC, OT);
       AES_CMAC.SIV.Testing.Decrypt_3 (Ctx, AD1, AD2, Nc, C, V, OM, Ok);

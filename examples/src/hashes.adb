@@ -13,6 +13,7 @@ with Ada.Streams.Stream_IO;
 with Ada.Text_IO;            use Ada.Text_IO;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.BLAKE2b;
 with Adacrypt.BLAKE2b.Files;
 with Adacrypt.Memory;
@@ -23,20 +24,6 @@ with Adacrypt.SHA2.Files;
 procedure Hashes is
 
    use type Byte;
-
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
-
-   function Hex (B : Byte_Array) return String is
-      Digits_16 : constant String := "0123456789abcdef";
-   begin
-      return Result : String (1 .. 2 * B'Length) do
-         for I in B'Range loop
-            Result (2 * (I - B'First) + 1) := Digits_16 (Natural (B (I) / 16) + 1);
-            Result (2 * (I - B'First) + 2) := Digits_16 (Natural (B (I) mod 16) + 1);
-         end loop;
-      end return;
-   end Hex;
 
    procedure Write_File (Name : String; Data : Byte_Array) is
       F : Ada.Streams.Stream_IO.File_Type;
@@ -50,7 +37,7 @@ procedure Hashes is
       Ada.Streams.Stream_IO.Close (F);
    end Write_File;
 
-   ABC      : constant Byte_Array := To_Bytes ("abc");
+   ABC      : constant Byte_Array := Text.To_Bytes ("abc");
    File     : constant String := "abc.txt";
    D        : SHA2.Digest_256;
    D_Pieces : SHA2.Digest_256;
@@ -71,22 +58,22 @@ procedure Hashes is
 
 begin
    D := SHA2.SHA256 (ABC);
-   Put_Line ("SHA-256 (""abc""): " & Hex (D));
+   Put_Line ("SHA-256 (""abc""): " & Text.To_Hex (D));
    Expect ("the digest of FIPS 180-4",
-           Hex (D) = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+           Text.To_Hex (D) = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 
    Write_File (File, ABC);
    Expect ("the digest of the file abc.txt (as sha256sum) is the same",
            SHA2.Files.SHA256 (File) = D);
 
    SHA2.Start (Ctx);
-   SHA2.Update (Ctx, ABC (1 .. 1));
-   SHA2.Update (Ctx, ABC (2 .. 3));
+   SHA2.Update (Ctx, ABC (0 .. 0));
+   SHA2.Update (Ctx, ABC (1 .. 2));
    SHA2.Finish (Ctx, D_Pieces);
    Expect ("in pieces: the same digest", D_Pieces = D);
 
    BLAKE2b.Files.File_Hash (File, B2);
-   Put_Line ("BLAKE2b-512 (abc.txt, as b2sum): " & Hex (B2) (1 .. 32) & "...");
+   Put_Line ("BLAKE2b-512 (abc.txt, as b2sum): " & Text.To_Hex (B2) (1 .. 32) & "...");
    BLAKE2b.Hash (ABC, B2_Data);
    Expect ("BLAKE2b of the file equals BLAKE2b of its contents", B2 = B2_Data);
 

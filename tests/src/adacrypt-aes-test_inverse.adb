@@ -35,15 +35,15 @@ procedure Adacrypt.AES.Test_Inverse is
 
    --  FIPS 197, Appendix C: the inverse cipher gives the plaintext back.
    procedure Test_FIPS_197 is
-      Plaintext : constant Block := From_Hex ("00112233445566778899aabbccddeeff");
+      Plaintext : constant Block := Vector_Hex ("00112233445566778899aabbccddeeff");
 
       procedure Run (Name, Key, Ciphertext : String);
       procedure Run (Name, Key, Ciphertext : String) is
          Schedule : Key_Schedule;
          Output   : Block;
       begin
-         Initialize (Schedule, From_Hex (Key));
-         Inverse.Decrypt_Block (Schedule, From_Hex (Ciphertext), Output, Fault_Mask);
+         Initialize (Schedule, Vector_Hex (Key));
+         Inverse.Decrypt_Block (Schedule, Vector_Hex (Ciphertext), Output, Fault_Mask);
          Check (Name, Output = Plaintext);
       end Run;
    begin

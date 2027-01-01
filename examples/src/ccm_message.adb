@@ -13,6 +13,7 @@ with Ada.Text_IO;            use Ada.Text_IO;
 with Interfaces;
 
 with Adacrypt;               use Adacrypt;
+with Adacrypt.Text;
 with Adacrypt.AES;
 with Adacrypt.AES_CCM;
 with Adacrypt.Random.Entropy;
@@ -20,9 +21,6 @@ with Adacrypt.Random.Entropy;
 procedure CCM_Message is
 
    use type Byte;
-
-   function To_Bytes (S : String) return Byte_Array is
-     [for I in S'Range => Byte (Character'Pos (S (I)))];
 
    --  Nonce: 8 bytes of the sender's address, 5 bytes of the frame counter.
    Address : constant Byte_Array (1 .. 8) := [16#00#, 16#12#, 16#4B#, 16#00#,
@@ -33,8 +31,8 @@ procedure CCM_Message is
 
    Key        : AES.Key_128;
    Ctx        : AES_CCM.Context;
-   Header     : constant Byte_Array := To_Bytes ("frame header");
-   Message    : constant Byte_Array := To_Bytes ("temperature 21.5");
+   Header     : constant Byte_Array := Text.To_Bytes ("frame header");
+   Message    : constant Byte_Array := Text.To_Bytes ("temperature 21.5");
    Ciphertext : Byte_Array (Message'Range);
    Auth_Tag   : Byte_Array (1 .. 8);
    Received   : Byte_Array (Message'Range);

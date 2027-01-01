@@ -64,8 +64,8 @@ GROUPS = [
       "Random.Fast_Key_Erasure.RNG_256", "Random.Fast_Key_Erasure.RNG_768",
       "Random.Default", "Random.Entropy", "Random.Entropy.Platform",
       "Random.Seeding", "Random.Health"]),
-    ("Profile full only (SPARK_Mode Off)", "#fff6dd",
-     ["File_IO", "AES_CMAC.Files", "AES_GCM.Files", "BLAKE2b.Files", "SHA2.Files", "HMAC.Files", "Argon2.Parallel"]),
+    ("Profile full only (SPARK_Mode Off except Text)", "#fff6dd",
+     ["Text", "File_IO", "AES_CMAC.Files", "AES_GCM.Files", "BLAKE2b.Files", "SHA2.Files", "HMAC.Files", "Argon2.Parallel"]),
     ("Power-on self test", "#fbeaf0",
      ["Self_Test"]),
 ]

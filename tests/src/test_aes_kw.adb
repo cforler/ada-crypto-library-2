@@ -151,9 +151,9 @@ procedure Test_AES_KW is
             if Line'Length > 0 and then Line (Line'First) /= '#' then
                Count := Count + 1;
                declare
-                  Key    : constant Byte_Array := From_Hex (Field (Line, 2));
-                  Msg    : constant Byte_Array := From_Hex (Field (Line, 3));
-                  Ct     : constant Byte_Array := From_Hex (Field (Line, 4));
+                  Key    : constant Byte_Array := Vector_Hex (Field (Line, 2));
+                  Msg    : constant Byte_Array := Vector_Hex (Field (Line, 3));
+                  Ct     : constant Byte_Array := Vector_Hex (Field (Line, 4));
                   Result : constant String := Field (Line, 5);
                begin
                   Set_Key (Ctx, Key);
@@ -186,9 +186,9 @@ procedure Test_AES_KW is
             if Line'Length > 0 and then Line (Line'First) /= '#' then
                Count := Count + 1;
                declare
-                  Key    : constant Byte_Array := From_Hex (Field (Line, 3));
-                  Pt     : constant Byte_Array := From_Hex (Field (Line, 4));
-                  Ct     : constant Byte_Array := From_Hex (Field (Line, 5));
+                  Key    : constant Byte_Array := Vector_Hex (Field (Line, 3));
+                  Pt     : constant Byte_Array := Vector_Hex (Field (Line, 4));
+                  Ct     : constant Byte_Array := Vector_Hex (Field (Line, 5));
                   Passed : constant Boolean := Field (Line, 6) = "true";
                begin
                   Set_Key (Ctx, Key);
@@ -233,7 +233,7 @@ procedure Test_AES_KW is
       return A & R;
    end Reference_W;
 
-   KEK_Bytes : constant Byte_Array := From_Hex ("000102030405060708090a0b0c0d0e0f");
+   KEK_Bytes : constant Byte_Array := Vector_Hex ("000102030405060708090a0b0c0d0e0f");
    K256_Hex  : constant String :=
      "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
 
@@ -268,8 +268,8 @@ begin
       procedure RFC (Name, KEK, Data, Wrapped : String; Padded : Boolean := False) is
          Ctx : KW.Context;
       begin
-         Set_Key (Ctx, From_Hex (KEK));
-         Check (Name, Round_Trip (Ctx, From_Hex (Data), From_Hex (Wrapped), Padded));
+         Set_Key (Ctx, Vector_Hex (KEK));
+         Check (Name, Round_Trip (Ctx, Vector_Hex (Data), Vector_Hex (Wrapped), Padded));
          KW.Wipe (Ctx);
       end RFC;
       K128 : constant String := "000102030405060708090a0b0c0d0e0f";
@@ -405,13 +405,13 @@ begin
    declare
       Ctx     : KW.Context;
       Data    : constant Byte_Array :=
-        From_Hex ("00112233445566778899aabbccddeeff0001020304050607");
+        Vector_Hex ("00112233445566778899aabbccddeeff0001020304050607");
       W, WP   : Bytes_32;
       Bad     : Bytes_32;
       Ok      : Boolean := True;
       Junk    : constant Byte_Array (0 .. 40) := [others => 16#A6#];
    begin
-      KW.Initialize (Ctx, AES.Key_256 (From_Hex (K256_Hex)));
+      KW.Initialize (Ctx, AES.Key_256 (Vector_Hex (K256_Hex)));
       KW.Wrap (Ctx, Data, W);
       KW.Wrap_Padded (Ctx, Data, WP);
       for I in W'Range loop
