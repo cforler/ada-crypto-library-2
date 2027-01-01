@@ -50,7 +50,7 @@ NAMES = {1: "AES", 2: "AES-GCM", 3: "AES-GCM explicit nonces", 4: "AES-GCM-SIV",
          5: "AES-CMAC, KDF", 6: "CTR_DRBG, fast-key-erasure generator",
          7: "Constant_Time, entropy health tests", 8: "AES-SIV", 9: "AES-KW, AES-KWP",
          10: "AES-CCM", 11: "AES-CMAC for AUTOSAR SecOC",
-         12: "BLAKE2b", 13: "SHA-2"}
+         12: "BLAKE2b", 13: "SHA-2", 14: "HMAC"}
 
 
 def classify(mnemonic):

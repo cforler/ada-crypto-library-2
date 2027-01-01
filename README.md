@@ -35,6 +35,7 @@ package for which task, and the common mistakes.
   - [Deriving keys](#deriving-keys)
   - [In-vehicle networks: AUTOSAR SecOC](#in-vehicle-networks-autosar-secoc)
   - [Hashing: SHA-2](#hashing-sha-2)
+  - [Message authentication: HMAC](#message-authentication-hmac)
   - [Hashing: BLAKE2b](#hashing-blake2b)
   - [Password hashing: Argon2id](#password-hashing-argon2id)
   - [Random numbers](#random-numbers)
@@ -56,7 +57,7 @@ interoperate with other systems, and that are not covered by
 
 | Milestone   | Content                                                                          |
 |-------------|----------------------------------------------------------------------------------|
-| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b, Argon2id, also with parallel lanes, SHA-2 (done, unreleased) |
+| 2.0.0-alpha | Base packages, constant-time AES, AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, AES-CMAC KDF (with the K(0) variant), CTR_DRBG, fast-key-erasure RNG, AES-KW and AES-KWP (done); AES-CCM, AES-CMAC for AUTOSAR SecOC, BLAKE2b, Argon2id, also with parallel lanes, SHA-2, HMAC (done, unreleased) |
 | later       | PBKDF2                                                                           |
 | 2.0.0       | RSA-PSS/OAEP, ECDSA/ECDH on P-384, DER/PEM/PKCS#8 key import                     |
 
@@ -85,6 +86,7 @@ interoperate with other systems, and that are not covered by
 | `Adacrypt.AES_CMAC.SecOC`                  | AUTOSAR SecOC: truncated authenticators, Secured I-PDUs | no runtime errors proved                |
 | `Adacrypt.SHA2`                            | SHA-256, SHA-384, SHA-512, SHA-512/256 (FIPS 180-4) | no runtime errors proved                 |
 | `Adacrypt.SHA2.Files`                      | SHA-2 digests of files of any size         | not in SPARK (file I/O); uses the proved steps    |
+| `Adacrypt.HMAC`                            | HMAC-SHA-256/384/512/512-256 (FIPS 198-1, RFC 4231) | no runtime errors proved                 |
 | `Adacrypt.BLAKE2b`                         | BLAKE2b (RFC 7693), unkeyed and keyed      | no runtime errors proved                          |
 | `Adacrypt.BLAKE2b.Files`                   | BLAKE2b digests of files of any size       | not in SPARK (file I/O); uses the proved steps    |
 | `Adacrypt.Argon2`                          | Argon2id password hashing (RFC 9106), sequential | no runtime errors proved; memory zero after every call proved |
@@ -139,13 +141,16 @@ among the Wycheproof vectors; the table is generated from
 | BLAKE2b | 2 | RFC 7693 | [`blake2b_rfc7693.txt`](tests/vectors/blake2b_rfc7693.txt) |
 | CTR_DRBG | 90 | NIST ACVP | [`ctr_drbg_acvp.txt`](tests/vectors/ctr_drbg_acvp.txt) |
 | Fast-key-erasure RNG | 4 | a reference implementation in Python | [`fast_key_erasure.txt`](tests/vectors/fast_key_erasure.txt) |
+| HMAC | 396 | hashlib of the Python standard library (an independent implementation) | [`hmac_ref.txt`](tests/vectors/hmac_ref.txt) |
+| HMAC | 21 | RFC 4231 | [`hmac_rfc4231.txt`](tests/vectors/hmac_rfc4231.txt) |
+| HMAC | 697 | Project Wycheproof | [`hmac_wycheproof.txt`](tests/vectors/hmac_wycheproof.txt) |
 | AES-CMAC KDF (SP 800-108r1) | 26 | NIST ACVP | [`kdf_cmac_acvp.txt`](tests/vectors/kdf_cmac_acvp.txt) |
 | AES-CMAC KDF (SP 800-108r1), with K(0) | 135 | a reference implementation in Python, on the primitives of the package cryptography | [`kdf_cmac_k0.txt`](tests/vectors/kdf_cmac_k0.txt) |
 | AES-CMAC KDF (SP 800-108r1) | 135 | the Python package cryptography (an independent implementation) | [`kdf_cmac_label.txt`](tests/vectors/kdf_cmac_label.txt) |
 | SHA-2 | 512 | NIST CAVP (SHAVS) | [`sha2_cavp.txt`](tests/vectors/sha2_cavp.txt) |
 | SHA-2 | 400 | NIST CAVP (SHAVS) | [`sha2_cavp_monte.txt`](tests/vectors/sha2_cavp_monte.txt) |
 | SHA-2 | 112 | hashlib of the Python standard library (an independent implementation) | [`sha2_ref.txt`](tests/vectors/sha2_ref.txt) |
-| **all** | 6718 | | |
+| **all** | 7832 | | |
 <!-- /vectors -->
 
 Functional correctness is not yet proved.
@@ -491,8 +496,38 @@ D := SHA2.Files.SHA256 ("image.iso");                --  profile full; as sha256
 ```
 
 A hash authenticates nothing by itself: a digest checks data only
-against a digest from a trusted source. For a MAC use AES-CMAC (HMAC is
-next).
+against a digest from a trusted source. For a MAC use HMAC or AES-CMAC.
+
+### Message authentication: HMAC
+
+`Adacrypt.HMAC` (FIPS 198-1, RFC 2104) over SHA-256, SHA-384, SHA-512
+and SHA-512/256 (RFC 4231), in the form of SHA-2: a function and a
+context type for each hash function, and a tag type of its length.
+
+```ada
+Auth_Tag : constant HMAC.Tag_256 := HMAC.SHA256 (Key, Message);   --  a key of any length
+if HMAC.Verify_SHA256 (Key, Message, Auth_Tag) then ...            --  16 to 32 bytes, constant time
+```
+
+Many messages under one key: a context hashes the padded key once and
+keeps the two states, so every tag costs the message and two more
+compressions.
+
+```ada
+Ctx : HMAC.SHA384_Context;
+HMAC.Initialize (Ctx, Key);
+HMAC.Generate (Ctx, Message, Auth_Tag);            --  Auth_Tag : HMAC.Tag_384
+if HMAC.Verify (Ctx, Message, Auth_Tag) then ...
+HMAC.Wipe (Ctx);
+```
+
+Data in pieces: `Start`, `Update`, `Finish` or `Finish_Verify`. A
+truncated tag is the start of the full one; `Verify` takes 16 bytes or
+more. The key should be random and at least as long as the tag; HMAC
+with a password as key protects nothing (use Argon2id). Where HMAC
+derives a secret, use the procedure form (`HMAC.SHA256 (Key, Message,
+Auth_Tag)`): a function's result passes through the caller's frame,
+which the library's stack scrubbing does not reach.
 
 ### Hashing: BLAKE2b
 
@@ -631,9 +666,9 @@ protected object.
 `Adacrypt.Self_Test.Run` checks the library once at start, before it
 uses keys: every primitive computes a test vector of its standard (FIPS
 197, the GCM specification, RFC 8452, RFC 5297, RFC 4493, SP 800-108r1,
-RFC 7693, NIST ACVP, the fast-key-erasure reference), AES-GCM,
-AES-GCM-SIV, AES-SIV, AES-CMAC and keyed BLAKE2b must reject a changed
-tag, and 1024
+RFC 7693, FIPS 180-4, RFC 4231, NIST ACVP, the fast-key-erasure
+reference), AES-GCM, AES-GCM-SIV, AES-SIV, AES-CMAC, keyed BLAKE2b and
+HMAC-SHA-256 must reject a changed tag, and 1024
 bytes from `Random.Entropy` must pass the health tests. This detects
 damaged code and faulty hardware before they produce wrong keys or accept
 forged messages, as FIPS 140-3 and certification of high-integrity

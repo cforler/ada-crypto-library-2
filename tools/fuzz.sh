@@ -28,7 +28,7 @@ set -eu
 AFL_REPO=https://github.com/AFLplusplus/AFLplusplus
 AFL_COMMIT=e5a8ba39ecf97d05e286fdd4e01da96554dbf64f   # v4.40c
 GCC_VERSION=14
-ALL_TARGETS="fuzz_aead fuzz_ccm fuzz_cmac fuzz_gcm_file fuzz_persistent fuzz_kw fuzz_secoc fuzz_blake2b fuzz_sha2"
+ALL_TARGETS="fuzz_aead fuzz_ccm fuzz_cmac fuzz_gcm_file fuzz_persistent fuzz_kw fuzz_secoc fuzz_blake2b fuzz_sha2 fuzz_hmac"
 
 root=$(pwd)
 build=$root/fuzz/build

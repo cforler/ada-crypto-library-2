@@ -11,7 +11,8 @@ itself (fuzz_gcm_file --seeds DIR).
 
 Usage: tools/fuzz_seeds.py VECTORS_DIR OUT_DIR
   writes OUT_DIR/<target>/seed-N for fuzz_aead, fuzz_ccm, fuzz_cmac,
-  fuzz_persistent, fuzz_kw, fuzz_secoc, fuzz_blake2b, fuzz_sha2 and fuzz_canary.
+  fuzz_persistent, fuzz_kw, fuzz_secoc, fuzz_blake2b, fuzz_sha2, fuzz_hmac and
+  fuzz_canary.
 """
 
 import os
@@ -40,7 +41,8 @@ def aead_seed(alg, key_sel, nonce, aad, ct, tag, key):
 def main():
     vectors, out = sys.argv[1], sys.argv[2]
     seeds = {"fuzz_aead": [], "fuzz_ccm": [], "fuzz_cmac": [], "fuzz_persistent": [], "fuzz_kw": [],
-             "fuzz_secoc": [], "fuzz_blake2b": [], "fuzz_sha2": [], "fuzz_canary": []}
+             "fuzz_secoc": [], "fuzz_blake2b": [], "fuzz_sha2": [], "fuzz_hmac": [],
+             "fuzz_canary": []}
 
     # AES-GCM and AES-GCM-SIV: tcId key iv aad msg ct tag result
     for name, alg, sizes in (("aes_gcm_wycheproof.txt", 0, {16: 0, 24: 1, 32: 2}),
@@ -119,6 +121,17 @@ def main():
         msg = hexa(r[1])
         a, b = len(msg) // 3, len(msg) // 3
         seeds["fuzz_sha2"].append(bytes([algs[r[0]], a // 256, a % 256, b // 256, b % 256]) + msg)
+
+    # HMAC: alg key msg tag (hashlib vectors: keys and messages around the
+    # block lengths; keys of at most 255 bytes, the fuzz target's limit);
+    # split in thirds, a truncated tag of 16 + 1 bytes
+    for r in rows(os.path.join(vectors, "hmac_ref.txt")):
+        key, msg = hexa(r[1]), hexa(r[2])
+        if len(key) > 255:
+            continue
+        a, b = len(msg) // 3, len(msg) // 3
+        seeds["fuzz_hmac"].append(
+            bytes([algs[r[0]], len(key), a // 256, a % 256, b // 256, b % 256, 1]) + key + msg)
 
     # Persistent counter: a few runs of deliver, restart, failed and torn
     # writes, from empty storage with New_Key and from damaged slots.

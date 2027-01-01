@@ -48,6 +48,7 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.SHA2;
+with Adacrypt.HMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_GCM_SIV;
@@ -624,6 +625,28 @@ procedure Dudect_Main is
 
    procedure Measure_SHA2 is new Measure (Prepare_SHA2, Operate_SHA2);
 
+   --  HMAC-SHA-256 of 300 bytes under a 32-byte key, and the check of the
+   --  tag: class 0 zero key, class 1 random.
+   HM_Key  : Bytes_32;
+   HM_Tag  : HMAC.Tag_256;
+   HM_Good : Boolean := False
+   with Volatile;
+
+   procedure Prepare_HMAC (Class : Natural);
+   procedure Prepare_HMAC (Class : Natural) is
+   begin
+      Fill_Class (HM_Key, Class);
+   end Prepare_HMAC;
+
+   procedure Operate_HMAC;
+   procedure Operate_HMAC is
+   begin
+      HMAC.SHA256 (HM_Key, S2_Data, HM_Tag);
+      HM_Good := HMAC.Verify_SHA256 (HM_Key, S2_Data, HM_Tag);
+   end Operate_HMAC;
+
+   procedure Measure_HMAC is new Measure (Prepare_HMAC, Operate_HMAC);
+
    --  BLAKE2b, keyed, 300 bytes: class 0 zero key, class 1 random; and the
    --  check of a forged 32-byte tag, one bit off / random.
    B2_Key    : Bytes_32;
@@ -769,6 +792,7 @@ begin
    Fill (B2_Data);
    Measure_BLAKE2b ("BLAKE2b, keyed, 300 bytes (key zero / random)");
    Measure_SHA2 ("SHA-256 and SHA-512, 300 bytes (message zero / random)");
+   Measure_HMAC ("HMAC-SHA-256, 300 bytes, and Verify (key zero / random)");
    Fill (B2_Key);
    BLAKE2b.Hash (B2_Key, B2_Data (0 .. 99), B2_Tag);
    Measure_BLAKE2b_Verify ("BLAKE2b check of a forged 32-byte tag (one bit off / random)");

@@ -36,6 +36,7 @@ with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.BLAKE2b.Files;
 with Adacrypt.SHA2;
+with Adacrypt.HMAC;
 with Adacrypt.Argon2;
 with Adacrypt.Argon2.Parallel;
 with Adacrypt.AES_GCM.Explicit_Nonce;
@@ -467,6 +468,46 @@ procedure Test_Stack_Scrub is
       SHA2.Update (S2_Ctx.all, Data.all);
       SHA2.Wipe (S2_Ctx.all);
    end Operate_SHA2_Update;
+
+   --  HMAC: the key is the secret. The procedure forms, as for SHA-2: a
+   --  function's result stays in the caller's frame. The tag goes to the
+   --  heap (S2_Digest), the result of Verify to the volatile Valid; the
+   --  contexts are on the heap.
+   type HM_256_Access is access HMAC.SHA256_Context;
+   type HM_512_Access is access HMAC.SHA512_Context;
+   HM_Ctx : constant HM_256_Access := new HMAC.SHA256_Context;
+   HM_512 : constant HM_512_Access := new HMAC.SHA512_Context;
+
+   procedure Operate_HMAC_Once;
+   procedure Operate_HMAC_Once is
+   begin
+      HMAC.SHA256 (Byte_Array (Key.all), Data.all, S2_Digest (0 .. 31));
+      Valid := HMAC.Verify_SHA256 (Byte_Array (Key.all), Data.all, S2_Digest (0 .. 15));
+   end Operate_HMAC_Once;
+
+   procedure Operate_HMAC_Context;
+   procedure Operate_HMAC_Context is
+   begin
+      HMAC.Initialize (HM_Ctx.all, Byte_Array (Key.all));
+      HMAC.Generate (HM_Ctx.all, Data.all, S2_Digest (0 .. 31));
+      Valid := HMAC.Verify (HM_Ctx.all, Data.all, S2_Digest (0 .. 31));
+      HMAC.Wipe (HM_Ctx.all);
+   end Operate_HMAC_Context;
+
+   procedure Operate_HMAC_Stream;
+   procedure Operate_HMAC_Stream is
+      Ok : Boolean;
+   begin
+      HMAC.Initialize (HM_512.all, Byte_Array (Key.all));
+      HMAC.Start (HM_512.all);
+      HMAC.Update (HM_512.all, Data.all);
+      HMAC.Finish (HM_512.all, S2_Digest.all);
+      HMAC.Start (HM_512.all);
+      HMAC.Update (HM_512.all, Data.all);
+      HMAC.Finish_Verify (HM_512.all, S2_Digest.all, Ok);
+      Valid := Ok;
+      HMAC.Wipe (HM_512.all);
+   end Operate_HMAC_Stream;
 
    --  Argon2id with the key under test as the password, and as the secret
    --  K: two lanes of 8 blocks, so every kind of block (the first two of a
@@ -1011,6 +1052,9 @@ procedure Test_Stack_Scrub is
    procedure Check_SHA2_Hash is new Check_Scrub (Operate_SHA2_Hash);
    procedure Check_SHA2_Stream is new Check_Scrub (Operate_SHA2_Stream);
    procedure Check_SHA2_Update is new Check_Scrub (Operate_SHA2_Update);
+   procedure Check_HMAC_Once is new Check_Scrub (Operate_HMAC_Once);
+   procedure Check_HMAC_Context is new Check_Scrub (Operate_HMAC_Context);
+   procedure Check_HMAC_Stream is new Check_Scrub (Operate_HMAC_Stream);
    procedure Check_Argon2_Derive is new Check_Scrub (Operate_Argon2_Derive);
    procedure Check_Argon2_Secret is new Check_Scrub (Operate_Argon2_Secret);
    procedure Check_Argon2_Verify is new Check_Scrub (Operate_Argon2_Verify);
@@ -1043,6 +1087,9 @@ begin
    Check_SHA2_Hash ("Scrub: SHA-256 and SHA-512 of a secret, one call");
    Check_SHA2_Stream ("Scrub: SHA-384 of a secret, in pieces, Finish last");
    Check_SHA2_Update ("Scrub: SHA-256 of a secret, Update then Wipe");
+   Check_HMAC_Once ("Scrub: HMAC-SHA-256 under a secret key, one call and Verify_SHA256");
+   Check_HMAC_Context ("Scrub: HMAC-SHA-256 under a secret key, context, Generate and Verify");
+   Check_HMAC_Stream ("Scrub: HMAC-SHA-512 under a secret key, in pieces, Finish_Verify");
    Check_Argon2_Derive ("Scrub: Argon2id Derive of a secret password");
    Check_Argon2_Secret ("Scrub: Argon2id with a secret K, then Wipe");
    Check_Argon2_Verify ("Scrub: Argon2id Verify of a forgery");

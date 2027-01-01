@@ -30,6 +30,7 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.SHA2;
+with Adacrypt.HMAC;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.Constant_Time;
@@ -332,6 +333,48 @@ procedure CT_Main is
       Public (D);
    end Check_SHA2;
 
+   --  HMAC: a secret key (shorter and longer than a block) and a secret
+   --  message; tags and the result of Verify are public. Every hash, one
+   --  call, a context in pieces, and the check of a tag.
+   procedure Check_HMAC;
+   procedure Check_HMAC is
+      Key   : Byte_Array (0 .. 199) := [others => 16#3C#];
+      Msg   : Byte_Array (0 .. 300) := [others => 16#A5#];
+      T32   : HMAC.Tag_256;
+      T48   : HMAC.Tag_384;
+      T64   : HMAC.Tag_512;
+      Ctx   : HMAC.SHA512_Context;
+      Valid : Boolean;
+   begin
+      Secret (Key);
+      Secret (Msg);
+      for Round in 1 .. 2 loop
+         declare
+            K : constant Natural := (if Round = 1 then 31 else 199);   --  short, then hashed
+         begin
+            HMAC.SHA256 (Key (0 .. K), Msg, T32);
+            Public (T32);
+            HMAC.SHA384 (Key (0 .. K), Msg, T48);
+            Public (T48);
+            HMAC.SHA512 (Key (0 .. K), Msg, T64);
+            Public (T64);
+            HMAC.SHA512_256 (Key (0 .. K), Msg (0 .. 99), T32);
+            Public (T32);
+            Valid := HMAC.Verify_SHA256 (Key (0 .. K), Msg, T32);
+            Public_Flag (Valid);
+         end;
+      end loop;
+      HMAC.Initialize (Ctx, Key (0 .. 63));
+      HMAC.Start (Ctx);
+      HMAC.Update (Ctx, Msg (0 .. 127));
+      HMAC.Update (Ctx, Msg (128 .. 300));
+      HMAC.Finish (Ctx, T64);
+      Public (T64);
+      Valid := HMAC.Verify (Ctx, Msg, T64 (0 .. 15));
+      Public_Flag (Valid);
+      HMAC.Wipe (Ctx);
+   end Check_HMAC;
+
    --  AES-GCM-SIV: secret key and message; ciphertext and tag are sent,
    --  the result of the check is public. Messages across a chunk.
    procedure Check_GCM_SIV;
@@ -546,6 +589,7 @@ begin
    Check_SecOC;
    Check_BLAKE2b;
    Check_SHA2;
+   Check_HMAC;
    Check_Random;
    Check_Compare;
    Check_Health;

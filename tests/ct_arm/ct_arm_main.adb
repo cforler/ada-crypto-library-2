@@ -31,6 +31,7 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.SHA2;
+with Adacrypt.HMAC;
 with Adacrypt.Constant_Time;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
@@ -370,6 +371,30 @@ procedure CT_Arm_Main is
       Sink := Unsigned_32 (D32 (0) xor D64 (0));
    end Check_SHA2;
 
+   ----------
+   -- HMAC --
+   ----------
+
+   --  HMAC-SHA-256 under a key of a block and a half (hashed first) and
+   --  HMAC-SHA-512, and the check of a changed tag; key and message vary.
+   procedure Check_HMAC (V : Variant) is
+      Key : Byte_Array (0 .. 95);
+      Msg : Byte_Array (0 .. 99);
+      T32 : HMAC.Tag_256;
+      T64 : HMAC.Tag_512;
+      Bad : Boolean;
+   begin
+      Fill (Key, V, 23);
+      Fill (Msg, V, 29);
+      Mark (141);
+      HMAC.SHA256 (Key, Msg, T32);
+      HMAC.SHA512 (Key (0 .. 31), Msg, T64);
+      T32 (0) := T32 (0) xor 1;
+      Bad := HMAC.Verify_SHA256 (Key, Msg, T32);
+      Mark (142);
+      Sink := Unsigned_32 (T32 (1) xor T64 (0)) + Boolean'Pos (Bad);
+   end Check_HMAC;
+
    ----------------
    -- Generators --
    ----------------
@@ -461,6 +486,7 @@ begin
       Check_SecOC (V);
       Check_BLAKE2b (V);
       Check_SHA2 (V);
+      Check_HMAC (V);
       Check_CMAC (V);
       Check_Random (V);
       Check_Compare (V);
