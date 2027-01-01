@@ -59,18 +59,10 @@ jobs:
       # A script with a "#!" line is run directly (tools/<name>.py, from the
       # Makefile and the workflows), which needs the executable bit in
       # git; locally it is easily missed when a script is always run as
-      # "python3 tools/<name>.py" (docs/lessons-learned.md L-6).
+      # "python3 tools/<name>.py" (docs/lessons-learned.md L-6, L-22).
+      # "make checks" runs the same script.
       - name: Scripts with a shebang are executable
-        run: |
-          bad=$(git ls-files -s | awk '$1 == "100644" {print $4}' \
-                | while read -r f; do
-                    if head -c 2 "$f" | grep -q '^#!'; then echo "$f"; fi
-                  done)
-          if [ -n "$bad" ]; then
-            echo "::error::Not executable in git (git update-index --chmod=+x):"
-            echo "$bad"
-            exit 1
-          fi
+        run: sh tools/check_exec.sh
 
       # Workflows besides this one (mutation.yml) repeat the versions of
       # Alire and the toolchain; they must not drift from the ones here.

@@ -45,6 +45,14 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Added
 
+- `HMAC` (FIPS 198-1, RFC 2104): HMAC-SHA-256, HMAC-SHA-384,
+  HMAC-SHA-512 and HMAC-SHA-512/256, in the form of `SHA2`: for each hash
+  a function (`HMAC.SHA256 (Key, Message)`), a procedure, `Verify_SHA256`
+  and a context type for many messages under one key or data in pieces,
+  with tag types of fixed length. Keys of any length; truncated tags of
+  16 bytes or more; constant-time comparison. Tested with RFC 4231,
+  Project Wycheproof and Python's `hmac`; in the self-test (RFC 4231,
+  test case 2).
 - `SHA2` (FIPS 180-4): SHA-256, SHA-384, SHA-512 and SHA-512/256, each
   as a function (`SHA2.SHA256 (Message)`), a procedure and a context type
   for data in pieces (`SHA2.SHA256_Context`), with digests of fixed types;

@@ -22,6 +22,7 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.BLAKE2b;
 with Adacrypt.Argon2;
 with Adacrypt.SHA2;
+with Adacrypt.HMAC;
 with Adacrypt.Argon2.Parallel;
 with Adacrypt.Random.CTR_DRBG;
 with Adacrypt.Random.Default;
@@ -330,6 +331,27 @@ procedure Bench_Main is
       Free (M);
    end Bench_SHA2;
 
+   --  HMAC-SHA-256 with a context (the key hashed once), per message.
+   procedure Bench_HMAC (Length : Positive; Label : String);
+   procedure Bench_HMAC (Length : Positive; Label : String) is
+      M   : Buffer_Access := new Byte_Array'(0 .. Length - 1 => 16#5A#);
+      Key : constant Bytes_32 := [others => 16#0B#];
+      Ctx : HMAC.SHA256_Context;
+      T   : HMAC.Tag_256;
+
+      procedure Tag is
+      begin
+         HMAC.Generate (Ctx, M.all, T);
+      end Tag;
+
+      procedure Run is new Measure (Tag);
+   begin
+      HMAC.Initialize (Ctx, Key);
+      Run (Label, Length);
+      HMAC.Wipe (Ctx);
+      Free (M);
+   end Bench_HMAC;
+
    procedure Bench_Random is
       Out_64K : Buffer_Access := new Byte_Array (0 .. 65_535);
       R       : Random.Default.Generator;
@@ -422,6 +444,8 @@ begin
    Bench_SHA2 (False, 1_048_576, "SHA-256 1 MiB");
    Bench_SHA2 (True, 64, "SHA-512 64 B");
    Bench_SHA2 (True, 1_048_576, "SHA-512 1 MiB");
+   Bench_HMAC (64, "HMAC-SHA-256 64 B");
+   Bench_HMAC (1_048_576, "HMAC-SHA-256 1 MiB");
    Bench_BLAKE2b (64, "64 B");
    Bench_BLAKE2b (1_048_576, "1 MiB");
    Bench_Random;

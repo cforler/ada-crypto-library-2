@@ -39,6 +39,8 @@ how we know the change works (a check that can fail).
 - [L-19: a fuzz target broken by an API change reached CI (2026-12-31)](#l-19-a-fuzz-target-broken-by-an-api-change-reached-ci-2026-12-31)
 - [L-20: a stack-scrub check failed on one machine only (2026-12-31)](#l-20-a-stack-scrub-check-failed-on-one-machine-only-2026-12-31)
 - [L-21: a fresh machine could not build the project (2026-12-31)](#l-21-a-fresh-machine-could-not-build-the-project-2026-12-31)
+- [L-22: scripts without the executable bit reached CI again (2027-01-01)](#l-22-scripts-without-the-executable-bit-reached-ci-again-2027-01-01)
+- [L-23: a rule of the checklist that nothing enforced (2027-01-01)](#l-23-a-rule-of-the-checklist-that-nothing-enforced-2027-01-01)
 
 <!-- /toc -->
 
@@ -597,3 +599,57 @@ an existing file of the same name before it is written.
 **How we know it works.** With a stand-in for `alr` that replays the
 outputs of that machine, the check reports each of the four states with
 its fix, and it passes on a correct setup.
+
+## L-22: scripts without the executable bit reached CI again (2027-01-01)
+
+**What happened.** The HMAC pull request (#116) brought back three
+vector scripts from an old branch (`tools/gen_rfc4231.py`,
+`gen_wycheproof_hmac.py`, `ref_hmac.py`) without the executable bit.
+The CI step from L-6 caught it, and three required jobs failed.
+
+**Why the process allowed it.** The check existed only in ci.yml, not in
+`make checks`, which every change runs locally before it is pushed. The
+local run passed, so the gap showed only after the push.
+
+**What changed** (#116): the check moved into `tools/check_exec.sh`.
+`make checks` and CI both run this one script, so they cannot drift.
+
+**How we know it works.** Run on the branch before the fix, it reported
+exactly the three scripts; after `git update-index --chmod=+x` it passes.
+
+## L-23: a rule of the checklist that nothing enforced (2027-01-01)
+
+**What happened.** The mutation report of the HMAC pull request (#116)
+showed that deleting `Wipe (Ctx.Work)` in `HMAC_Engine.Wipe` went
+unnoticed. `Test_Wipe` checks the memory of an object after `Wipe`, but
+it had no check for HMAC. It also had none for the contexts of SHA-2
+(#108), BLAKE2b and AES-CMAC-SIV, nor for `AES.Key_128` and `Key_192`.
+All of these wiped correctly once checked.
+
+The same report found two further gaps in tests:
+
+- `Test_Stack_Scrub` checked `Initialize` only together with later
+  calls, which hid a key left on the stack (checklist finding Z3).
+- `test_hmac` could not see a procedure that wrote no tag.
+
+**Why the process allowed it.** Z1 says "add every new type" to
+`Test_Wipe`, but only as a reminder in the checklist; no check fails
+when a type is missing. The review of #108 and of the BLAKE2b pull
+request went through Z1 and missed it.
+
+**What changed** (#116): `tools/check_docs.py` (in `make checks` and
+CI) lists every type of a public unit with a `Wipe` procedure. Each must
+have a `Check_Wipe` instance in `Test_Wipe`, or an entry in
+`WIPE_ELSEWHERE` that says where it is checked instead or why it holds no
+secret. The checks missing so far are added.
+
+For the stack test, an operation that leaves something for the caller's
+`Scrub_Stack` to clear is now checked alone, not only followed by others
+that overwrite the same frames. For tests of procedures with `out`
+results, the variable is set to a wrong value before each call.
+
+**How we know it works.** Run before the new checks in `Test_Wipe` were
+added, the check reported exactly the three types still missing
+(`AES.Key_128`, `Key_192`, `AES_CMAC.SIV.Context`). The mutants it
+concerns (HMAC's `Wipe (Ctx.Work)` and the seven deleted calls of
+`test_hmac`) are now killed.

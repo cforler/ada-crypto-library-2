@@ -41,6 +41,10 @@ Checks:
               and every such block lists the headings (## and ###) of its
               file with their GitHub anchors; render writes them, and
               puts a missing one before the first ## heading
+  wipe        every type of a public unit with a Wipe procedure is
+              checked by tests/src/test_wipe.adb (an instance of
+              Check_Wipe), or is in WIPE_ELSEWHERE with the reason
+              (checklist Z1, L-23)
   preconditions
               tools/preconditions.txt names every public subprogram with a
               precondition, with the fingerprint of its precondition, and
@@ -107,6 +111,7 @@ ALGORITHMS = {
     "argon2id": "Argon2id",
     "blake2b": "BLAKE2b",
     "sha2": "SHA-2",
+    "hmac": "HMAC",
     "ctr_drbg": "CTR_DRBG", "fast_key_erasure": "Fast-key-erasure RNG",
     "kdf_cmac": "AES-CMAC KDF (SP 800-108r1)",
 }
@@ -711,12 +716,61 @@ def check_makefile_pipes():
                       "pipefail (.SHELLFLAGS); its failures go unnoticed" % n)
 
 
+# ----------------------------------------------------------------- wipe
+
+# Types with a Wipe that tests/src/test_wipe.adb does not instantiate
+# Check_Wipe for by their own name, and why that is enough.
+WIPE_ELSEWHERE = {
+    "Adacrypt.Memory.Byte_Array":
+        "clears a plain array; test_base checks that it zeros every byte",
+    "Adacrypt.Argon2.Context":
+        "its memory is on the heap and large; test_argon2 checks Wipe with Memory_Is_Zero",
+    "Adacrypt.Nonce_Counters.Persistent.Persistent_Counter":
+        "holds no secret (a counter and a file name)",
+    "Adacrypt.Nonce_Counters.Nonce_Counter":
+        "checked as Counter_12, a subtype of it",
+    "Adacrypt.Random.Fast_Key_Erasure.Generic_RNG.Generator":
+        "generic; checked as its instances RNG_256.Generator and RNG_768.Generator",
+    "Adacrypt.AES_GCM.Generic_Context.Context":
+        "generic; checked as its instance Counter_GCM.Context",
+}
+
+
+def wipe_types():
+    """(qualified type, path) of every type a public unit has a Wipe for."""
+    private = spec_units()
+    out = []
+    for path in sorted(glob.glob("src/**/*.ads", recursive=True)):
+        text = strip_comments(read(path))
+        m = re.search(r"^\s*(private\s+)?(?:generic\b.*?)?(?:package|procedure|function)\s+"
+                      r"(Adacrypt(?:\.[\w.]+)?)\b", text, re.M | re.S)
+        if not m or private.get(m.group(2)):
+            continue
+        visible = re.split(r"^private\s*$", text, maxsplit=1, flags=re.M)[0]
+        for w in re.finditer(r"procedure\s+Wipe\s*\(\s*\w+\s*:\s*(?:in\s+)?out\s+([\w.]+)",
+                             visible):
+            out.append((m.group(2) + "." + w.group(1), path))
+    return out
+
+
+def check_wipe_tests():
+    test = read("tests/src/test_wipe.adb")
+    checked = {"Adacrypt." + t for t in re.findall(r"new\s+Check_Wipe\s*\(\s*([\w.]+)", test)}
+    for name, path in wipe_types():
+        if name not in checked and name not in WIPE_ELSEWHERE:
+            error("%s: %s has a Wipe, but tests/src/test_wipe.adb has no Check_Wipe "
+                  "for it (checklist Z1)" % (path, name))
+    for name in sorted(WIPE_ELSEWHERE):
+        if name not in {n for n, _ in wipe_types()}:
+            error("tools/check_docs.py, WIPE_ELSEWHERE: %s has no Wipe in a public spec" % name)
+
+
 # ---------------------------------------------------------------- main
 
 CHECKS = [check_vectors, check_exceptions, check_exemptions, check_units,
           check_variables, check_paths, check_links, check_preconditions,
           check_fault_twins, check_makefile_pipes, check_tasking, check_bytes_subtypes,
-          check_toc]
+          check_toc, check_wipe_tests]
 
 
 def main(argv):

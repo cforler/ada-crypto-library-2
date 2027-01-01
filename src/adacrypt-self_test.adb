@@ -11,6 +11,7 @@ with Adacrypt.AES_GCM_SIV;
 with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.BLAKE2b;
 with Adacrypt.SHA2;
+with Adacrypt.HMAC;
 with Adacrypt.Tag_Compare;
 with Adacrypt.Memory;
 with Adacrypt.Random.CTR_DRBG;
@@ -218,6 +219,7 @@ is
    procedure CCM_Passes (Ok : out Boolean);
    procedure BLAKE2b_Passes (Ok : out Boolean);
    procedure SHA2_Passes (Ok : out Boolean);
+   procedure HMAC_Passes (Ok : out Boolean);
    procedure DRBG_Passes (Ok : out Boolean)
    with Global => (Input => Fork.State);
    procedure Generator_Passes (Ok : out Boolean)
@@ -485,6 +487,32 @@ is
    end SHA2_Passes;
 
    -----------------
+   -- HMAC_Passes --
+   -----------------
+
+   --  RFC 4231, test case 2: HMAC-SHA-256 with the key "Jefe". Verify
+   --  must accept the tag and reject a changed one.
+   HMAC_Key     : constant Byte_Array := [16#4A#, 16#65#, 16#66#, 16#65#];
+   HMAC_Message : constant Byte_Array :=
+     [16#77#, 16#68#, 16#61#, 16#74#, 16#20#, 16#64#, 16#6F#, 16#20#,
+      16#79#, 16#61#, 16#20#, 16#77#, 16#61#, 16#6E#, 16#74#, 16#20#,
+      16#66#, 16#6F#, 16#72#, 16#20#, 16#6E#, 16#6F#, 16#74#, 16#68#,
+      16#69#, 16#6E#, 16#67#, 16#3F#];
+   HMAC_Expected : constant Bytes_32 :=
+     [16#5B#, 16#DC#, 16#C1#, 16#46#, 16#BF#, 16#60#, 16#75#, 16#4E#,
+      16#6A#, 16#04#, 16#24#, 16#26#, 16#08#, 16#95#, 16#75#, 16#C7#,
+      16#5A#, 16#00#, 16#3F#, 16#08#, 16#9D#, 16#27#, 16#39#, 16#83#,
+      16#9D#, 16#EC#, 16#58#, 16#B9#, 16#64#, 16#EC#, 16#38#, 16#43#];
+
+   procedure HMAC_Passes (Ok : out Boolean) is
+      Changed : Bytes_32 := HMAC_Expected;
+   begin
+      Changed (31) := Changed (31) xor 16#01#;
+      Ok := HMAC.Verify_SHA256 (HMAC_Key, HMAC_Message, HMAC_Expected)
+            and not HMAC.Verify_SHA256 (HMAC_Key, HMAC_Message, Changed);
+   end HMAC_Passes;
+
+   -----------------
    -- CMAC_Passes --
    -----------------
 
@@ -625,6 +653,12 @@ is
          SHA2_Passes (Ok);
          if not Ok then
             Result := SHA2_Failed;
+         end if;
+      end if;
+      if Result = Passed then
+         HMAC_Passes (Ok);
+         if not Ok then
+            Result := HMAC_Failed;
          end if;
       end if;
       if Result = Passed then

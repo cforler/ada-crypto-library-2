@@ -81,6 +81,16 @@ BLAKE2b.Verify b47883e4 result: "BLAKE2b: Verify of a (correct) tag of 15 bytes 
 Constant_Time.Apply_Mask 13d04811 harmless: the mask comes from Equal_Mask (0 or 16#FF#) everywhere in the library; another value clears only some bits of Data, which is what such a caller asked for, and reveals nothing
 Constant_Time.Equal 23d75b4a result: "Equal: arrays of different lengths are not equal"
 Constant_Time.Equal_Mask 23d75b4a result: "Equal_Mask: arrays of different lengths are not equal"
+HMAC.Finish 420b0754 callee: "HMAC: Finish without Start"; Finish passes the context to HMAC_Engine.Finish, which checks it and ends the message
+HMAC.Finish_Verify 16227e64 callee: "HMAC: Finish_Verify of a tag of 15 bytes (ends the message)"; HMAC_Engine.Finish_Verify checks the context and the tag length and ends the message
+HMAC.Generate 0d36c21f callee: "HMAC: Generate without a key"; HMAC_Engine.Generate checks the context (the tag length is fixed by the type)
+HMAC.Start 0d36c21f callee: "HMAC: Start without a key"; HMAC_Engine.Start checks the context
+HMAC.Update 420b0754 callee: "HMAC: Update without Start"; HMAC_Engine.Update checks the context and the limit of the hash (2 EiB for SHA-256, out of reach of a test)
+HMAC.Verify 5f917818 result: "HMAC: Verify without a key is refused" (False); also "HMAC: Verify of a tag of 15 bytes is refused", "HMAC: Verify of a tag longer than the digest is refused"
+HMAC.Verify_SHA256 9f889eba result: "HMAC: Verify_SHA256 of a tag of 15 bytes is refused" (False)
+HMAC.Verify_SHA384 86980582 result: "HMAC: Verify_SHA384 of a tag of 15 bytes is refused" (False)
+HMAC.Verify_SHA512 06409ec4 result: "HMAC: Verify_SHA512 of a tag of 15 bytes is refused" (False)
+HMAC.Verify_SHA512_256 9f889eba result: "HMAC: Verify_SHA512_256 of a tag of 15 bytes is refused" (False)
 Nonce_Counters.Initialize 48b3db5a language: "Nonce_Counters Initialize with more counter bytes than the nonce"; also "Nonce_Counters Initialize from a value of a wrong length" (length check of the assignment)
 Nonce_Counters.Next 1b6fc09f checked: "Counter: Next without Initialize is refused"; also "Counter: Next after the last nonce is refused", "Counter: Next into a nonce of the wrong length"
 Nonce_Counters.Persistent.Next 1b6fc09f checked: "Persistent: Next before Start is refused, nothing stored"; also "Persistent: Next into a nonce of the wrong length is refused"

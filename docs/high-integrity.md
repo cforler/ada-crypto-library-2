@@ -106,7 +106,7 @@ release build (bytes; GCC 16):
 
 | Operation | Defaults (`STACK_SCRUB=on`, `STRUB=all`, `FAULT=detect`) | `ADACRYPT_STACK_SCRUB=off` |
 |---|---|---|
-| `Self_Test.Run` | 11 824 | 3 968 |
+| `Self_Test.Run` | 11 832 | 3 976 |
 | `Argon2.Derive` | 10 720 | 3 096 |
 | `Argon2.Verify` | 10 712 | 3 088 |
 | `Random.CTR_DRBG.Get_Random` | 10 616 | 2 760 |
@@ -157,6 +157,7 @@ The core never handles exceptions. It raises them in exactly these places
 | `AES_CMAC.KDF` (every derivation) on an uninitialized context, or with an output length outside the precondition | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES_CMAC.SecOC`: `Authenticate`, `Verify`, `Secure` and `Verify_Secured` on an uninitialized context, or with lengths outside the precondition (`Verify` returns `False` for an authenticator of a wrong length) | `Program_Error` | no, for callers that satisfy the precondition |
 | `SHA2_Engine` (the private engine of SHA2, which passes the calls on): `Update` or `Finish` without `Start`, `Update` that would make the message longer than the limit (2 EiB for SHA-256; erases the context) | `Program_Error` | no, for callers that satisfy the precondition (and messages below the limit) |
+| `HMAC_Engine` (the private engine of HMAC, which passes the calls on): `Generate` or `Start` without a key, `Update`, `Finish` or `Finish_Verify` without `Start` (ends the message), `Update` beyond the limit of the hash, `Finish_Verify` of a tag outside 16 .. the digest (the `Verify` functions return `False` instead) | `Program_Error` | no, for callers that satisfy the precondition |
 | `BLAKE2b`: `Update` or `Finish` without `Start`, `Finish` into a digest of another length (erases the context), `Hash` or `Start` with a key or digest length outside the precondition (`Verify` returns `False` instead) | `Program_Error` | no, for callers that satisfy the precondition |
 | `Argon2`: `Initialize` with parameters that are not `Valid` or do not fit the context, or a secret of a length outside 1 .. 64; `Derive` on an uninitialized context, or with a salt or key shorter than 16 bytes (zeroes the key first); `Verify` on an uninitialized context (`Verify` returns `False` for a short salt or a stored tag outside 16 .. 64 bytes) | `Program_Error` | no, for callers that satisfy the precondition |
 | `AES.Encrypt_Blocks` on data that is not a whole number of blocks | `Program_Error` | no, for callers that satisfy the precondition |

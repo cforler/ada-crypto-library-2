@@ -48,7 +48,19 @@ eb669842db97 Argon2.Engine.H_Prime: Memory.Wipe (V) deleted: the frame of H_Prim
 #
 # src/adacrypt-self_test.adb (Self_Test)
 17d37524c32f Self_Test.SHA2_Passes: Mask (SHA-256) and Mask (SHA-512) -> or: both masks are 16#FF# for a correct SHA-2, so the result is the same; the mutant passes a SHA-2 that is broken for one word size only, which a test with a correct library cannot show. Each half is also checked by the vectors of Test_SHA2.
+80281001c5f6 Self_Test.HMAC_Passes: Verify (right tag) and not Verify (changed tag) -> or: both halves are true for a correct HMAC, so the result is the same; the mutant passes an HMAC that accepts every tag or rejects every tag, which a test with a correct library cannot show. Both cases are checked by test_hmac (vectors and changed tags).
 #
+# src/adacrypt-hmac_engine.adb (HMAC, private engine of HMAC, #116)
+d9a2731437d0 HMAC_Engine.Initialize: Memory.Scrub_Stack deleted: Set_Key wipes the key and the padded key in its frame, and SHA2_Engine.Update clears the stack below itself; the call clears the call-used registers (checklist Z5), which the stack test cannot see (Test_Stack_Scrub checks Initialize alone).
+cc341022adcc HMAC_Engine.Generate: Memory.Scrub_Stack deleted: as d9a2731437d0; the last call of Compute is SHA2_Engine.Finish, which clears the stack below itself.
+a5eb7fabfa8e HMAC_Engine.Update: Memory.Scrub_Stack deleted: as d9a2731437d0; SHA2_Engine.Update, the call before it, clears the stack below itself.
+0b14754eda0c HMAC_Engine.Finish: Memory.Scrub_Stack deleted: as cc341022adcc (Final ends with SHA2_Engine.Finish).
+3a4202b418c7 HMAC_Engine.Generate_Once: Memory.Scrub_Stack deleted: as cc341022adcc; the local context is wiped before.
+29884f0e170f HMAC_Engine.Generate: defensive check "no key or tag length" or else -> and then: a public Generate always passes a tag of the digest's length (fixed tag types), so the mutant differs only without a key; then Compute finishes a copy of the unstarted inner state, which SHA2_Engine.Finish refuses with Program_Error as well. Kept so that the refusal names HMAC and nothing is hashed.
+8e5775946f9b HMAC_Engine.Update: length limit > -> >=: differs only for a message of exactly the limit of the hash (2 EiB for SHA-256), as 9289c0b96817 for SHA-2.
+ee8209204a71 HMAC_Engine.Update: SHA2_Engine.Wipe (Ctx.Work) on refusal deleted: the refusal is reached for a context without a started message (Work already erased by Finish, Finish_Verify or Set_Key) or at the length limit (unreachable in a test, as 8e5775946f9b).
+470779b5047a HMAC_Engine.Finish: SHA2_Engine.Wipe (Ctx.Work) on refusal deleted: the refusal is reached for a context without a started message (nothing to erase) or a tag of the wrong length, which no caller can pass (the public Finish takes the fixed tag type). The same wipe in Finish_Verify, where a short tag is reachable, is tested (Test_Wipe).
+
 # src/adacrypt-sha2_engine.adb (SHA-2, private engine of SHA2)
 4657e1973edd SHA2_Engine.Absorb: Data'Length - Pos >= BL -> > BL: equivalent; exactly one block left with an empty buffer is then copied into the buffer and compressed from there, the same block.
 9289c0b96817 SHA2_Engine.Update_Checked: length limit > -> >=: differs only for a message of exactly Max_Message_Length bytes (2 EiB for SHA-256); no test can hash that much.

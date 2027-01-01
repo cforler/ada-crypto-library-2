@@ -18,16 +18,21 @@
 --  read afterwards (dead-store elimination): here the test reads it.
 --  That is checked by Test_Wipe_Stack.
 
+with Ada.Assertions;
 with System.Storage_Elements;
 
 with Adacrypt;                         use Adacrypt;
 with Adacrypt.AES;
 with Adacrypt.AES.KW;
 with Adacrypt.AES_CMAC;
+with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_GCM;
 with Adacrypt.AES_GCM.Explicit_Nonce;
 with Adacrypt.AES_CCM;
 with Adacrypt.AES_GCM_SIV;
+with Adacrypt.BLAKE2b;
+with Adacrypt.HMAC;
+with Adacrypt.SHA2;
 with Adacrypt.AES_GCM.Generic_Context;
 with Adacrypt.Nonce_Counters;
 with Adacrypt.Random.CTR_DRBG;
@@ -107,7 +112,51 @@ procedure Test_Wipe is
    procedure Check_Schedule_128 is new Check_Wipe (AES.Key_Schedule, Use_Schedule_128, AES.Wipe);
    procedure Check_Schedule_192 is new Check_Wipe (AES.Key_Schedule, Use_Schedule_192, AES.Wipe);
    procedure Check_Schedule_256 is new Check_Wipe (AES.Key_Schedule, Use_Schedule_256, AES.Wipe);
+   procedure Use_Key_128 (K : out AES.Key_128);
+
+   procedure Use_Key_128 (K : out AES.Key_128) is
+   begin
+      K := K128;
+   end Use_Key_128;
+
+   procedure Use_Key_192 (K : out AES.Key_192);
+
+   procedure Use_Key_192 (K : out AES.Key_192) is
+   begin
+      K := K192;
+   end Use_Key_192;
+
+   procedure Check_Key_128 is new Check_Wipe (AES.Key_128, Use_Key_128, AES.Wipe);
+   procedure Check_Key_192 is new Check_Wipe (AES.Key_192, Use_Key_192, AES.Wipe);
    procedure Check_Key_256 is new Check_Wipe (AES.Key_256, Use_Key_256, AES.Wipe);
+
+   --  AES-CMAC-SIV (RFC 5297): a CMAC key and a key schedule, one per
+   --  key size.
+   procedure Use_SIV_256 (Ctx : out AES_CMAC.SIV.Context);
+
+   procedure Use_SIV_256 (Ctx : out AES_CMAC.SIV.Context) is
+   begin
+      AES_CMAC.SIV.Initialize (Ctx, AES_CMAC.SIV.Key_256 (K256));
+   end Use_SIV_256;
+
+   procedure Use_SIV_384 (Ctx : out AES_CMAC.SIV.Context);
+
+   procedure Use_SIV_384 (Ctx : out AES_CMAC.SIV.Context) is
+   begin
+      AES_CMAC.SIV.Initialize
+        (Ctx, AES_CMAC.SIV.Key_384 (Byte_Array (K256) & Byte_Array (K128)));
+   end Use_SIV_384;
+
+   procedure Use_SIV_512 (Ctx : out AES_CMAC.SIV.Context);
+
+   procedure Use_SIV_512 (Ctx : out AES_CMAC.SIV.Context) is
+   begin
+      AES_CMAC.SIV.Initialize (Ctx, AES_CMAC.SIV.Key_512 (Byte_Array (K256) & Byte_Array (Seed)));
+   end Use_SIV_512;
+
+   procedure Check_SIV_256 is new Check_Wipe (AES_CMAC.SIV.Context, Use_SIV_256, AES_CMAC.SIV.Wipe);
+   procedure Check_SIV_384 is new Check_Wipe (AES_CMAC.SIV.Context, Use_SIV_384, AES_CMAC.SIV.Wipe);
+   procedure Check_SIV_512 is new Check_Wipe (AES_CMAC.SIV.Context, Use_SIV_512, AES_CMAC.SIV.Wipe);
 
    --------------
    -- AES-CMAC --
@@ -309,11 +358,136 @@ procedure Test_Wipe is
    procedure Check_DRBG is
      new Check_Wipe (Random.CTR_DRBG.State, Use_DRBG, Random.CTR_DRBG.Wipe);
 
+   --------------------------------------
+   -- SHA-2, BLAKE2b, HMAC (streaming) --
+   --------------------------------------
+
+   --  A started message holds the hash state of the message so far (and
+   --  for BLAKE2b and HMAC the key); Wipe must clear all of it.
+
+   generic
+      type Context is limited private;
+      with procedure Start (Ctx : out Context);
+      with procedure Update (Ctx : in out Context; Data : Byte_Array);
+   procedure Use_Hash (Ctx : out Context);
+
+   procedure Use_Hash (Ctx : out Context) is
+   begin
+      Start (Ctx);
+      Update (Ctx, Data);
+   end Use_Hash;
+
+   procedure Use_SHA256 is new Use_Hash (SHA2.SHA256_Context, SHA2.Start, SHA2.Update);
+   procedure Use_SHA384 is new Use_Hash (SHA2.SHA384_Context, SHA2.Start, SHA2.Update);
+   procedure Use_SHA512 is new Use_Hash (SHA2.SHA512_Context, SHA2.Start, SHA2.Update);
+   procedure Use_SHA512_256 is
+     new Use_Hash (SHA2.SHA512_256_Context, SHA2.Start, SHA2.Update);
+
+   procedure Check_SHA256 is new Check_Wipe (SHA2.SHA256_Context, Use_SHA256, SHA2.Wipe);
+   procedure Check_SHA384 is new Check_Wipe (SHA2.SHA384_Context, Use_SHA384, SHA2.Wipe);
+   procedure Check_SHA512 is new Check_Wipe (SHA2.SHA512_Context, Use_SHA512, SHA2.Wipe);
+   procedure Check_SHA512_256 is
+     new Check_Wipe (SHA2.SHA512_256_Context, Use_SHA512_256, SHA2.Wipe);
+
+   procedure Use_BLAKE2b_Keyed (Ctx : out BLAKE2b.Context);
+
+   procedure Use_BLAKE2b_Keyed (Ctx : out BLAKE2b.Context) is
+   begin
+      BLAKE2b.Start (Ctx, Byte_Array (K256), 64);
+      BLAKE2b.Update (Ctx, Data);
+   end Use_BLAKE2b_Keyed;
+
+   procedure Check_BLAKE2b is
+     new Check_Wipe (BLAKE2b.Context, Use_BLAKE2b_Keyed, BLAKE2b.Wipe);
+
+   --  HMAC: a key, and a started message (the working hash state).
+   generic
+      type Context is limited private;
+      with procedure Initialize (Ctx : out Context; Key : Byte_Array);
+      with procedure Start (Ctx : in out Context);
+      with procedure Update (Ctx : in out Context; Data : Byte_Array);
+   procedure Use_HMAC (Ctx : out Context);
+
+   procedure Use_HMAC (Ctx : out Context) is
+   begin
+      Initialize (Ctx, Byte_Array (K256));
+      Start (Ctx);
+      Update (Ctx, Data);
+   end Use_HMAC;
+
+   procedure Use_HMAC_256 is
+     new Use_HMAC (HMAC.SHA256_Context, HMAC.Initialize, HMAC.Start, HMAC.Update);
+   procedure Use_HMAC_384 is
+     new Use_HMAC (HMAC.SHA384_Context, HMAC.Initialize, HMAC.Start, HMAC.Update);
+   procedure Use_HMAC_512 is
+     new Use_HMAC (HMAC.SHA512_Context, HMAC.Initialize, HMAC.Start, HMAC.Update);
+   procedure Use_HMAC_512_256 is
+     new Use_HMAC (HMAC.SHA512_256_Context, HMAC.Initialize, HMAC.Start, HMAC.Update);
+
+   procedure Check_HMAC_256 is new Check_Wipe (HMAC.SHA256_Context, Use_HMAC_256, HMAC.Wipe);
+   procedure Check_HMAC_384 is new Check_Wipe (HMAC.SHA384_Context, Use_HMAC_384, HMAC.Wipe);
+   procedure Check_HMAC_512 is new Check_Wipe (HMAC.SHA512_Context, Use_HMAC_512, HMAC.Wipe);
+   procedure Check_HMAC_512_256 is
+     new Check_Wipe (HMAC.SHA512_256_Context, Use_HMAC_512_256, HMAC.Wipe);
+
+   --  HMAC: nothing of a started message is left after Initialize with a
+   --  new key, nor after a refused Finish_Verify (a tag of 15 bytes). The
+   --  image must equal that of the same object when it only had the key.
+   --  The refusal erases in the body, which runs when preconditions are
+   --  off (release); with preconditions on, the precondition refuses
+   --  first and only the refusal is checked.
+   procedure Check_HMAC_Message_Dropped;
+
+   procedure Check_HMAC_Message_Dropped is
+      X     : aliased HMAC.SHA256_Context;
+      Size  : constant System.Storage_Elements.Storage_Offset :=
+        (X'Size + System.Storage_Unit - 1) / System.Storage_Unit;
+      subtype Image_Type is Byte_Array (1 .. Index (Size));
+      Image : Image_Type
+      with Import, Volatile, Address => X'Address;
+      Keyed        : Image_Type;
+      Valid        : Boolean := True;
+      Refused      : Boolean := False;
+      Body_Refused : Boolean := False;
+   begin
+      HMAC.Wipe (X);
+      HMAC.Initialize (X, Byte_Array (K256));
+      Keyed := Image;
+
+      HMAC.Start (X);
+      HMAC.Update (X, Data);
+      Check ("HMAC: a started message changes the context", Image /= Keyed);
+      HMAC.Initialize (X, Byte_Array (K256));
+      Check ("HMAC: Initialize drops the started message", Image = Keyed);
+
+      HMAC.Start (X);
+      HMAC.Update (X, Data);
+      begin
+         HMAC.Finish_Verify (X, Data (1 .. 15), Valid);
+      exception
+         when Program_Error =>
+            Refused      := True;
+            Body_Refused := True;
+         when Ada.Assertions.Assertion_Error =>
+            Refused := True;
+      end;
+      Check ("HMAC: Finish_Verify of a tag of 15 bytes is refused", Refused);
+      if Body_Refused then
+         Check ("HMAC: a refused Finish_Verify erases the started message", Image = Keyed);
+      end if;
+      HMAC.Wipe (X);
+   end Check_HMAC_Message_Dropped;
+
 begin
    Check_Schedule_128 ("Wipe AES-128 key schedule");
    Check_Schedule_192 ("Wipe AES-192 key schedule");
    Check_Schedule_256 ("Wipe AES-256 key schedule");
+   Check_Key_128 ("Wipe AES-128 key");
+   Check_Key_192 ("Wipe AES-192 key");
    Check_Key_256 ("Wipe AES-256 key");
+   Check_SIV_256 ("Wipe AES-CMAC-SIV context, AES-128-SIV");
+   Check_SIV_384 ("Wipe AES-CMAC-SIV context, AES-192-SIV");
+   Check_SIV_512 ("Wipe AES-CMAC-SIV context, AES-256-SIV");
    Check_CMAC ("Wipe AES-CMAC context");
    Check_CMAC_Started ("Wipe AES-CMAC context with a started message");
    Check_GCM_Fixed ("Wipe AES-GCM context, fixed field");
@@ -332,4 +506,14 @@ begin
    Check_RNG_256 ("Wipe fast-key-erasure generator (256)");
    Check_RNG_768 ("Wipe fast-key-erasure generator (768)");
    Check_DRBG ("Wipe CTR_DRBG");
+   Check_SHA256 ("Wipe SHA-256 context with a started message");
+   Check_SHA384 ("Wipe SHA-384 context with a started message");
+   Check_SHA512 ("Wipe SHA-512 context with a started message");
+   Check_SHA512_256 ("Wipe SHA-512/256 context with a started message");
+   Check_BLAKE2b ("Wipe keyed BLAKE2b context with a started message");
+   Check_HMAC_256 ("Wipe HMAC-SHA-256 context with a started message");
+   Check_HMAC_384 ("Wipe HMAC-SHA-384 context with a started message");
+   Check_HMAC_512 ("Wipe HMAC-SHA-512 context with a started message");
+   Check_HMAC_512_256 ("Wipe HMAC-SHA-512/256 context with a started message");
+   Check_HMAC_Message_Dropped;
 end Test_Wipe;

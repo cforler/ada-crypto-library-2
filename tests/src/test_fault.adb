@@ -36,6 +36,7 @@ with Adacrypt.AES_CMAC.SIV;
 with Adacrypt.AES_CMAC.SecOC;
 with Adacrypt.BLAKE2b;
 with Adacrypt.Argon2;
+with Adacrypt.HMAC;
 with Adacrypt.Argon2.Parallel;
 with Adacrypt.Memory;
 with Adacrypt.Nonce_Counters;
@@ -637,6 +638,34 @@ procedure Test_Fault is
       Safe := not BLAKE2b.Verify (B2_Key, Data (0 .. 19), B2_Forged);
    end Op_BLAKE2b_Forged;
 
+   --  HMAC-SHA-256: the check of a forged tag, full and truncated, one
+   --  call and in pieces. Pure as BLAKE2b: a volatile write keeps the
+   --  call.
+   HM_Ctx    : HMAC.SHA256_Context;
+   HM_Forged : HMAC.Tag_256;
+   HM_Calls  : Natural := 0
+   with Volatile;
+
+   procedure Set_HMAC_Forged;
+   procedure Set_HMAC_Forged is
+   begin
+      Use_Output (0);
+      HMAC.Initialize (HM_Ctx, B2_Key);
+      HMAC.Generate (HM_Ctx, Data (0 .. 19), HM_Forged);
+      HM_Forged (17) := HM_Forged (17) xor 16#10#;   --  in the full tag, not in its first 16
+   end Set_HMAC_Forged;
+
+   procedure Op_HMAC_Forged (Safe : out Boolean);
+   procedure Op_HMAC_Forged (Safe : out Boolean) is
+      Valid : Boolean;
+   begin
+      HM_Calls := HM_Calls + 1;
+      HMAC.Start (HM_Ctx);
+      HMAC.Update (HM_Ctx, Data (0 .. 19));
+      HMAC.Finish_Verify (HM_Ctx, HM_Forged, Valid);
+      Safe := not HMAC.Verify (HM_Ctx, Data (0 .. 19), HM_Forged) and then not Valid;
+   end Op_HMAC_Forged;
+
    --  Argon2id: the check of a forged tag, with the smallest parameters
    --  (8 blocks). Like BLAKE2b, only the comparison has injection
    --  points; the context is at library level (its memory). A volatile
@@ -828,6 +857,7 @@ procedure Test_Fault is
    procedure C_SecOC is new Campaign (Set_SecOC, Op_SecOC);
    procedure C_SecOC_Forged is new Campaign (Set_SecOC_Forged, Op_SecOC_Forged);
    procedure C_BLAKE2b_Forged is new Campaign (Set_BLAKE2b_Forged, Op_BLAKE2b_Forged);
+   procedure C_HMAC_Forged is new Campaign (Set_HMAC_Forged, Op_HMAC_Forged);
    procedure C_Argon2_Forged is new Campaign (Set_Argon2_Forged, Op_Argon2_Forged);
    procedure C_Argon2_Parallel_Forged is
      new Campaign (Set_Argon2_Forged, Op_Argon2_Parallel_Forged);
@@ -881,6 +911,7 @@ begin
    C_SecOC ("AES-CMAC for AUTOSAR SecOC: Secure");
    C_SecOC_Forged ("AES-CMAC for AUTOSAR SecOC: verification of a forgery", Max_Contained => 1);
    C_BLAKE2b_Forged ("BLAKE2b: verification of a forgery", Max_Contained => 1);
+   C_HMAC_Forged ("HMAC-SHA-256: verification of a forgery", Max_Contained => 2);
    C_Argon2_Forged ("Argon2id: verification of a forgery", Max_Contained => 1);
    C_Argon2_Parallel_Forged ("Argon2id parallel: verification of a forgery", Max_Contained => 1);
    C_DRBG ("CTR_DRBG");
@@ -903,9 +934,9 @@ begin
          Fault_Simulation.Points := 0;
          Self_Test.Known_Answers (Result);
          --  The same in every architecture variant, like the key setup.
-         Check ("Fault: Self_Test.Known_Answers passes with 693 injection points ("
+         Check ("Fault: Self_Test.Known_Answers passes with 701 injection points ("
                 & Fault_Simulation.Points'Image & ")",
-                Result = Self_Test.Passed and then Fault_Simulation.Points = 693);
+                Result = Self_Test.Passed and then Fault_Simulation.Points = 701);
       end if;
    end;
 end Test_Fault;

@@ -27,6 +27,7 @@ what is covered, and what is not and why.
 | version of the OSCAL component definition, its links | docs/oscal/acl2-component-definition.json | alire.toml, the repository | checked: `tools/check_oscal.py` |
 | versions of Alire and the toolchain | `.github/workflows/mutation.yml` | `.github/workflows/ci.yml` | checked (CI step "Toolchain versions equal in every workflow") |
 | the reaction to a detected fault (`Stop`, `Check`, `Check_Equal`) | `src/fault/detect/adacrypt-fault.adb` | `src/fault/inject/adacrypt-fault.adb`, which the fault campaign tests | the same text: `tools/check_docs.py` |
+| types with a `Wipe` checked byte by byte | `tests/src/test_wipe.adb` (an instance of `Check_Wipe` per type) | the public specs in `src/` | every type of a public unit with a `Wipe` has one, or a reason in `WIPE_ELSEWHERE`: `tools/check_docs.py` |
 | reviewed survivors of mutation testing | `tools/mutation_survivors.txt`, `tools/mutation_backlog.txt` | the sources | checked: `tools/mutation.py lint` |
 
 `tools/check_docs.py check` runs in the job "Changes" of CI; its own test
