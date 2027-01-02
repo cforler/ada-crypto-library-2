@@ -135,7 +135,7 @@ the result under the project's licence.
 | When | What | How |
 |---|---|---|
 | Before you push | build, tests in dev and release builds, proofs | `make all` (and the other targets of the README, "Building", for what you changed) |
-| Every pull request and every push to `main`, and by hand ("Run workflow" in the Actions tab, any branch) | everything below, in parallel; the required job "Build, test and prove (Linux)" collects all results, and a failure blocks the merge | `.github/workflows/ci.yml` |
+| Every pull request and every push to `main`, and by hand ("Run workflow" in the Actions tab, any branch) | everything below; the jobs of a run in parallel, but each job for one run at a time (the others wait in a queue), and a job that starts after another job of its run has failed stops at once (fail-fast); a new push to a pull request cancels the runs of its earlier commits. The required job "Build, test and prove (Linux)" collects all results, and a failure blocks the merge | `.github/workflows/ci.yml` |
 | | builds (dev, release, no entropy source), examples | `make build`, `make examples` |
 | | tests, constant time, hardening, fault campaign, measured timing, proofs, for every architecture variant, on x86-64 and ARM64 | `make test`, `ct-check`, `hardening-check`, `fault-check`, `dudect`, `prove` |
 | | optimization levels, stack scrubbing, profile high_integrity | `make opt-check`, `STRUB=all ...` |

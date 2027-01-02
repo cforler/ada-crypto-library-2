@@ -49,8 +49,8 @@ how we know the change works (a check that can fail).
 - [L-29: a stack test that depended on the runner (2027-01-01)](#l-29-a-stack-test-that-depended-on-the-runner-2027-01-01)
 - [L-30: superseded pull-request runs held the runners (2027-01-02)](#l-30-superseded-pull-request-runs-held-the-runners-2027-01-02)
 - [L-31: one timing outlier failed the required job (2027-01-02)](#l-31-one-timing-outlier-failed-the-required-job-2027-01-02)
-
 - [L-32: mutation runs that could not tell anything (2027-01-02)](#l-32-mutation-runs-that-could-not-tell-anything-2027-01-02)
+- [L-33: six pull requests shared twenty runners (2027-01-02)](#l-33-six-pull-requests-shared-twenty-runners-2027-01-02)
 
 <!-- /toc -->
 
@@ -912,3 +912,40 @@ every mutant.
 mutates only `adacrypt-tag_compare.adb` (5 mutants) and reports as
 before.
 >>>>>>> 470de4c (Mutation testing: a sample for workflow and tool changes, backlog only for tests/src/ (L-32))
+
+## L-33: six pull requests shared twenty runners (2027-01-02)
+
+**What happened.** On the morning of 2027-01-02 six pull requests were
+open, and each update started its full CI, 40 jobs; with the weekly
+mutation run they shared the about twenty runners of a public
+repository. No run made progress: every pull request had 10 to 23 jobs
+waiting, and a failed job (the dudect outlier of L-31) did not stop the
+other jobs of its run. Each merge then made the others out of date, and
+their next update started everything again.
+
+**Why the process allowed it.** Every pull request ran its CI at once,
+in parallel with all others, and a run always ran to the end. The
+ruleset requires branches to be up to date, so runs of pull requests
+that were not next to be merged were wasted. A merge queue would test
+one merge after another, but GitHub offers it only to repositories of
+organizations.
+
+**What changed** (#132):
+- The maintainer keeps one pull request open at a time; the next one is
+  opened when the previous one is merged.
+- Each heavy job of `ci.yml` (each matrix entry) is in a concurrency
+  group of its own across all runs, with `queue: max`: it runs for one
+  run at a time, the others wait first in, first out, so the pull
+  request that came first finishes first. The group per pull request at
+  the top (L-30) still cancels superseded runs.
+- Fail-fast: the first step of each heavy job lists the jobs of its run
+  (`actions: read`, read-only) and stops if one has failed. Jobs that
+  are already running finish; those that start later do no work.
+- The CI can be run by hand ("Run workflow"), in full.
+
+**How we know it works.** The query of the fail-fast step, run by hand
+against a finished run with a failure (53207166046), names the failed
+jobs ("Oldest supported GNAT (14.1)", the required job), and against a
+green run of `main` it names none. The queues show in the runs of #132
+and the next pull requests: a job of a later run waits while the same
+job of an earlier run is busy.

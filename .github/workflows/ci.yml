@@ -20,6 +20,9 @@ concurrency:
 
 permissions:
   contents: read
+  # Read-only: the fail-fast step of each heavy job lists the jobs of
+  # its own run (L-33).
+  actions: read
 
 # Fixed tool versions: a new compiler or prover may change the code it
 # produces (constant time, stack use, hardening) or what it proves, so it
@@ -265,7 +268,30 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
         with:
@@ -310,7 +336,30 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
         with:
@@ -363,7 +412,30 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install GNAT 14 with the GCC plugin headers
         run: sudo apt-get update && sudo apt-get install -y gnat-14 g++-14 gcc-14-plugin-dev gprbuild
@@ -386,11 +458,34 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     strategy:
       fail-fast: false
       matrix:
         arch: [portable, '32', '64', aesni]
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
         with:
@@ -440,11 +535,34 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     strategy:
       fail-fast: false
       matrix:
         arch: [portable, '32', '64', aesni]
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
         with:
@@ -474,12 +592,35 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04-arm
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     strategy:
       fail-fast: false
       matrix:
         # aesni is x86-64 only.
         arch: [portable, '32', '64']
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
         with:
@@ -542,7 +683,30 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
         with:
@@ -583,7 +747,30 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
         with:
@@ -607,7 +794,30 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
         with:
@@ -631,11 +841,34 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
+    # One pull request after another: each job (each matrix entry) runs
+    # for one run at a time, the others wait in a queue (first in, first
+    # out) instead of all pull requests sharing the runners at once
+    # (L-33). The workflow-level group still cancels superseded runs.
+    concurrency:
+      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      cancel-in-progress: false
+      queue: max
     strategy:
       fail-fast: false
       matrix:
         arch: [portable, '32', '64', aesni]
     steps:
+      # Fail-fast (L-33): when another job of this run has failed
+      # already, do no work; the run is failed anyway, and the runners
+      # go to the next pull request.
+      - name: Stop if another job of this run has failed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN/jobs" --paginate \
+                     --jq '.jobs[] | select(.conclusion == "failure") | .name')
+          if [ -n "$failed" ]; then
+            echo "::error::Another job of this run has failed: $failed"
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
         with:
