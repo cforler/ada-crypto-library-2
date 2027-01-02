@@ -7,11 +7,11 @@ licenses = "Apache-2.0"
 project-files = ["embedded_check.gpr"]
 
 [[depends-on]]
-adacrypt = "*"
+libadacrypt = "*"
 gnat_arm_elf = "=16.1.0"   # fixed, like the toolchain in CI
 
 [[pins]]
-adacrypt = { path = ".." }
+libadacrypt = { path = ".." }
 
 [gpr-set-externals]
 ADACRYPT_RANDOM = "none"

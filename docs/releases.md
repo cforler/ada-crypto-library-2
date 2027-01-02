@@ -235,7 +235,21 @@ Releases are made from `main` only, from reviewed and tested commits.
    - checks that provenance as `acl-check.sh` will, and publishes the
      GitHub release; versions with a suffix (`-alpha.1`) as pre-releases
      (job `publish`).
-4. If a security vulnerability was fixed, name it in the release notes
+4. Publish the release in the Alire community index, from a clean
+   clone at the tag, with a GitHub token (classic, scope `public_repo`
+   only) in `GH_TOKEN`:
+
+   ```sh
+   git switch --detach vX.Y.Z
+   alr publish                  # checks and builds, then opens the index PR
+   ```
+
+   The crate is `libadacrypt` (`alire.toml`); its manifest names the
+   maintainer and limits it to Linux (`available`). The index stores the
+   commit, so the release cannot change afterwards; the index maintainers
+   review the first release by hand. `alr publish --skip-submit` does all
+   checks without opening the pull request.
+5. If a security vulnerability was fixed, name it in the release notes
    (`gh release edit vX.Y.Z --notes-file ...`). Once security advisories
    are in force (SECURITY.md), publish the advisory with the fixed
    version as well.
@@ -254,6 +268,7 @@ Then record what happened in [lessons-learned.md](lessons-learned.md).
 - [ ] Release workflow green; the release shows archive, SBOM,
       `SHA256SUMS`, `SHA512SUMS`.
 - [ ] Release checked with `./acl-check.sh X.Y.Z`: all checks passed.
+- [ ] `alr publish` at the tag; the index pull request merged.
 - [ ] Fixed vulnerabilities named in the release notes.
 
 The release itself is the documented approval: the signed tag records

@@ -11,6 +11,7 @@ the release workflow puts it into the release notes (docs/releases.md).
 **Contents**
 
 - [\[Unreleased\]](#unreleased)
+- [\[2.0.0-alpha.4\] - 2027-01-02](#200-alpha4---2027-01-02)
   - [Changed](#changed)
   - [Security](#security)
   - [Added](#added)
@@ -31,6 +32,8 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ## [Unreleased]
 
+## [2.0.0-alpha.4] - 2027-01-02
+
 ### Changed
 
 - The library is called libadacrypt everywhere (was "Ada Crypto Library
@@ -38,6 +41,9 @@ the release workflow puts it into the release notes (docs/releases.md).
   and OSCAL data, the OpenSSF answers. The names of files (`acl-check.sh`,
   the release archives `adacrypt-X.Y.Z`), the project file, the package
   `Adacrypt` and the scenario variables stay.
+- The Alire crate is called `libadacrypt`, like the library, ready for
+  the Alire community index: `alr with libadacrypt`. Its manifest names
+  the maintainer and limits the crate to Linux, where it is tested.
 - The repository is now `cforler/libadacrypt` (was
   `cforler/ada-crypto-library-2`; GitHub redirects the old name). Links,
   SBOM and OSCAL data, the OpenSSF answers and the guides use the new
@@ -349,7 +355,8 @@ The first pre-release. Not audited; the API will change.
 - Release process: signed tags, reproducible archive, SBOM after BSI
   TR-03183-2, checksums, signed build provenance.
 
-[Unreleased]: https://github.com/cforler/libadacrypt/compare/v2.0.0-alpha.3...HEAD
+[Unreleased]: https://github.com/cforler/libadacrypt/compare/v2.0.0-alpha.4...HEAD
+[2.0.0-alpha.4]: https://github.com/cforler/libadacrypt/compare/v2.0.0-alpha.3...v2.0.0-alpha.4
 [2.0.0-alpha.3]: https://github.com/cforler/libadacrypt/compare/v2.0.0-alpha.2...v2.0.0-alpha.3
 [2.0.0-alpha.2]: https://github.com/cforler/libadacrypt/compare/v2.0.0-alpha.1...v2.0.0-alpha.2
 [2.0.0-alpha.1]: https://github.com/cforler/libadacrypt/releases/tag/v2.0.0-alpha.1

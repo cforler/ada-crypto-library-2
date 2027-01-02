@@ -1,4 +1,7 @@
-name = "adacrypt"
+# The crate is "libadacrypt", like the library (the Alire policies advise
+# against crate names that begin with "ada"); its project file is
+# adacrypt.gpr and its root package Adacrypt.
+name = "libadacrypt"
 description = "Constant-time, SPARK-verified interoperable cryptography in pure Ada"
 long-description = """
 libadacrypt, the Ada Crypto Library 2.0: standardised cryptographic
@@ -11,8 +14,9 @@ high-integrity profile.
 
 This is pre-release software. Use at your own risk; see the README.
 """
-version = "2.0.0-alpha.3"
+version = "2.0.0-alpha.4"
 authors = ["Christian Forler"]
+maintainers = ["Christian Forler <cforler@posteo.de>"]
 maintainers-logins = ["cforler"]
 licenses = "Apache-2.0"
 website = "https://github.com/cforler/libadacrypt"
@@ -25,6 +29,13 @@ project-files = ["adacrypt.gpr"]
 # by the compiler (-fstrub). Tested with GNAT 16 (see the CI workflow).
 [[depends-on]]
 gnat = ">=14"
+
+# Tested on Linux only (x86-64 and AArch64, see the CI workflow): the
+# entropy source of the variant "linux" is getrandom, and the hardening
+# switches assume a GNU/Linux toolchain. Other systems once they are in CI.
+[available.'case(os)']
+linux = true
+'...' = false
 
 [gpr-externals]
 ADACRYPT_RANDOM = ["linux", "none"]
