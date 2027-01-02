@@ -49,9 +49,10 @@ In CI the workflow `.github/workflows/mutation.yml` decides what to run:
 
 | Event | Mutants | Time |
 |-------|---------|------|
-| weekly (Saturday night), on demand, or a pull request that changes `tools/mutation.py` or the workflow | all | hours |
+| weekly (Saturday night) or on demand | all | hours |
+| a pull request that changes `tools/mutation.py` or the workflow | a fixed sample, the mutants of `src/adacrypt-tag_compare.adb` (one in the backlog, the others killed), plus those of changed bodies: shows that the run still works | minutes |
 | a pull request that changes bodies or specs in `src/` | those of the affected bodies (`mutation.py affected`: a changed body, and the bodies of a changed spec in every variant) | minutes |
-| a pull request that changes `tests/` | those in the backlog (did a new test kill some?), plus those of changed bodies | about half an hour |
+| a pull request that changes the test suite (`tests/src/`) | those in the backlog (did a new test kill some?), plus those of changed bodies | about half an hour |
 | a pull request that changes only the survivor lists | none | seconds |
 
 Every run first checks the list of reviewed survivors
@@ -160,7 +161,10 @@ later pull requests. The backlog is a ratchet:
   The one exception is a pull request that changes `tools/mutation.py`
   itself: a fixed bug of the tool can turn wrong kills into survivors,
   and such a pull request may rebuild the backlog from its own full run
-  (`mutation.py backlog`), with the reason in its description;
+  (`mutation.py backlog`), with the reason in its description. Its
+  automatic run is only the sample; the full run is started by hand
+  ("Run workflow" on the branch of the pull request, or `make mutation`)
+  when the change can change results;
 - an entry whose mutant a test now kills, or which is reviewed in
   `tools/mutation_survivors.txt`, must leave the backlog (`check` and
   `lint` fail otherwise);

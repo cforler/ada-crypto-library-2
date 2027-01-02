@@ -50,6 +50,8 @@ how we know the change works (a check that can fail).
 - [L-30: superseded pull-request runs held the runners (2027-01-02)](#l-30-superseded-pull-request-runs-held-the-runners-2027-01-02)
 - [L-31: one timing outlier failed the required job (2027-01-02)](#l-31-one-timing-outlier-failed-the-required-job-2027-01-02)
 
+- [L-32: mutation runs that could not tell anything (2027-01-02)](#l-32-mutation-runs-that-could-not-tell-anything-2027-01-02)
+
 <!-- /toc -->
 
 ## L-1: Release tag did not match the version in `alire.toml` (2026-12-25)
@@ -826,6 +828,7 @@ the same value in every run. The noise must stay below 256 bytes.
 14 under the runner's path; the CI job "Oldest supported GNAT" of #123.
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 ## L-30: superseded pull-request runs held the runners (2027-01-02)
 
 **What happened.** #124 changed the header line of every body in
@@ -881,3 +884,31 @@ one of three runs pass ("above the threshold in 1 of 3 runs"), those
 above it in two or three fail; the canaries are seen. With the real
 threshold, `make dudect` passes as before.
 >>>>>>> 0f217a2 (dudect: repeat a run that contradicts the expectation, two of three decide (L-31))
+=======
+## L-32: mutation runs that could not tell anything (2027-01-02)
+
+**What happened.** #125 changed one setting in `mutation.yml` and ran
+every mutant, hours on eight runners. #127 (a dependency name in
+`tests/alire.toml`) and #128 (the timing check in `tests/dudect/`) ran
+the 183 mutants of the backlog. None of these runs could change a
+result: the workflow change needed only proof that the run still
+works, and no file outside the test suite can kill a backlog mutant.
+They held the runners that the required jobs of the same pull requests
+waited for (L-30, L-31).
+
+**Why the process allowed it.** The triggers were set by directory
+(`tests/`) and by "the tool or the workflow changed, so run everything",
+without asking which change can alter which result.
+
+**What changed** (#132): a pull request that changes the workflow or
+`tools/mutation.py` runs a fixed sample, the mutants of
+`src/adacrypt-tag_compare.adb` (one in the backlog, the others killed,
+so every stage and the report run); the full run of such a change is
+started by hand when it can change results (docs/mutation.md). The
+backlog runs only when `tests/src/` changes. The weekly run still runs
+every mutant.
+
+**How we know it works.** #132 itself changes the workflow: its run
+mutates only `adacrypt-tag_compare.adb` (5 mutants) and reports as
+before.
+>>>>>>> 470de4c (Mutation testing: a sample for workflow and tool changes, backlog only for tests/src/ (L-32))
