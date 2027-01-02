@@ -49,6 +49,8 @@ how we know the change works (a check that can fail).
 - [L-29: a stack test that depended on the runner (2027-01-01)](#l-29-a-stack-test-that-depended-on-the-runner-2027-01-01)
 - [L-30: superseded pull-request runs held the runners (2027-01-02)](#l-30-superseded-pull-request-runs-held-the-runners-2027-01-02)
 - [L-31: one timing outlier failed the required job (2027-01-02)](#l-31-one-timing-outlier-failed-the-required-job-2027-01-02)
+- [L-32: mutation runs that could not tell anything (2027-01-02)](#l-32-mutation-runs-that-could-not-tell-anything-2027-01-02)
+- [L-33: six pull requests shared twenty runners (2027-01-02)](#l-33-six-pull-requests-shared-twenty-runners-2027-01-02)
 
 <!-- /toc -->
 
@@ -826,6 +828,7 @@ the same value in every run. The noise must stay below 256 bytes.
 14 under the runner's path; the CI job "Oldest supported GNAT" of #123.
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 ## L-30: superseded pull-request runs held the runners (2027-01-02)
 
 **What happened.** #124 changed the header line of every body in
@@ -881,3 +884,68 @@ one of three runs pass ("above the threshold in 1 of 3 runs"), those
 above it in two or three fail; the canaries are seen. With the real
 threshold, `make dudect` passes as before.
 >>>>>>> 0f217a2 (dudect: repeat a run that contradicts the expectation, two of three decide (L-31))
+=======
+## L-32: mutation runs that could not tell anything (2027-01-02)
+
+**What happened.** #125 changed one setting in `mutation.yml` and ran
+every mutant, hours on eight runners. #127 (a dependency name in
+`tests/alire.toml`) and #128 (the timing check in `tests/dudect/`) ran
+the 183 mutants of the backlog. None of these runs could change a
+result: the workflow change needed only proof that the run still
+works, and no file outside the test suite can kill a backlog mutant.
+They held the runners that the required jobs of the same pull requests
+waited for (L-30, L-31).
+
+**Why the process allowed it.** The triggers were set by directory
+(`tests/`) and by "the tool or the workflow changed, so run everything",
+without asking which change can alter which result.
+
+**What changed** (#132): a pull request that changes the workflow or
+`tools/mutation.py` runs a fixed sample, the mutants of
+`src/adacrypt-tag_compare.adb` (one in the backlog, the others killed,
+so every stage and the report run); the full run of such a change is
+started by hand when it can change results (docs/mutation.md). The
+backlog runs only when `tests/src/` changes. The weekly run still runs
+every mutant.
+
+**How we know it works.** #132 itself changes the workflow: its run
+mutates only `adacrypt-tag_compare.adb` (5 mutants) and reports as
+before.
+>>>>>>> 470de4c (Mutation testing: a sample for workflow and tool changes, backlog only for tests/src/ (L-32))
+
+## L-33: six pull requests shared twenty runners (2027-01-02)
+
+**What happened.** On the morning of 2027-01-02 six pull requests were
+open, and each update started its full CI, 40 jobs; with the weekly
+mutation run they shared the about twenty runners of a public
+repository. No run made progress: every pull request had 10 to 23 jobs
+waiting, and a failed job (the dudect outlier of L-31) did not stop the
+other jobs of its run. Each merge then made the others out of date, and
+their next update started everything again.
+
+**Why the process allowed it.** Every pull request ran its CI at once,
+in parallel with all others, and a run always ran to the end. The
+ruleset requires branches to be up to date, so runs of pull requests
+that were not next to be merged were wasted. A merge queue would test
+one merge after another, but GitHub offers it only to repositories of
+organizations.
+
+**What changed** (#132):
+- The maintainer keeps one pull request open at a time; the next one is
+  opened when the previous one is merged.
+- Each heavy job of `ci.yml` (each matrix entry) is in a concurrency
+  group of its own across all runs, with `queue: max`: it runs for one
+  run at a time, the others wait first in, first out, so the pull
+  request that came first finishes first. The group per pull request at
+  the top (L-30) still cancels superseded runs.
+- Fail-fast: the first step of each heavy job lists the jobs of its run
+  (`actions: read`, read-only) and stops if one has failed. Jobs that
+  are already running finish; those that start later do no work.
+- The CI can be run by hand ("Run workflow"), in full.
+
+**How we know it works.** The query of the fail-fast step, run by hand
+against a finished run with a failure (53207166046), names the failed
+jobs ("Oldest supported GNAT (14.1)", the required job), and against a
+green run of `main` it names none. The queues show in the runs of #132
+and the next pull requests: a job of a later run waits while the same
+job of an earlier run is busy.

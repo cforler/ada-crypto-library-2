@@ -55,7 +55,7 @@ as of 2026-12-31 and with the changes of #115.
 | SAST | 10 | CodeQL analyses the workflows, the Python tools and the C helpers of the tests; it does not analyse Ada: the library is checked by GNATprove and the compiler's checks, which Scorecard does not recognize |
 | Security-Policy | 10 | `SECURITY.md` with private reporting and its link, the process and its time limits |
 | Signed-Releases | 10 | every release has its signed provenance as a file (`adacrypt-X.Y.Z.intoto.jsonl`); releases are immutable |
-| Token-Permissions | 10 | `contents: read` by default; write permissions only in the jobs that need them |
+| Token-Permissions | 10 | `contents: read` by default (the CI also `actions: read`, for its fail-fast step); write permissions only in the jobs that need them |
 | Vulnerabilities | 10 | no known vulnerabilities (OSV) |
 
 Low scores in Code-Review, Contributors and Branch-Protection follow from
