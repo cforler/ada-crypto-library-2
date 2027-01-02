@@ -135,7 +135,7 @@ the result under the project's licence.
 | When | What | How |
 |---|---|---|
 | Before you push | build, tests in dev and release builds, proofs | `make all` (and the other targets of the README, "Building", for what you changed) |
-| Every pull request and every push to `main` | everything below, in parallel; the required job "Build, test and prove (Linux)" collects all results, and a failure blocks the merge | `.github/workflows/ci.yml` |
+| Every pull request and every push to `main`, and by hand ("Run workflow" in the Actions tab, any branch) | everything below, in parallel; the required job "Build, test and prove (Linux)" collects all results, and a failure blocks the merge | `.github/workflows/ci.yml` |
 | | builds (dev, release, no entropy source), examples | `make build`, `make examples` |
 | | tests, constant time, hardening, fault campaign, measured timing, proofs, for every architecture variant, on x86-64 and ARM64 | `make test`, `ct-check`, `hardening-check`, `fault-check`, `dudect`, `prove` |
 | | optimization levels, stack scrubbing, profile high_integrity | `make opt-check`, `STRUB=all ...` |
@@ -145,7 +145,7 @@ the result under the project's licence.
 | | fuzzing, one minute per target | `make fuzz` |
 | | release artefacts, `acl-check.sh` against the published release | `make release-check` |
 | | DCO sign-off, dependency review, CodeQL | jobs of the same names |
-| | (a pull request that changes only documentation skips the builds) | |
+| | (a pull request that changes only documentation skips the builds; a run by hand runs everything) | |
 | Weekly | fuzzing, 30 minutes per target; OpenSSF Scorecard | `.github/workflows/fuzz.yml`, `scorecard.yml` |
 | Before a release | `make release-tag` repeats the release checks locally | docs/releases.md |
 
