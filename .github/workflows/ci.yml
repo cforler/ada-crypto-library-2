@@ -5,6 +5,15 @@ on:
     branches: [main]
   pull_request:
 
+# A new push to a pull request cancels the runs of the commits before it:
+# only the last commit can be merged, and the runs of earlier ones would
+# hold GitHub's runners for hours (the mutation shards). Other runs (main,
+# schedule, manual) each get a group of their own: a group also drops a
+# run that waits behind another, which must not happen to main (L-30).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
