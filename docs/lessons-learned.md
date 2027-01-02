@@ -47,6 +47,7 @@ how we know the change works (a check that can fail).
 - [L-27: a guide nobody had followed (2027-01-01)](#l-27-a-guide-nobody-had-followed-2027-01-01)
 - [L-28: constant-time code checked at one optimization level only (2027-01-01)](#l-28-constant-time-code-checked-at-one-optimization-level-only-2027-01-01)
 - [L-29: a stack test that depended on the runner (2027-01-01)](#l-29-a-stack-test-that-depended-on-the-runner-2027-01-01)
+- [L-31: one timing outlier failed the required job (2027-01-02)](#l-31-one-timing-outlier-failed-the-required-job-2027-01-02)
 
 <!-- /toc -->
 
@@ -822,3 +823,33 @@ the same value in every run. The noise must stay below 256 bytes.
 
 **How we know it works.** `make test` passes with GNAT 16 and with GNAT
 14 under the runner's path; the CI job "Oldest supported GNAT" of #123.
+
+## L-31: one timing outlier failed the required job (2027-01-02)
+
+**What happened.** On #125, which changes only two workflow files, the
+job "Test, ct-check, prove (64)" failed in `make dudect`: HMAC-SHA-256
+reached |t| 12.47 (threshold 10), a difference of 9 ticks in 18 500. The
+same code gave 1.22 to 2.68 in every variant on the four commits of
+`main` before it, and 1.09 to 2.62 in eight runs here, three of them
+under full CPU load; `make ct-check` in the same job was clean. It ran
+while eight mutation shards of the same pull request were busy.
+
+**Why the process allowed it.** dudect decided on a single run, and its
+header said that noise "stays far below" the threshold. On GitHub's
+shared runners that is usually true, but not always; a single outlier
+then fails the required job, and the only answer was to run it again
+by hand, which teaches to ignore the check.
+
+**What changed** (#128): a run whose result contradicts the expectation
+(a dependence where none is expected, or a canary not seen) is repeated
+twice, and two of the three runs decide; the output shows the repeated
+values. A real dependence of the size the check can see exceeds the
+threshold in every run (the canaries: |t| above 140 in each), and the
+canaries still must be seen. The header of `dudect_main.adb` and
+docs/high-integrity.md say so.
+
+**How we know it works.** With the threshold lowered to 1.8 for a test
+run (not committed), both outcomes appear: operations above it in only
+one of three runs pass ("above the threshold in 1 of 3 runs"), those
+above it in two or three fail; the canaries are seen. With the real
+threshold, `make dudect` passes as before.
