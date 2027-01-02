@@ -17,10 +17,6 @@ on:
 permissions:
   contents: read
 
-env:
-  ALR_VERSION: "2.1.1"
-  TOOLCHAIN: "gnat_native=16.1.0 gprbuild=26.0.1"
-
 jobs:
   copilot-setup-steps:
     runs-on: ubuntu-24.04
@@ -31,7 +27,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The versions sit in the step, not at the top of the workflow:
+      # Copilot takes only steps, permissions, runs-on, services, snapshot
+      # and timeout-minutes of this job and ignores the rest. The CI step
+      # "Toolchain versions equal in every workflow" compares them too.
       - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        env:
+          ALR_VERSION: "2.1.1"
+          TOOLCHAIN: "gnat_native=16.1.0 gprbuild=26.0.1"
         with:
           version: ${{ env.ALR_VERSION }}
           toolchain: ${{ env.TOOLCHAIN }}
