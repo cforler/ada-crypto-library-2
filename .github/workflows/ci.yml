@@ -164,6 +164,16 @@ jobs:
 
       # Only pull requests skip the heavy jobs when nothing but
       # documentation changed; a push to main and a run by hand run all.
+      # github.job is set by the runner, inside the steps only: in a
+      # concurrency group it is empty, and every job with the same
+      # matrix index then shares one queue (L-34).
+      - name: No github.job in concurrency groups
+        run: |
+          if grep -nE 'group:.*github\.job' .github/workflows/*.yml; then
+            echo "::error::github.job is empty in a concurrency group; write the job's id"
+            exit 1
+          fi
+
       - id: filter
         if: github.event_name == 'pull_request'
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -272,8 +282,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-builds-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     steps:
@@ -340,8 +352,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-oldest-gnat-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     steps:
@@ -416,8 +430,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-fuzz-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     steps:
@@ -462,8 +478,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-variant-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     strategy:
@@ -539,8 +557,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-optimization-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     strategy:
@@ -596,8 +616,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-arm64-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     strategy:
@@ -687,8 +709,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-embedded-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     steps:
@@ -751,8 +775,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-ct-arm-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     steps:
@@ -798,8 +824,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-high-integrity-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     steps:
@@ -845,8 +873,10 @@ jobs:
     # for one run at a time, the others wait in a queue (first in, first
     # out) instead of all pull requests sharing the runners at once
     # (L-33). The workflow-level group still cancels superseded runs.
+    # The job's id is written out: github.job is empty outside the steps
+    # (L-34).
     concurrency:
-      group: ci-job-${{ github.job }}-${{ strategy.job-index }}
+      group: ci-job-coverage-variant-${{ strategy.job-index }}
       cancel-in-progress: false
       queue: max
     strategy:
