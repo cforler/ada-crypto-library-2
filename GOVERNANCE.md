@@ -25,7 +25,11 @@ Anthropic) at the maintainer's request and committed under its own name
 opens pull requests through the Claude GitHub App, which the maintainer
 installed for this repository. It does not merge, does not create release
 tags, and has no access to the maintainer's signing key, the repository
-settings or private vulnerability reports.
+settings or private vulnerability reports. The maintainer also assigns
+background tasks to GitHub's Copilot coding agent, which works on a
+`copilot/` branch and opens a pull request under the same rules: it does
+not merge and cannot bypass the rulesets, and (GitHub's default, which
+stays on) its workflow runs wait for the maintainer's approval.
 
 ## Members with access to sensitive resources
 
@@ -33,6 +37,7 @@ settings or private vulnerability reports.
 |---|---|
 | Christian Forler (`cforler`) | owner and admin of the repository: settings, rulesets, merging, release tags (only admins may create `v*` tags), security advisories and private vulnerability reports; the private key that signs release tags |
 | Claude GitHub App (AI assistant) | write access to the repository contents, used to push branches for pull requests; `main` and release tags are protected by rulesets it cannot bypass |
+| Copilot coding agent (AI agent) | pushes to the branch of the pull request it works on; `main` and release tags are protected by rulesets it cannot bypass; its workflow runs wait for the maintainer's approval (GitHub's default, kept on) |
 | GitHub Actions | the release workflow signs the build provenance (Sigstore, keyless) with a short-lived token of the workflow run; it runs only for signed tags on `main` |
 
 There are no other collaborators. Changes to this list are made in a pull
