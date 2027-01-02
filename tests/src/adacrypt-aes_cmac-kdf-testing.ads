@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- test access to Adacrypt.AES_CMAC.KDF
+--  libadacrypt -- test access to Adacrypt.AES_CMAC.KDF
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The derivation with a fixed input given as one string, as in the NIST

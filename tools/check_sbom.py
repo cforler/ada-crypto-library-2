@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 """Checks an SBOM from tools/sbom.py: valid CycloneDX 1.6 (strict JSON
 schema, package cyclonedx-python-lib with the extra json-validation) and the fields BSI TR-03183-2 v2.1.0

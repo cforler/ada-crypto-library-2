@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 #
 # The release archive: the library as a crate (sources, project files,

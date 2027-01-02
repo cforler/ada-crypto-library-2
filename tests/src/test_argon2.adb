@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of Argon2id
+--  libadacrypt -- tests of Argon2id
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. RFC 9106, section 5.3 (vectors/argon2id_rfc9106.txt, from

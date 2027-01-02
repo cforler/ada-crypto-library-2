@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AES-CCM (NIST SP 800-38C, RFC 3610): authenticated encryption with

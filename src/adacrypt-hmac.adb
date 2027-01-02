@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Thin wrappers: each operation passes its algorithm to Adacrypt.HMAC_Engine,

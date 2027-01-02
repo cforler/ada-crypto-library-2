@@ -1,6 +1,6 @@
 # Dependencies
 
-How ACL 2.0 selects, obtains and tracks what it depends on. The short
+How libadacrypt selects, obtains and tracks what it depends on. The short
 version: the library itself depends on nothing but the Ada runtime and,
 on Linux, the C library; everything else is a tool for building and
 checking it, and every tool is fixed to a version.

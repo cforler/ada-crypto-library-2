@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- test driver
+--  libadacrypt -- test driver
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Run from the tests/ directory (make test), so that vectors/ is found.

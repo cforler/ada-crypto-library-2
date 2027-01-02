@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The inverse cipher of AES (FIPS 197, Section 5.3), for the unwrapping

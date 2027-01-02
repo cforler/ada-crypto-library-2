@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: AES-GCM-SIV, when nonces can go wrong
+--  libadacrypt -- example: AES-GCM-SIV, when nonces can go wrong
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AES-GCM-SIV (RFC 8452) with a nonce chosen by the caller. Shown here:

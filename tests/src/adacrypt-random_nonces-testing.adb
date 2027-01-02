@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- test access to Adacrypt.Random_Nonces
+--  libadacrypt -- test access to Adacrypt.Random_Nonces
 --  SPDX-License-Identifier: Apache-2.0
 
 package body Adacrypt.Random_Nonces.Testing is

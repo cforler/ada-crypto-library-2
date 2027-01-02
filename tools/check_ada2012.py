@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 """Checks that what a client project's compiler reads is Ada 2012.
 

@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz targets
+--  libadacrypt -- fuzz targets
 --  SPDX-License-Identifier: Apache-2.0
 
 with Ada.Command_Line;

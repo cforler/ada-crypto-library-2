@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of BLAKE2b for files
+--  libadacrypt -- tests of BLAKE2b for files
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Digests of files equal the digests of their contents in memory, for

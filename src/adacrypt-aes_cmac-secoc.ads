@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AUTOSAR Secure Onboard Communication (SecOC): the authenticator of a

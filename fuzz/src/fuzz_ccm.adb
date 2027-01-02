@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: AES-CCM
+--  libadacrypt -- fuzz target: AES-CCM
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AES-CCM with every key size, nonce length and tag length, and inputs

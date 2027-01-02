@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- calls that break a precondition are refused
+--  libadacrypt -- calls that break a precondition are refused
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  docs/build-options.md promises that a call breaking a precondition is

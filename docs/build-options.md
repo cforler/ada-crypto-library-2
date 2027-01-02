@@ -1,6 +1,6 @@
 # Build options
 
-ACL 2.0 is configured when it is compiled, by scenario variables of
+libadacrypt is configured when it is compiled, by scenario variables of
 `adacrypt.gpr`. This guide shows how to set them, what each one protects
 against, and what it costs in time and memory, measured. The defaults
 are safe: change an option only for a reason this page names.

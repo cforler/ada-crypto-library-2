@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The steps of Argon2id (RFC 9106, 3.2), on the memory of a context:

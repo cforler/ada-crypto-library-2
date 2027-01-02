@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  FIPS 180-4, sections 4.1.2, 4.1.3, 5 and 6. The constants were computed

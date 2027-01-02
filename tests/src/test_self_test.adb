@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of the entropy health tests and the
+--  libadacrypt -- tests of the entropy health tests and the
 --  self-tests
 --  SPDX-License-Identifier: Apache-2.0
 --

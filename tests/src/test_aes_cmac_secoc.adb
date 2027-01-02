@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of AES_CMAC.SecOC (AUTOSAR SecOC)
+--  libadacrypt -- tests of AES_CMAC.SecOC (AUTOSAR SecOC)
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. An independent implementation (vectors/aes_cmac_secoc_ref.txt,

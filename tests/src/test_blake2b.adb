@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of BLAKE2b
+--  libadacrypt -- tests of BLAKE2b
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. RFC 7693 (vectors/blake2b_rfc7693.txt, from tools/gen_rfc7693.py):

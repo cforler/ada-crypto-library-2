@@ -1,7 +1,7 @@
 # Security checklist
 
 Ways a cryptographic library can fail, beyond a wrong algorithm, and
-how ACL 2.0 guards against each. Every change is reviewed against this
+how libadacrypt guards against each. Every change is reviewed against this
 list (see [CONTRIBUTING](../CONTRIBUTING.md#requirements-for-a-change)),
 and the list grows with every new kind of mistake we find.
 
@@ -169,7 +169,7 @@ A check that cannot fail proves nothing.
 
 ## Findings
 
-Every problem of this kind found in ACL 2.0, with the item it falls
+Every problem of this kind found in libadacrypt, with the item it falls
 under and the check that caught it. Add new findings here, and a new
 item above if none fits.
 

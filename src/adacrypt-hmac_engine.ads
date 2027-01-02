@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The engine of HMAC (FIPS 198-1, RFC 2104) over SHA-2, with the hash

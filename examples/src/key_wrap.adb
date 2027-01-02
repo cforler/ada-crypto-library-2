@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: wrapping keys with AES-KW and AES-KWP
+--  libadacrypt -- example: wrapping keys with AES-KW and AES-KWP
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  A key-encryption key (KEK) wraps a 256-bit data key with AES-KW

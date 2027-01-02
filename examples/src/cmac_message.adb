@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: authenticating a message with AES-CMAC
+--  libadacrypt -- example: authenticating a message with AES-CMAC
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The sender computes a tag, the receiver checks it. Also: a truncated

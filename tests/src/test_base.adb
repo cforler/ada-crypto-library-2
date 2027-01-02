@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of the base packages
+--  libadacrypt -- tests of the base packages
 --  SPDX-License-Identifier: Apache-2.0
 
 with Ada.Assertions;

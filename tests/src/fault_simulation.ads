@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fault simulation for the tests
+--  libadacrypt -- fault simulation for the tests
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The library built with ADACRYPT_FAULT = inject calls Corrupt (as the

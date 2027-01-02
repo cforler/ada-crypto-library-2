@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: PBKDF2
+--  libadacrypt -- fuzz target: PBKDF2
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Any password, any salt, every hash function. Input layout:

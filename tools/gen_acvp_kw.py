@@ -8,7 +8,7 @@ Usage: gen_acvp_kw.py <output.txt> <internalProjection.json> [per_group]
 
 Only the forward cipher as wrapping function (kwCipher "cipher", as in
 RFC 3394 and RFC 5649) is kept; SP 800-38F also allows the inverse cipher,
-which ACL 2.0 does not offer. From every test group (key size, direction,
+which libadacrypt does not offer. From every test group (key size, direction,
 payload length) the first per_group tests (default 3) are kept, and of the
 decryption groups also the first 2 that must fail, so that the file stays
 small while every group is covered.

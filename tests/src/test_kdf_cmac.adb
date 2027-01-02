@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of Adacrypt.AES_CMAC.KDF
+--  libadacrypt -- tests of Adacrypt.AES_CMAC.KDF
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. NIST ACVP vectors (vectors/kdf_cmac_acvp.txt): counter mode with

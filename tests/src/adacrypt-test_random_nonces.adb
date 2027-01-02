@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of the random nonce source
+--  libadacrypt -- tests of the random nonce source
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  A child of Adacrypt, so that it may use the private package Random_Nonces.

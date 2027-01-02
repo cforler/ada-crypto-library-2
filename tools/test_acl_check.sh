@@ -1,5 +1,5 @@
 #!/bin/sh
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
 #
 # acl-check.sh can fail: it must pass the published release VERSION, and

@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: the first program of
+--  libadacrypt -- example: the first program of
 --  docs/getting-started.md (the document shows this file; check_docs
 --  keeps the two the same).
 --
@@ -15,7 +15,7 @@ with Adacrypt.Random.Seeding;
 
 procedure First is
 
-   Message    : constant Byte_Array := Text.To_Bytes ("Hello, ACL 2.0!");
+   Message    : constant Byte_Array := Text.To_Bytes ("Hello, libadacrypt!");
    Key        : AES.Key_256;
    Sender     : AES_GCM.Encrypt_Context;
    Receiver   : AES_GCM.Decrypt_Context;

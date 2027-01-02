@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- test access to Adacrypt.AES_CMAC.KDF
+--  libadacrypt -- test access to Adacrypt.AES_CMAC.KDF
 --  SPDX-License-Identifier: Apache-2.0
 
 package body Adacrypt.AES_CMAC.KDF.Testing is

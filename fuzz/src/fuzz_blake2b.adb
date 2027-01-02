@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: BLAKE2b
+--  libadacrypt -- fuzz target: BLAKE2b
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Any message, key and digest length. Input layout:

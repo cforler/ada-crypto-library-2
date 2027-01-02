@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Architecture variant "32" (ADACRYPT_ARCH): CPUs with 32-bit registers

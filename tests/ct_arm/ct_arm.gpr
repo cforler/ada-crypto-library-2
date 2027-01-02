@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- constant time on ARM Cortex-M (make ct-arm)
+--  libadacrypt -- constant time on ARM Cortex-M (make ct-arm)
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The library as a light-runtime program for the TI Stellaris LM3S6965

@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz targets (make fuzz, docs/fuzzing.md)
+--  libadacrypt -- fuzz targets (make fuzz, docs/fuzzing.md)
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Built by tools/fuzz.sh with the AFL++ GCC plugin, which instruments

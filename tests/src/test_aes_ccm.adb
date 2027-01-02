@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of AES-CCM
+--  libadacrypt -- tests of AES-CCM
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. RFC 3610, section 8 (vectors/aes_ccm_rfc3610.txt, from

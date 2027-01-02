@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of PBKDF2
+--  libadacrypt -- tests of PBKDF2
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. Project Wycheproof (vectors/pbkdf2_wycheproof.txt, from

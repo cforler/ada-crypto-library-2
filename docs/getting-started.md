@@ -1,6 +1,6 @@
 # Getting started
 
-This guide is for developers who are new to ACL 2.0, to cryptography in
+This guide is for developers who are new to libadacrypt, to cryptography in
 code, or to both. It takes you from an empty project to a correct first
 program, explains which part of the library fits which task, and shows
 the mistakes that make secure algorithms insecure in practice. Most
@@ -12,7 +12,7 @@ they are built and run in CI, so they always match the current API.
 
 ## 1. Adding the library to your project
 
-ACL 2.0 is not yet in the Alire index. Until it is, use a local copy.
+libadacrypt is not yet in the Alire index. Until it is, use a local copy.
 You need Alire 2 (the `alire` package of Debian and Ubuntu is too old)
 and GNAT 14 or later; [Setting up](setup.md) installs both, and `make
 setup-check` in the copy checks them.
@@ -66,7 +66,7 @@ From an empty folder to a running program, with Alire:
    ./bin/first
    ```
 
-   It prints `Decrypted: Hello, ACL 2.0!`. The first build compiles the
+   It prints `Decrypted: Hello, libadacrypt!`. The first build compiles the
    library too and takes a minute.
 
 The program encrypts a message under a random key with AES-GCM and
@@ -75,7 +75,7 @@ builds and runs in CI:
 
 <!-- example: examples/src/first.adb -->
 ```ada
---  Ada Crypto Library 2.0 -- example: the first program of
+--  libadacrypt -- example: the first program of
 --  docs/getting-started.md (the document shows this file; check_docs
 --  keeps the two the same).
 --
@@ -92,7 +92,7 @@ with Adacrypt.Random.Seeding;
 
 procedure First is
 
-   Message    : constant Byte_Array := Text.To_Bytes ("Hello, ACL 2.0!");
+   Message    : constant Byte_Array := Text.To_Bytes ("Hello, libadacrypt!");
    Key        : AES.Key_256;
    Sender     : AES_GCM.Encrypt_Context;
    Receiver   : AES_GCM.Decrypt_Context;
@@ -228,7 +228,7 @@ else
 end if;
 ```
 
-ACL 2.0 sets `Message` to zeros when the check fails, so no forged data
+libadacrypt sets `Message` to zeros when the check fails, so no forged data
 can leak through. Zeros are still not your data: check `Ok` first.
 
 ### Choosing nonces yourself
@@ -275,7 +275,7 @@ Random.Seeding.Initialize (Ctx, Key);
 AES_GCM.Encrypt (Ctx, ...);
 ```
 
-ACL 2.0 detects copies made by `fork` and refuses them (see the README,
+libadacrypt detects copies made by `fork` and refuses them (see the README,
 "Fork"); a generator copied this way needs `Random.Seeding.Initialize`
 again. Snapshots of a virtual machine are not detected: there, take
 random bytes from `Random.Entropy`.
@@ -299,7 +299,7 @@ use the copy; or make sure no one else can write the file in between.
 
 ## 6. Errors
 
-ACL 2.0 reports failures in three ways:
+libadacrypt reports failures in three ways:
 
 | Kind                                 | How                                                 | Example |
 |--------------------------------------|-----------------------------------------------------|---------|

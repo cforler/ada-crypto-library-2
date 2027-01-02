@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: AES key wrap
+--  libadacrypt -- fuzz target: AES key wrap
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  AES-KW and AES-KWP with wrapped keys of any length. Input layout:

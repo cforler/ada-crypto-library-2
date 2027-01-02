@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- test helpers
+--  libadacrypt -- test helpers
 --  SPDX-License-Identifier: Apache-2.0
 
 with Ada.Directories;

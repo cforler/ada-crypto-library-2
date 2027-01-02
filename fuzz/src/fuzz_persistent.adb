@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: Nonce_Counters.Persistent
+--  libadacrypt -- fuzz target: Nonce_Counters.Persistent
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  A persistent counter on simulated storage: arbitrary initial contents

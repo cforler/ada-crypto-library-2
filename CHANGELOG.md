@@ -33,6 +33,11 @@ the release workflow puts it into the release notes (docs/releases.md).
 
 ### Changed
 
+- The library is called libadacrypt everywhere (was "Ada Crypto Library
+  2.0", "ACL 2.0"): README, documentation, the header of every file, SBOM
+  and OSCAL data, the OpenSSF answers. The names of files (`acl-check.sh`,
+  the release archives `adacrypt-X.Y.Z`), the project file, the package
+  `Adacrypt` and the scenario variables stay.
 - The repository is now `cforler/libadacrypt` (was
   `cforler/ada-crypto-library-2`; GitHub redirects the old name). Links,
   SBOM and OSCAL data, the OpenSSF answers and the guides use the new

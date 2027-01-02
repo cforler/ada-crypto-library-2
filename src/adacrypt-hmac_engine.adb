@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  FIPS 198-1, section 4: HMAC (K, M) = H ((K0 xor opad) || H ((K0 xor

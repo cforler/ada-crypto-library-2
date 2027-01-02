@@ -1,5 +1,5 @@
 #!/bin/bash
-# Ada Crypto Library 2.0 -- checks that this machine can build the project
+# libadacrypt -- checks that this machine can build the project
 # SPDX-License-Identifier: Apache-2.0
 #
 # make setup-check runs it; make build and make test-dev run it when they

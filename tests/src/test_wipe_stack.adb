@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of Wipe: nothing left on the stack
+--  libadacrypt -- tests of Wipe: nothing left on the stack
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Test_Wipe shows that Wipe clears every field. This test shows that

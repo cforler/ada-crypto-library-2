@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# Ada Crypto Library 2.0
+# libadacrypt
 # SPDX-License-Identifier: Apache-2.0
-"""Package diagram of ACL 2.0 (docs/architecture.md).
+"""Package diagram of libadacrypt (docs/architecture.md).
 
 One box per unit (an .ads with its .adb, all variants of src/ together):
 its kind (private, generic, instance, renaming, variant bodies, spec
@@ -225,7 +225,7 @@ def generate(units):
         "digraph acl2 {",
         '  graph [rankdir=TB, newrank=true, fontname="Helvetica", '
         "fontsize=12, nodesep=0.25, ranksep=0.7, labelloc=t, "
-        'label="ACL 2.0 packages. One box = one .ads with its .adb; '
+        'label="libadacrypt packages. One box = one .ads with its .adb; '
         'arrows point from the user to the used unit. Source DIGEST"];',
         '  node [shape=plain, fontname="Helvetica"];',
         '  edge [fontname="Helvetica", fontsize=8];',

@@ -2,7 +2,7 @@
 
 ## Status
 
-The Ada Crypto Library 2.0 is **pre-release software**. It has not been
+The libadacrypt is **pre-release software**. It has not been
 audited. Do not rely on it to protect real data yet.
 
 ## What is and is not guaranteed

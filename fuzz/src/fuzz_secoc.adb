@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: AES-CMAC for AUTOSAR SecOC
+--  libadacrypt -- fuzz target: AES-CMAC for AUTOSAR SecOC
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Truncated authenticators and Secured I-PDUs of any layout. Input

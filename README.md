@@ -1,4 +1,4 @@
-# Ada Crypto Library 2.0
+# Ada Crypto Library 2.0 (libadacrypt)
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/cforler/libadacrypt/badge)](https://scorecard.dev/viewer/?uri=github.com/cforler/libadacrypt)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18698/badge)](https://www.bestpractices.dev/projects/18698)
@@ -10,12 +10,14 @@ dependencies, and usable on full as well as light/embedded runtimes.
 > **Pre-release.** Nothing here is ready for production use. The API will
 > change. Use at your own risk; see [No warranty](#no-warranty).
 
-ACL 2.0 is the spiritual successor of the
-[Ada Crypto Library](https://github.com/cforler/Ada-Crypto-Library)
-(0.8.x), which is no longer maintained: a new library with a new design,
-not a port of the old code.
+The Ada Crypto Library 2.0 (libadacrypt) succeeds the
+[Ada Crypto Library](https://github.com/cforler/Ada-Crypto-Library) 0.8.x,
+which is no longer maintained. Both originate from the same author and
+share a single aim: secure cryptography in Ada for everyone. Beyond that,
+libadacrypt starts from a clean slate: new design, new code, new
+everything.
 
-New to ACL 2.0 or to cryptographic code? Start with
+New to libadacrypt or to cryptographic code? Start with
 [Getting started](docs/getting-started.md): setup, a first program, which
 package for which task, and the common mistakes.
 
@@ -53,7 +55,7 @@ package for which task, and the common mistakes.
 
 ## Scope
 
-ACL 2.0 provides the standardised primitives that Ada projects need to
+libadacrypt provides the standardised primitives that Ada projects need to
 interoperate with other systems, and that are not covered by
 [SPARKNaCl](https://github.com/rod-chapman/SPARKNaCl):
 
@@ -600,7 +602,7 @@ if BLAKE2b.Files.File_Verify (Key, "firmware.bin", Auth_Tag) then
 
 BLAKE2b is not a hash
 function of FIPS 180-4 or FIPS 202 and not in TR-02102-1 on its own;
-where a standard asks for SHA-2, use `SHA2` (SHA-3 is not in ACL).
+where a standard asks for SHA-2, use `SHA2` (SHA-3 is not in libadacrypt).
 
 ### Password hashing: Argon2id
 
@@ -768,7 +770,7 @@ needed), `Self_Test.Entropy_Source` only the entropy test.
 **Fork.** After `fork`, parent and child hold copies of every generator
 and every AES-GCM encryption context. The copies would produce the same
 random bytes, and encrypt with the same nonces under the same key, which
-breaks AES-GCM. ACL 2.0 detects the copy (Linux, see `Adacrypt.Fork`)
+breaks AES-GCM. libadacrypt detects the copy (Linux, see `Adacrypt.Fork`)
 and refuses to go on in the child:
 
 | Object | In the child, after fork | What to do in the child |
@@ -958,7 +960,7 @@ handling of exceptions and the coverage measurement.
 See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions require a DCO
 sign-off. Every change is reviewed against the
 [security checklist](docs/security-checklist.md): the ways a
-cryptographic library can fail, how ACL 2.0 guards against each, and the
+cryptographic library can fail, how libadacrypt guards against each, and the
 problems found so far. It is meant as a guide for authors of other
 libraries too. Roles and access: [GOVERNANCE.md](GOVERNANCE.md); changes
 per release: [CHANGELOG.md](CHANGELOG.md).
@@ -974,7 +976,7 @@ and how they depend on each other: [Architecture](docs/architecture.md)
 [Dependencies](docs/dependencies.md). How the primitives relate to the
 BSI's recommendations (TR-02102-1, 2026-01), with the deviations:
 [TR-02102-1](docs/tr-02102-1.md). For institutions with a Grundschutz++
-ISMS: an OSCAL component definition of what ACL 2.0 contributes to its
+ISMS: an OSCAL component definition of what libadacrypt contributes to its
 requirements ([OSCAL](docs/oscal.md)).
 
 ## No warranty

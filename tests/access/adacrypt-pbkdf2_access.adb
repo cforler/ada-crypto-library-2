@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- test access to the engine of PBKDF2
+--  libadacrypt -- test access to the engine of PBKDF2
 --  SPDX-License-Identifier: Apache-2.0
 
 with Adacrypt.PBKDF2_Engine;

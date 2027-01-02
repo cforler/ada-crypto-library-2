@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: the canary
+--  libadacrypt -- fuzz target: the canary
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  A planted crash for inputs starting with "ACL!". tools/fuzz.sh first

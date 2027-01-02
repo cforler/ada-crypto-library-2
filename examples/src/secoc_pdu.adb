@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- example: AUTOSAR SecOC, a secured I-PDU
+--  libadacrypt -- example: AUTOSAR SecOC, a secured I-PDU
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  An ECU sends a PDU with SecOC profile 1: a 32-bit freshness value, of

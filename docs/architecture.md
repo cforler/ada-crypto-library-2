@@ -68,10 +68,12 @@ these errors.
 
 ## Design decisions visible in the diagram
 
-- **Concrete AES, no generic block cipher.** ACL 1 composed modes and MACs
+- **Concrete AES, no generic block cipher.** The first Ada Crypto Library
+  (0.8.x, [cforler/Ada-Crypto-Library](https://github.com/cforler/Ada-Crypto-Library))
+  composed modes and MACs
   as generics over a generic block cipher package
   (`Crypto.Symmetric.Blockcipher`, `Mode.CTR`, `MAC.CMAC`), with the key
-  held in package-level state. ACL 2.0 uses AES only (the block cipher
+  held in package-level state. libadacrypt uses AES only (the block cipher
   BSI TR-02102-1 recommends) and limited private context types, one per
   key, each with a `Wipe`. Platform variants are chosen by source
   directory at build time rather than by generic parameters, so every
@@ -95,7 +97,7 @@ with the primitives they concern:
   AES-KW and AES-KWP unwrap with the inverse cipher. It is the private
   child `AES.Inverse` and works on the forward key schedule (the AES-NI
   body applies AESIMC to the round keys as it goes), so no second
-  schedule is kept; ACL 1 separated `Oneway_Blockcipher` from
+  schedule is kept; the first Ada Crypto Library separated `Oneway_Blockcipher` from
   `Blockcipher` with the same aim.
 - **Counter mode in five places** (resolved in #82). `AES_CMAC.SIV`,
   `AES_GCM_SIV`, `AES_GCM.Engine`, `Random.CTR_DRBG` and

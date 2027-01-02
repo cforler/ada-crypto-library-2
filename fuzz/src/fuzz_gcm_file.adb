@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fuzz target: the file format of AES_GCM.Files
+--  libadacrypt -- fuzz target: the file format of AES_GCM.Files
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  The input is an encrypted file, decrypted with a fixed key. Checks,

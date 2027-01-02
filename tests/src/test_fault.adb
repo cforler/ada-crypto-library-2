@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- fault-injection campaign (make fault-check)
+--  libadacrypt -- fault-injection campaign (make fault-check)
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  With the library built with ADACRYPT_FAULT = inject, every operation

@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- tests of Argon2id with parallel lanes
+--  libadacrypt -- tests of Argon2id with parallel lanes
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  1. The vectors of RFC 9106 and of the reference implementation

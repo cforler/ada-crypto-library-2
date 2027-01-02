@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0
+--  libadacrypt
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  NIST SP 800-38C, 6 and Appendix A (RFC 3610, 2), with q = 15 - n the

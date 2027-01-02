@@ -1,4 +1,4 @@
---  Ada Crypto Library 2.0 -- timing check (make dudect)
+--  libadacrypt -- timing check (make dudect)
 --  SPDX-License-Identifier: Apache-2.0
 --
 --  Measures how long the operations take, on the CPU that runs it, and
