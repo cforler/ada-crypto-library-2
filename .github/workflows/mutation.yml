@@ -2,12 +2,15 @@ name: Mutation testing
 
 # tools/mutation.py (docs/mutation.md): mutants of src/ against the test
 # suite, in parallel shards. What runs:
-#   weekly, on demand, or a PR that changes the tool or this workflow:
-#     every mutant (hours);
+#   weekly or on demand: every mutant (hours);
+#   a PR that changes the tool or this workflow: a fixed sample, the
+#     mutants of one small body (minutes), which shows that the run still
+#     works; a full run of such a PR is started by hand (docs/mutation.md);
 #   a PR that changes bodies or specs in src/: only the mutants of the
 #     affected bodies (minutes);
-#   a PR that changes tests/: the mutants in the backlog (has a new test
-#     killed some?), together with those of changed src/ bodies;
+#   a PR that changes tests/src/ (the test suite): the mutants in the
+#     backlog (has a new test killed some?), together with those of
+#     changed src/ bodies;
 #   a PR that changes only the survivor lists: no mutants.
 # Every run checks the lists (mutation.py lint); a PR also checks that
 # the backlog only shrank (mutation.py ratchet).
@@ -69,13 +72,19 @@ jobs:
               || rm -f /tmp/old-backlog.txt
             tools/mutation.py ratchet /tmp/old-backlog.txt
           fi
-          if echo "$changed" | grep -qxE 'tools/mutation\.py|\.github/workflows/mutation\.yml'; then
-            echo "run=all" >> "$GITHUB_OUTPUT"; exit 0
-          fi
           # shellcheck disable=SC2086 # one path per word
           files=$(tools/mutation.py affected $changed | tr '\n' ' ')
+          if echo "$changed" | grep -qxE 'tools/mutation\.py|\.github/workflows/mutation\.yml'; then
+            # The sample: a small body with a mutant in the backlog and
+            # others killed, so every stage of the run and the report are
+            # exercised. Not every mutant: that takes hours, and the
+            # weekly run does it anyway (L-32).
+            files="$files src/adacrypt-tag_compare.adb"
+          fi
           backlog=""
-          if echo "$changed" | grep -q '^tests/'; then backlog=yes; fi
+          # Only the test suite can kill a backlog mutant; tests/alire.toml,
+          # tests/dudect/ or tests/ct/ cannot (L-32).
+          if echo "$changed" | grep -q '^tests/src/'; then backlog=yes; fi
           if [ -n "$files$backlog" ]; then
             echo "run=some" >> "$GITHUB_OUTPUT"
             echo "files=$files" >> "$GITHUB_OUTPUT"

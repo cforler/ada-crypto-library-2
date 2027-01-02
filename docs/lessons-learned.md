@@ -47,6 +47,7 @@ how we know the change works (a check that can fail).
 - [L-27: a guide nobody had followed (2027-01-01)](#l-27-a-guide-nobody-had-followed-2027-01-01)
 - [L-28: constant-time code checked at one optimization level only (2027-01-01)](#l-28-constant-time-code-checked-at-one-optimization-level-only-2027-01-01)
 - [L-29: a stack test that depended on the runner (2027-01-01)](#l-29-a-stack-test-that-depended-on-the-runner-2027-01-01)
+- [L-32: mutation runs that could not tell anything (2027-01-02)](#l-32-mutation-runs-that-could-not-tell-anything-2027-01-02)
 
 <!-- /toc -->
 
@@ -822,3 +823,30 @@ the same value in every run. The noise must stay below 256 bytes.
 
 **How we know it works.** `make test` passes with GNAT 16 and with GNAT
 14 under the runner's path; the CI job "Oldest supported GNAT" of #123.
+
+## L-32: mutation runs that could not tell anything (2027-01-02)
+
+**What happened.** #125 changed one setting in `mutation.yml` and ran
+every mutant, hours on eight runners. #127 (a dependency name in
+`tests/alire.toml`) and #128 (the timing check in `tests/dudect/`) ran
+the 183 mutants of the backlog. None of these runs could change a
+result: the workflow change needed only proof that the run still
+works, and no file outside the test suite can kill a backlog mutant.
+They held the runners that the required jobs of the same pull requests
+waited for (L-30, L-31).
+
+**Why the process allowed it.** The triggers were set by directory
+(`tests/`) and by "the tool or the workflow changed, so run everything",
+without asking which change can alter which result.
+
+**What changed** (#129): a pull request that changes the workflow or
+`tools/mutation.py` runs a fixed sample, the mutants of
+`src/adacrypt-tag_compare.adb` (one in the backlog, the others killed,
+so every stage and the report run); the full run of such a change is
+started by hand when it can change results (docs/mutation.md). The
+backlog runs only when `tests/src/` changes. The weekly run still runs
+every mutant.
+
+**How we know it works.** #129 itself changes the workflow: its run
+mutates only `adacrypt-tag_compare.adb` (5 mutants) and reports as
+before.
