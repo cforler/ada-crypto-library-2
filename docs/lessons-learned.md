@@ -51,6 +51,7 @@ how we know the change works (a check that can fail).
 - [L-31: one timing outlier failed the required job (2027-01-02)](#l-31-one-timing-outlier-failed-the-required-job-2027-01-02)
 - [L-32: mutation runs that could not tell anything (2027-01-02)](#l-32-mutation-runs-that-could-not-tell-anything-2027-01-02)
 - [L-33: six pull requests shared twenty runners (2027-01-02)](#l-33-six-pull-requests-shared-twenty-runners-2027-01-02)
+- [L-34: one queue for all jobs of the same matrix index (2027-01-02)](#l-34-one-queue-for-all-jobs-of-the-same-matrix-index-2027-01-02)
 
 <!-- /toc -->
 
@@ -949,3 +950,29 @@ jobs ("Oldest supported GNAT (14.1)", the required job), and against a
 green run of `main` it names none. The queues show in the runs of #132
 and the next pull requests: a job of a later run waits while the same
 job of an earlier run is busy.
+
+## L-34: one queue for all jobs of the same matrix index (2027-01-02)
+
+**What happened.** #132 put each heavy job of `ci.yml` into a queue of
+its own, `ci-job-${{ github.job }}-${{ strategy.job-index }}`. After the
+merge, the CI of `main` and of #133 hardly moved: of the 27 jobs of
+`main`'s run only four ran, 14 waited with no other run busy, and #133
+waited entirely. `github.job` is set by the runner and exists only in a
+job's steps; in the concurrency group it was empty. So every job with
+matrix index 0 (all jobs without a matrix, and the first variant of
+each matrix) shared one queue, and those with index 1, 2 and 3 three
+more: the CI ran four jobs at a time.
+
+**Why the process allowed it.** The expression is accepted by GitHub
+and by actionlint, and the group is not shown anywhere in a run; #132's
+own run looked normal because nothing else ran at the same time. The
+pull request said that the queues could only be seen in real runs, but
+nobody looked at how many jobs ran at once.
+
+**What changed** (#134): the groups name the job's id literally
+(`ci-job-builds-…`, `ci-job-variant-…`), and a step of the job
+"Changes" rejects `github.job` in any concurrency group.
+
+**How we know it works.** The step fails on the workflow of `main` as
+#132 left it (ten groups with `github.job`) and passes on this one. In
+the run of #134 the heavy jobs of one run run at the same time again.
