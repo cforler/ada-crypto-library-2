@@ -85,14 +85,16 @@ jobs:
       - name: Toolchain versions equal in every workflow
         run: |
           bad=0
+          # At any indentation: copilot-setup-steps.yml sets them in a step.
           for var in ALR_VERSION TOOLCHAIN; do
-            want=$(grep -E "^  $var:" .github/workflows/ci.yml)
+            want=$(grep -E "^  $var:" .github/workflows/ci.yml | sed -E 's/^ +//')
             for f in .github/workflows/*.yml; do
-              got=$(grep -E "^  $var:" "$f" || true)
-              if [ -n "$got" ] && [ "$got" != "$want" ]; then
-                echo "::error file=$f::$var differs from ci.yml: $got (ci.yml:$want)"
-                bad=1
-              fi
+              grep -E "^ +$var:" "$f" | sed -E 's/^ +//' | while read -r got; do
+                if [ "$got" != "$want" ]; then
+                  echo "::error file=$f::$var differs from ci.yml: $got (ci.yml: $want)"
+                  exit 1
+                fi
+              done || bad=1
             done
           done
           exit $bad
@@ -186,8 +188,9 @@ jobs:
               - '!docs/**'
 
   # Every commit of a pull request is signed off under the DCO
-  # (CONTRIBUTING.md), except those of the AI assistant, which cannot make
-  # that statement; the maintainer takes it on by merging.
+  # (CONTRIBUTING.md), except those of the AI agents (Claude, GitHub's
+  # Copilot coding agent), which cannot make that statement; the
+  # maintainer takes it on by merging.
   dco:
     name: DCO sign-off
     if: github.event_name == 'pull_request'
@@ -202,6 +205,8 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: tools/check_dco.sh "$BASE" "$HEAD"
+      - name: The DCO check refuses what it should
+        run: tools/test_check_dco.sh
 
   # Software composition analysis (docs/analysis-policy.md): a pull
   # request that adds or updates a dependency with a known vulnerability

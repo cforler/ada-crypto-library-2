@@ -1,0 +1,54 @@
+name: Copilot setup steps
+
+# The environment of GitHub's Copilot coding agent (CONTRIBUTING.md,
+# "AI-generated contributions"): the same Alire and toolchain as CI, and
+# Valgrind for the constant-time and mutation checks, so that the agent
+# can run "make checks", "make test" and tools/mutation.py before it
+# pushes. GitHub runs only the job named copilot-setup-steps, and only
+# from the default branch; this workflow also runs when it changes, so a
+# broken setup shows in its pull request.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/copilot-setup-steps.yml
+
+permissions:
+  contents: read
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The versions sit in the step, not at the top of the workflow:
+      # GitHub documents that Copilot uses only steps, permissions,
+      # runs-on, services, snapshot and timeout-minutes of this job and
+      # ignores other settings; whether a top-level env survives is not
+      # documented. The CI step "Toolchain versions equal in every
+      # workflow" compares them too.
+      - uses: alire-project/setup-alire@7722fe52c9265b4b20b97e21872cf88cf697d249 # v6.1.0
+        env:
+          ALR_VERSION: "2.1.1"
+          TOOLCHAIN: "gnat_native=16.1.0 gprbuild=26.0.1"
+        with:
+          version: ${{ env.ALR_VERSION }}
+          toolchain: ${{ env.TOOLCHAIN }}
+      - name: Install Valgrind and the tools of make checks
+        run: sudo apt-get update && sudo apt-get install -y valgrind poppler-utils graphviz
+      - name: Python packages of the tools (hash-pinned)
+        run: python3 -m pip install --break-system-packages --quiet --require-hashes -r tools/requirements.txt
+      # Fetch the dependencies now: the agent's firewall may block the
+      # Alire index and crate downloads later.
+      - name: Dependencies of the library and the test crates
+        run: |
+          alr -n update
+          (cd tests && alr -n update)
+      - name: Setup check
+        run: make setup-check
