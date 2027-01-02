@@ -47,6 +47,7 @@ how we know the change works (a check that can fail).
 - [L-27: a guide nobody had followed (2027-01-01)](#l-27-a-guide-nobody-had-followed-2027-01-01)
 - [L-28: constant-time code checked at one optimization level only (2027-01-01)](#l-28-constant-time-code-checked-at-one-optimization-level-only-2027-01-01)
 - [L-29: a stack test that depended on the runner (2027-01-01)](#l-29-a-stack-test-that-depended-on-the-runner-2027-01-01)
+- [L-30: superseded pull-request runs held the runners (2027-01-02)](#l-30-superseded-pull-request-runs-held-the-runners-2027-01-02)
 
 <!-- /toc -->
 
@@ -822,3 +823,28 @@ the same value in every run. The noise must stay below 256 bytes.
 
 **How we know it works.** `make test` passes with GNAT 16 and with GNAT
 14 under the runner's path; the CI job "Oldest supported GNAT" of #123.
+
+## L-30: superseded pull-request runs held the runners (2027-01-02)
+
+**What happened.** #124 changed the header line of every body in
+`src/`, so each push started the mutation workflow over all bodies (eight
+shards of up to five hours) and the full CI. I pushed eight small README
+corrections in 15 minutes. Every push kept its runs: by the morning three
+mutation runs were busy and eleven runs waited, and the CI of the last
+commit had not started after eight hours. I cancelled the runs of the
+superseded commits by hand.
+
+**Why the process allowed it.** The workflows had no `concurrency`
+setting, so GitHub ran every commit's runs to the end, even after a newer
+commit made them pointless; with a limited number of runners, the newest
+commit waits behind all of them. Several pushes in a row are normal while
+a PR is discussed.
+
+**What changed** (#125): `ci.yml` and `mutation.yml` have a concurrency
+group per pull request with `cancel-in-progress`: a new push cancels the
+runs of the commits before it. Runs on `main`, scheduled and manual runs
+each get a group of their own (`github.run_id`), so none of them is ever
+cancelled or dropped while it waits.
+
+**How we know it works.** The first two pushes to #125 itself: the runs
+of the first commit are cancelled when the second arrives.
