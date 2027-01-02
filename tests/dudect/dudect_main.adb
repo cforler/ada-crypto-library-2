@@ -9,8 +9,10 @@
 --  difference), class 1 random. Welch's t-test compares the times of the
 --  two classes, on all measurements and on those below each of a range
 --  of percentiles (cropping removes the long tail that interrupts and
---  cache misses add). |t| above 10 means the classes differ; noise alone
---  stays far below.
+--  cache misses add). |t| above 10 means the classes differ; noise
+--  usually stays far below, but a single run on a shared CI machine once
+--  went above it, so a run that contradicts the expectation is repeated
+--  twice and two of the three runs decide (L-31).
 --
 --  make ct-check and make ct-arm look at the code: branches and memory
 --  addresses that depend on secrets. This check looks at the hardware:
@@ -35,6 +37,7 @@ with Ada.Command_Line;
 with Ada.Containers.Generic_Array_Sort;
 with Ada.Numerics.Long_Elementary_Functions;
 with Ada.Strings.Fixed;
+with Ada.Strings.Unbounded;   use Ada.Strings.Unbounded;
 with Ada.Text_IO;
 with Interfaces;              use Interfaces;
 
@@ -216,14 +219,78 @@ procedure Dudect_Main is
          return Long_Float (T1 - T0);
       end Time_Once;
 
-      Warm    : Sample_Array (1 .. Warmup);
-      Limits  : array (1 .. Crops) of Long_Float;
-      Tests   : array (0 .. Crops) of Class_Moments;   --  0: no cropping
-      Class   : Natural;
-      X       : Long_Float;
-      Max_T   : Long_Float := 0.0;
-      Max_At  : Natural := 0;
-      T       : Long_Float;
+      --  One run: the percentiles from a warm-up, then N measurements
+      --  and the largest |t| over all tests.
+      type Run_Result is record
+         Max_T  : Long_Float := 0.0;
+         Max_At : Natural := 0;
+         Mean_0 : Long_Float := 0.0;
+         Mean_1 : Long_Float := 0.0;
+      end record;
+
+      function Run return Run_Result;
+      function Run return Run_Result is
+         Warm   : Sample_Array (1 .. Warmup);
+         Limits : array (1 .. Crops) of Long_Float;
+         Tests  : array (0 .. Crops) of Class_Moments;   --  0: no cropping
+         Class  : Natural;
+         X      : Long_Float;
+         T      : Long_Float;
+         R      : Run_Result;
+      begin
+         --  Percentiles from the first measurements (both classes, and
+         --  not counted in the tests).
+         for I in Warm'Range loop
+            Warm (I) := Time_Once (Natural (Next and 1));
+         end loop;
+         Sort (Warm);
+         for K in Limits'Range loop
+            declare
+               use Ada.Numerics.Long_Elementary_Functions;
+               P : constant Long_Float :=
+                 1.0 - 0.5 ** (10.0 * Long_Float (K) / Long_Float (Crops));
+               I : constant Positive :=
+                 Positive'Min (Warm'Last, Positive'Max (1, Natural (P * Long_Float (Warm'Last))));
+            begin
+               Limits (K) := Warm (I);
+            end;
+         end loop;
+
+         for M in 1 .. N loop
+            Class := Natural (Next and 1);
+            X := Time_Once (Class);
+            Add (Tests (0) (Class), X);
+            for K in Limits'Range loop
+               if X <= Limits (K) then
+                  Add (Tests (K) (Class), X);
+               end if;
+            end loop;
+         end loop;
+
+         for K in Tests'Range loop
+            T := Welch (Tests (K));
+            if abs T > abs R.Max_T then
+               R.Max_T := T;
+               R.Max_At := K;
+            end if;
+         end loop;
+         R.Mean_0 := Tests (0) (0).Mean / Long_Float (Reps);
+         R.Mean_1 := Tests (0) (1).Mean / Long_Float (Reps);
+         return R;
+      end Run;
+
+      function Img (X : Long_Float) return String is
+        (Integer'Image (Integer (X)));
+      function Img_T (X : Long_Float) return String is
+        (Integer'Image (Integer (X * 100.0) / 100) & "."
+         & Integer'Image (abs Integer (X * 100.0) mod 100 / 10)(2)
+         & Integer'Image (abs Integer (X * 100.0) mod 10)(2));
+
+      First   : Run_Result;
+      Again   : Run_Result;
+      Leak    : Boolean;
+      Leaks   : Natural;
+      Repeats : Unbounded_String;
       Least   : Long_Float;
    begin
       if Only /= "" and then Ada.Strings.Fixed.Index (Name, Only) = 0 then
@@ -240,62 +307,40 @@ procedure Dudect_Main is
          Reps := Reps * 2;
       end loop;
 
-      --  Percentiles from the first measurements (both classes, and
-      --  not counted in the tests).
-      for I in Warm'Range loop
-         Warm (I) := Time_Once (Natural (Next and 1));
-      end loop;
-      Sort (Warm);
-      for K in Limits'Range loop
-         declare
-            use Ada.Numerics.Long_Elementary_Functions;
-            P : constant Long_Float :=
-              1.0 - 0.5 ** (10.0 * Long_Float (K) / Long_Float (Crops));
-            I : constant Positive :=
-              Positive'Min (Warm'Last, Positive'Max (1, Natural (P * Long_Float (Warm'Last))));
-         begin
-            Limits (K) := Warm (I);
-         end;
-      end loop;
-
-      for M in 1 .. N loop
-         Class := Natural (Next and 1);
-         X := Time_Once (Class);
-         Add (Tests (0) (Class), X);
-         for K in Limits'Range loop
-            if X <= Limits (K) then
-               Add (Tests (K) (Class), X);
+      --  A run that contradicts the expectation (a leak where none is
+      --  expected, or a canary not seen) is repeated twice, and two of
+      --  the three runs decide. On shared CI machines a single run of an
+      --  operation without a leak once reached |t| 12.47 while the same
+      --  code stayed below 2.7 in every other run (L-31); a real leak
+      --  of the size this check can see shows in every run.
+      First := Run;
+      Leak  := abs First.Max_T > Threshold;
+      Leaks := (if Leak then 1 else 0);
+      if Leak /= Expect_Leak then
+         for Try in 1 .. 2 loop
+            Again := Run;
+            if abs Again.Max_T > Threshold then
+               Leaks := Leaks + 1;
             end if;
+            Append (Repeats, (if Try = 1 then "" else ",") & Img_T (abs Again.Max_T));
          end loop;
-      end loop;
-
-      for K in Tests'Range loop
-         T := Welch (Tests (K));
-         if abs T > abs Max_T then
-            Max_T := T;
-            Max_At := K;
-         end if;
-      end loop;
+         Leak := Leaks >= 2;
+      end if;
 
       declare
-         Mean_0 : constant Long_Float := Tests (0) (0).Mean / Long_Float (Reps);
-         Mean_1 : constant Long_Float := Tests (0) (1).Mean / Long_Float (Reps);
-         Leak   : constant Boolean := abs Max_T > Threshold;
-         Pass   : constant Boolean := Leak = Expect_Leak;
-         function Img (X : Long_Float) return String is
-           (Integer'Image (Integer (X)));
-         function Img_T (X : Long_Float) return String is
-           (Integer'Image (Integer (X * 100.0) / 100) & "."
-            & Integer'Image (abs Integer (X * 100.0) mod 100 / 10)(2)
-            & Integer'Image (abs Integer (X * 100.0) mod 10)(2));
+         Pass : constant Boolean := Leak = Expect_Leak;
       begin
          Put_Line
            ((if Pass then "ok   " else "FAIL ") & Name
-            & ": max |t|" & Img_T (abs Max_T)
-            & (if Max_At = 0 then " (all measurements)"
-               else " (below percentile" & Max_At'Image & " of" & Crops'Image & ")")
-            & ", ticks per call: fixed" & Img (Mean_0) & ", random" & Img (Mean_1)
+            & ": max |t|" & Img_T (abs First.Max_T)
+            & (if First.Max_At = 0 then " (all measurements)"
+               else " (below percentile" & First.Max_At'Image & " of" & Crops'Image & ")")
+            & ", ticks per call: fixed" & Img (First.Mean_0) & ", random" & Img (First.Mean_1)
             & ", calls per measurement" & Reps'Image
+            & (if Length (Repeats) > 0
+               then "; repeated: max |t|" & To_String (Repeats)
+                    & ", above the threshold in" & Leaks'Image & " of 3 runs"
+               else "")
             & (if Expect_Leak
                then (if Leak then "; the canary is seen" else "; the canary is NOT seen")
                else (if Leak then "; the time depends on the class" else "")));

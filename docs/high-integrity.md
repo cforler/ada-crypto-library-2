@@ -287,7 +287,12 @@ measurement takes the inputs of one of two classes at random, fixed
 (zero, or a forgery one bit off) or random, and Welch's t-test compares
 the times of the classes, on all measurements and below each of 32
 percentiles (cropping removes interrupts and cache misses). |t| above 10
-fails. In CI it runs for every variant on x86-64 and ARM64, with 200 000
+counts as a dependence. A run whose result contradicts the expectation
+(a dependence where none is expected, or a canary not seen) is repeated
+twice, and two of the three runs decide: on a shared CI machine a single
+run once went to |t| 12.47 for code that stayed below 2.7 in every other
+run (L-31), while a dependence this check can see shows in every run.
+In CI it runs for every variant on x86-64 and ARM64, with 200 000
 measurements per operation (`DUDECT_N`); `tests/dudect/dudect_main.adb`
 lists the operations: the comparison, AES block and key expansion,
 AES-GCM and AES-CCM encryption and tag check, AES-GCM-SIV, AES-SIV,
