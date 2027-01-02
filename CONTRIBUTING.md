@@ -36,8 +36,10 @@ sign off commits you already made: `git rebase --signoff main`.
 
 ## AI-generated contributions
 
-Some commits are written by an AI assistant (Claude, by Anthropic) and
-are committed under its own name. Such commits:
+Some commits are written by AI agents at the maintainer's request and are
+committed under the agent's own name: Claude (by Anthropic), and GitHub's
+Copilot coding agent for background tasks the maintainer assigns to it.
+Such commits:
 
 - carry no `Signed-off-by` line, because an AI cannot make the legal
   statement of the DCO;
@@ -45,9 +47,19 @@ are committed under its own name. Such commits:
   reviewed. By merging it, the maintainer takes on the responsibility that
   a DCO sign-off would otherwise express.
 
-The DCO check exempts commits whose author is `Claude
-<noreply@anthropic.com>`. That exemption rests on the review: the
-maintainer merges only pull requests whose origin is known (GOVERNANCE.md).
+The DCO check (`tools/check_dco.sh`, shown to work by
+`tools/test_check_dco.sh`) exempts exactly these commit authors:
+
+- `Claude <noreply@anthropic.com>`
+- `copilot-swe-agent[bot] <198982749+Copilot@users.noreply.github.com>`
+
+That exemption rests on the review: the maintainer merges only pull
+requests whose origin is known (GOVERNANCE.md). A pull request of an AI
+agent is treated like one from outside: reviewed against the security
+checklist, its code run only in CI or a disposable environment. The
+Copilot coding agent reads its instructions from
+`.github/copilot-instructions.md` and gets its tools from
+`.github/workflows/copilot-setup-steps.yml`.
 
 If you use AI tools for your own contribution, say so in the pull request.
 Your sign-off still applies: you certify that you have the right to submit
